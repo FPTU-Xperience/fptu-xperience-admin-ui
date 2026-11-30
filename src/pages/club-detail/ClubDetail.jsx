@@ -1,4 +1,5 @@
 import ClubViceReview from './ClubViceReview.jsx';
+import ClubContinuityPanel from './ClubContinuityPanel.jsx';
 import RawFundingPanel from '../feature-hubs/RawFundingPanel.jsx';
 import { isCTSV } from '../../utils/access.js';
 import { useListQuery, usePageBound } from '../../hooks/useListQuery.js';
@@ -34,6 +35,7 @@ export const clubDetailTabs = [
   { id: 'requests', label: 'Hồ sơ & yêu cầu' },
   { id: 'leadership', label: 'Lãnh đạo' },
   { id: 'raw-funding', label: 'Quỹ điểm thô' },
+  { id: 'continuity', label: 'Chuyển kỳ & kế nhiệm' },
 ];
 
 export default function ClubDetail() {
@@ -139,6 +141,7 @@ function ClubRecord({ clubId }) {
               )}
               {active === 'members' && <ClubMembers clubId={clubId} />}
               {active === 'raw-funding' && <RawFundingPanel key={clubId} clubId={clubId} />}
+              {active === 'continuity' && <ClubContinuityPanel key={clubId} clubId={clubId} club={profile.data} onChanged={profile.retry} />}
               {active === 'reports' && (
                 <ClubReports reportScope="club" clubId={clubId} clubName={club.name} />
               )}
@@ -191,6 +194,7 @@ const descriptions = {
   requests: 'Xét duyệt đề nghị giải thể và chuyển chủ nhiệm.',
   leadership: 'Theo dõi lãnh đạo và xét duyệt hồ sơ chuyển chủ nhiệm.',
   'raw-funding': 'Cấp quỹ, theo dõi phân bổ và quyết toán điểm thô theo học kỳ.',
+  continuity: 'Xem trước chuyển kỳ, theo dõi tạm dừng và đề cử Chủ nhiệm khẩn cấp.',
 };
 function ClubMembers({ clubId }) {
   const { user } = useAuth();

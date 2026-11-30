@@ -4,6 +4,8 @@ import './RawFundingPanel.css';
 
 const amount = value => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 4 }).format(value);
 const states = { RESERVED: 'Đã giữ quỹ', SETTLED: 'Đã quyết toán', REFUNDED: 'Đã hoàn quỹ' };
+const roles = { Participant: 'Người tham gia', Contributor: 'Người đóng góp', Product: 'Tạo sản phẩm', Organizer: 'Ban tổ chức', Leader: 'Chủ trì' };
+const scales = { Club: 'Nội bộ CLB', Campus: 'Cơ sở', FptEducation: 'FPT Education', National: 'Quốc gia', International: 'Quốc tế' };
 const kinds = { GRANT: 'Cấp quỹ', RESERVE: 'Giữ quỹ', AWARD: 'Ghi điểm', SETTLE: 'Quyết toán', REFUND: 'Hoàn quỹ', REVERSAL: 'Đảo điểm', BUDGET_INCREASE: 'Bổ sung phân bổ' };
 
 export default function RawFundingPanel({ clubId, campus }) {
@@ -60,6 +62,11 @@ export default function RawFundingPanel({ clubId, campus }) {
   };
   const candidates = detail?.candidates.filter(x => ['SUBMITTED', 'REVISION_REQUESTED'].includes(x.status)) ?? [];
   const complete = candidates.every(x => decisions[x.id]?.decision && (decisions[x.id].decision === 'REJECT' || x.sourceType !== 'CLOSING_DUTY' || decisions[x.id].role));
+  const estimate = candidates.reduce((sum, row) => {
+    if (decisions[row.id]?.decision !== 'APPROVE') return sum;
+    const role = row.sourceType === 'CLOSING_DUTY' ? decisions[row.id]?.role : 'Participant';
+    return sum + (row.awardOptions?.find(x => x.role === role)?.rawPoints ?? 0);
+  }, 0);
   const decide = (id, value) => setDecisions(current => ({ ...current, [id]: { ...current[id], ...value } }));
   return <section className="raw-funding-panel" aria-label="Quỹ điểm thô">
     <h3>Quỹ điểm thô theo học kỳ</h3>
@@ -94,11 +101,15 @@ export default function RawFundingPanel({ clubId, campus }) {
           {detail.pendingCandidateMessages > 0 && <p role="status">Còn {detail.pendingCandidateMessages} kết quả đang đồng bộ. Chưa thể quyết toán.</p>}
           <div className="raw-funding-candidates">{candidates.map(x => <fieldset key={x.id} disabled={busy || !detail.canSettle}>
             <legend>{x.studentName || `Sinh viên #${x.userId}`}</legend><p>{x.studentEmail} · {x.sourceType === 'CLOSING_DUTY' ? 'Đóng góp tổ chức' : 'Tham gia hoạt động'}</p>
+            {x.sourceAttributes && <p>{x.sourceAttributes.tier} · {scales[x.sourceAttributes.scale] || x.sourceAttributes.scale}</p>}
+            {x.evidenceRefs?.map((id, index) => <button type="button" key={id} onClick={() => api.downloadBlob(`/api/contributions/evidence/${encodeURIComponent(id)}/download`, `minh-chung-${index + 1}`).catch(issue => setError(issue.message))}>Tải minh chứng {index + 1}</button>)}
             {!x.eligible && <p>Không thuộc kết quả đủ điều kiện của báo cáo đóng. Chỉ có thể từ chối.</p>}
             <label>Kết quả <select value={decisions[x.id]?.decision ?? ''} onChange={e => decide(x.id, { decision: e.target.value })}><option value="">Chọn kết quả</option>{x.eligible && x.status === 'SUBMITTED' && <option value="APPROVE">Duyệt</option>}<option value="REJECT">Từ chối</option></select></label>
-            {x.sourceType === 'CLOSING_DUTY' && decisions[x.id]?.decision === 'APPROVE' && <label>Vai trò được xác nhận <select value={decisions[x.id]?.role ?? ''} onChange={e => decide(x.id, { role: e.target.value })}><option value="">Chọn vai trò</option><option value="Organizer">Ban tổ chức</option><option value="Leader">Chủ trì</option></select></label>}
+            {x.sourceType === 'CLOSING_DUTY' && decisions[x.id]?.decision === 'APPROVE' && <label>Vai trò được xác nhận <select value={decisions[x.id]?.role ?? ''} onChange={e => decide(x.id, { role: e.target.value })}><option value="">Chọn vai trò</option>{x.awardOptions?.map(option => <option key={option.role} value={option.role}>{roles[option.role] || option.role} · {amount(option.rawPoints)} điểm thô</option>)}</select></label>}
+            {x.sourceType !== 'CLOSING_DUTY' && x.awardOptions?.[0] && <p>{amount(x.awardOptions[0].rawPoints)} điểm thô nếu được duyệt</p>}
           </fieldset>)}</div>
           <label>Lý do xử lý <textarea value={reason} onChange={e => setReason(e.target.value)} minLength={5} maxLength={1000} disabled={busy} /></label>
+          <p>Tổng dự kiến theo lựa chọn: {amount(estimate)} điểm thô. Điểm chỉ được ghi khi toàn bộ quyết toán thành công.</p>
           {detail.status === 'RESERVED' && <div className="raw-funding-actions">
             <button type="button" disabled={busy || reason.trim().length < 5 || !detail.canSettle || !complete} onClick={() => mutate(`/api/v1/raw-funding/reservations/${selected}/settle`, { expectedVersion: detail.version, reason: reason.trim(), decisions: candidates.map(x => ({ id: x.id, expectedVersion: x.version, ...decisions[x.id] })) })}>Quyết toán toàn bộ</button>
             <button type="button" disabled={busy || reason.trim().length < 5} onClick={() => mutate(`/api/v1/raw-funding/reservations/${selected}/reconcile`, { expectedVersion: detail.version, reason: reason.trim() })}>Đối soát nguồn và quỹ</button>
