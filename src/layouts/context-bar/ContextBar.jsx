@@ -15,9 +15,11 @@ export default function ContextBar({ admin, season, onSeasonChange }) {
           </button>
         </div>
       ) : (
-        <label className="context-bar-field">
+        <label className="context-bar-field" htmlFor="context-bar-season">
           <CalendarDays size={15} className="context-bar-calendar-days" aria-hidden="true" />
           <select
+            id="context-bar-season"
+            name="season"
             aria-label="Học kỳ đang xem"
             value={season}
             onChange={(event) => onSeasonChange(event.target.value)}

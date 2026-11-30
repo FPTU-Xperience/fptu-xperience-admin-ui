@@ -30,3 +30,33 @@ export const initials = (name) =>
     .slice(-2)
     .map((part) => part[0])
     .join('');
+
+const WORKFLOW_STATUS_LABELS = {
+  submitted: 'Chờ duyệt',
+  under_review: 'Đang xét duyệt',
+  'under review': 'Đang xét duyệt',
+  pending: 'Chờ xử lý',
+  approved: 'Đã duyệt',
+  accepted: 'Đã chấp nhận',
+  rejected: 'Đã từ chối',
+  needsrevision: 'Cần bổ sung',
+  needs_revision: 'Cần bổ sung',
+  revisionrequested: 'Cần bổ sung',
+  revision_requested: 'Cần bổ sung',
+  need_clarification: 'Cần bổ sung',
+  revision: 'Cần bổ sung',
+  awaiting_finance: 'Chờ tài chính',
+  'awaiting finance': 'Chờ tài chính',
+  budgetapproved: 'Đã duyệt ngân sách',
+  settlementsubmitted: 'Đã nộp quyết toán',
+  completed: 'Đã hoàn thành',
+  draft: 'Bản nháp',
+  active: 'Đang hiệu lực',
+  locked: 'Đã khóa',
+  cancelled: 'Đã hủy',
+};
+
+export const statusLabel = (value) => {
+  const key = String(value ?? '').trim().toLowerCase();
+  return WORKFLOW_STATUS_LABELS[key] || value || '—';
+};

@@ -581,10 +581,11 @@ export const api = {
         const fingerprint = Array.from(new Uint8Array(digest), (byte) =>
           byte.toString(16).padStart(2, '0'),
         ).join('');
+        const idempotencyKey = `declaration:${id}:${fingerprint.slice(0, 32)}`.slice(0, 100);
         return request(`/api/v1/student-affairs/declarations/${id}/review`, {
           method: 'POST',
           body: payload,
-          headers: { 'Idempotency-Key': `declaration:${id}:${fingerprint}` },
+          headers: { 'Idempotency-Key': idempotencyKey },
         });
       },
     },
