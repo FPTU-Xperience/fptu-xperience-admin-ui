@@ -1,6 +1,6 @@
 import './Sidebar.css';
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { navigationItemFor } from '../../../routes/navigation.js';
 import { ChevronRight, LogOut, X } from 'lucide-react';
 import Brand from '../brand/Brand.jsx';
@@ -10,8 +10,9 @@ import { ROLE_LABELS } from '../../../context/AuthContext.jsx';
 
 export default function Sidebar({ nav, mobile, onClose }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const current = navigationItemFor(location.pathname, location.state);
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { role } = useWorkspace();
   const [expanded, setExpanded] = useState({});
   const selectedView = new URLSearchParams(location.search).get('view');
@@ -65,7 +66,7 @@ export default function Sidebar({ nav, mobile, onClose }) {
     } catch {
       /* ignore */
     }
-    await logout();
+    navigate('/logout');
   }
 
   const displayName = user?.fullName || user?.name || user?.username || 'Người dùng';

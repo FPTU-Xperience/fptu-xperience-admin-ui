@@ -30,6 +30,7 @@ import ActivityApplications from './ActivityApplications.jsx';
 import ClubOperations from './ClubOperations.jsx';
 import CampusActivities from './CampusActivities.jsx';
 import './ActivityLifecycle.css';
+import ActivityBookingDesk from './ActivityBookingDesk.jsx';
 import AcademicCalendar from '../seasons/AcademicCalendar.jsx';
 
 export function SemesterHub() {
@@ -38,7 +39,7 @@ export function SemesterHub() {
   return (
     <FeatureWorkspace
       title="Học kỳ & sinh viên"
-      description="Chuẩn bị dữ liệu học kỳ, quản lý hạn xử lý và chuyển kỳ theo trình tự có đối soát."
+      description="Quản lý học kỳ, danh sách sinh viên và hạn xử lý."
       tabs={tabs}
       active={active}
     >
@@ -60,7 +61,7 @@ export function ClubsHub() {
   return (
     <FeatureWorkspace
       title="Câu lạc bộ"
-      description="Hồ sơ, báo cáo học kỳ, lãnh đạo và ngân sách điểm được tổ chức quanh từng CLB."
+      description="Quản lý hồ sơ, báo cáo học kỳ và yêu cầu của từng CLB."
       tabs={tabs}
       active={active}
     >
@@ -78,7 +79,7 @@ export function ActivitiesHub() {
   return (
     <FeatureWorkspace
       title="Hoạt động"
-      description="Kế hoạch → duyệt → thực hiện → quyết toán. Hoạt động cấp trường và nhiệm vụ có luồng tổ chức riêng."
+      description="Xét duyệt kế hoạch và báo cáo hoạt động; quản lý địa điểm, thiết bị và nhiệm vụ."
       tabs={tabs}
       active={active}
     >
@@ -89,6 +90,8 @@ export function ActivitiesHub() {
         </>
       )}
       {active === 'school' && <CampusActivities />}
+      {active === 'bookings' && <ActivityBookingDesk />}
+      {active === 'campus-maps' && <ActivityBookingDesk mapsOnly />}
       {active === 'quests' && <Quests />}
     </FeatureWorkspace>
   );
@@ -193,11 +196,15 @@ export function ConfigurationHub() {
       tabs={tabs}
       active={active}
     >
-      <SystemSettings
-        key={active}
-        type={active === 'platform' ? 'settings' : 'integrations'}
-        integrationSection={active}
-      />
+      {active === 'campus-maps' ? (
+        <ActivityBookingDesk mapsOnly />
+      ) : (
+        <SystemSettings
+          key={active}
+          type={active === 'platform' ? 'settings' : 'integrations'}
+          integrationSection={active}
+        />
+      )}
     </FeatureWorkspace>
   );
 }

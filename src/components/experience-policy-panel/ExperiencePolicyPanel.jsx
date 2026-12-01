@@ -13,7 +13,6 @@ export default function ExperiencePolicyPanel({ benchmarkId, onChanged, historyO
     [busy, setBusy] = useState(false);
   const [basis, setBasis] = useState(''),
     [agreed, setAgreed] = useState(false),
-    [environment, setEnvironment] = useState('PROJECT'),
     [scope, setScope] = useState('PERIOD'),
     [effectiveAt, setEffectiveAt] = useState('');
   const lock = useRef(false);
@@ -48,9 +47,10 @@ export default function ExperiencePolicyPanel({ benchmarkId, onChanged, historyO
               expectedVersion: policy.version,
               approvalBasis: basis,
               parametersP01ThroughP06Agreed: agreed,
-              environment,
+              environment: 'PROJECT',
               scope,
               cancellationRule: 'REVERSE_SOURCE_INVALIDATION',
+              indexFormulaVersion: 'ERI_MEAN_PIELOU_LINEAR_W_V2',
               ...(effectiveAt
                 ? { effectiveAt: new Date(`${effectiveAt}:00+07:00`).toISOString() }
                 : {}),
@@ -73,9 +73,7 @@ export default function ExperiencePolicyPanel({ benchmarkId, onChanged, historyO
   if (!benchmarkId) return null;
   return (
     <Panel
-      title={
-        historyOnly ? 'Lịch sử chính sách' : 'Phiên bản chính sách trải nghiệm'
-      }
+      title={historyOnly ? 'Lịch sử chính sách' : 'Phiên bản chính sách trải nghiệm'}
       description="Lưu snapshot đã phê duyệt riêng với thao tác khóa benchmark. Phê duyệt chỉ được gửi khi người vận hành xác nhận các tham số đã thống nhất."
     >
       <div className="experience-policy-panel-content">
@@ -94,6 +92,7 @@ export default function ExperiencePolicyPanel({ benchmarkId, onChanged, historyO
                   {version.effectiveAt}
                 </p>
                 <p>{version.approvalBasis}</p>
+                <p>{version.indexFormulaVersion === 'ERI_MEAN_PIELOU_LINEAR_W_V2' ? 'Hệ số +1: W tuyến tính có trần' : 'Hệ số +1: công thức M của snapshot cũ'}</p>
                 <small>Phiên bản {version.policyVersion}</small>
               </article>
             ))}
@@ -107,21 +106,13 @@ export default function ExperiencePolicyPanel({ benchmarkId, onChanged, historyO
                     onChange={(event) => setBasis(event.target.value)}
                   />
                 </Field>
-                <Field label="Môi trường">
-                  <select
-                    value={environment}
-                    onChange={(event) => setEnvironment(event.target.value)}
-                  >
-                    <option value="PROJECT">Project</option>
-                    <option value="DEMO">Demo</option>
-                  </select>
-                </Field>
                 <Field label="Phạm vi">
                   <select value={scope} onChange={(event) => setScope(event.target.value)}>
                     <option value="PERIOD">Theo học kỳ</option>
                     <option value="CUMULATIVE">Tích lũy</option>
                   </select>
                 </Field>
+                <p>Phiên bản mới dùng W = 1 + 0,30 × min(max(0, S7) / T7, 1). T7 là ngưỡng +1; chỉ sáu trục được đưa vào D và J. Các snapshot cũ giữ công thức đã duyệt.</p>
                 <Field label="Có hiệu lực từ (giờ Việt Nam, để trống dùng thời điểm phê duyệt)">
                   <input
                     type="datetime-local"
@@ -131,6 +122,8 @@ export default function ExperiencePolicyPanel({ benchmarkId, onChanged, historyO
                 </Field>
                 <label>
                   <input
+                    id="policy-approve-agreed"
+                    name="agreed"
                     type="checkbox"
                     checked={agreed}
                     onChange={(event) => setAgreed(event.target.checked)}

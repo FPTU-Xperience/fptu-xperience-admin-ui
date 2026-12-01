@@ -1,9 +1,11 @@
+import ClubViceReview from './ClubViceReview.jsx';
 import ClubContinuityPanel from './ClubContinuityPanel.jsx';
 import RawFundingPanel from '../feature-hubs/RawFundingPanel.jsx';
 import { isCTSV } from '../../utils/access.js';
+import { useListQuery, usePageBound } from '../../hooks/useListQuery.js';
 import './ClubDetail.css';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useLocation } from 'react-router-dom';
 import { ArrowLeft, Pencil, RefreshCw } from 'lucide-react';
 import api from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -31,8 +33,9 @@ export const clubDetailTabs = [
   { id: 'reports', label: 'Báo cáo học kỳ' },
   { id: 'activities', label: 'Hoạt động' },
   { id: 'requests', label: 'Hồ sơ & yêu cầu' },
-  { id: 'leadership', label: 'Lãnh đạo & kế nhiệm' },
-  { id: 'bonus', label: 'Ngân sách điểm' },
+  { id: 'leadership', label: 'Lãnh đạo' },
+  { id: 'raw-funding', label: 'Quỹ điểm thô' },
+  { id: 'continuity', label: 'Chuyển kỳ & kế nhiệm' },
 ];
 
 export default function ClubDetail() {
@@ -41,6 +44,12 @@ export default function ClubDetail() {
   return <ClubRecord key={clubId} clubId={clubId} />;
 }
 function ClubRecord({ clubId }) {
+  const location = useLocation();
+  const returnTo = location.state?.returnTo;
+  const listPath =
+    typeof returnTo === 'string' && /^\/ctsv\/clubs(?:\?|$)/.test(returnTo)
+      ? returnTo
+      : '/ctsv/clubs?view=registry';
   const { user } = useAuth();
   const active = useFeatureView(clubDetailTabs);
   const [editing, setEditing] = useState(false);
@@ -61,7 +70,7 @@ function ClubRecord({ clubId }) {
   const root = `/ctsv/clubs/${encodeURIComponent(clubId)}`;
   return (
     <div className="club-detail">
-      <Link to="/ctsv/clubs?view=registry" className="club-detail-back">
+      <Link to={listPath} className="club-detail-back">
         <ArrowLeft size={16} /> Danh sách câu lạc bộ
       </Link>
       <FeatureWorkspace
@@ -131,6 +140,8 @@ function ClubRecord({ clubId }) {
                 </>
               )}
               {active === 'members' && <ClubMembers clubId={clubId} />}
+              {active === 'raw-funding' && <RawFundingPanel key={clubId} clubId={clubId} />}
+              {active === 'continuity' && <ClubContinuityPanel key={clubId} clubId={clubId} club={profile.data} onChanged={profile.retry} />}
               {active === 'reports' && (
                 <ClubReports reportScope="club" clubId={clubId} clubName={club.name} />
               )}
@@ -140,6 +151,7 @@ function ClubRecord({ clubId }) {
               )}
               {active === 'leadership' && (
                 <>
+                  <ClubViceReview clubId={clubId} />
                   <Panel title="Chủ nhiệm hiện tại">
                     <WorkflowBody>
                       <p>{club.leader || 'Chưa có thông tin chủ nhiệm.'}</p>
@@ -192,8 +204,7 @@ const descriptions = {
 };
 function ClubMembers({ clubId }) {
   const { user } = useAuth();
-  const [search, setSearch] = useState(''),
-    [page, setPage] = useState(1);
+  const { search, setSearch, page, setPage } = useListQuery({ search: '', page: 1 }, 'members_');
   const result = useOperationQuery(
     async () => {
       const data = await api.clubs.members.list(clubId, { page, pageSize: 20, search });
@@ -203,6 +214,7 @@ function ClubMembers({ clubId }) {
     },
     JSON.stringify([user.id, clubId, page, search]),
   );
+  usePageBound(page, result.data?.totalPages, !result.loading && Boolean(result.data), setPage);
   const roles = {
     CLUB_MANAGER: 'Chủ nhiệm',
     CLUB_VICE_MANAGER: 'Phó chủ nhiệm',

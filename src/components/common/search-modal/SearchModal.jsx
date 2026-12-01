@@ -66,6 +66,8 @@ export function SearchModal({ nav, onClose }) {
           <Search className="search-icon" />
           <input
             ref={inputRef}
+            id="search-modal-query"
+            name="searchQuery"
             type="text"
             className="search-input"
             value={query}

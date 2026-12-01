@@ -1,18 +1,19 @@
 import { featureTabs } from '../../routes/navigation.js';
 import './WorkInbox.css';
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useListQuery } from '../../hooks/useListQuery.js';
+import { Link, useLocation } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { loadWorkInbox } from '../../workflows/work-inbox.js';
+import { statusLabel } from '../../utils/format.js';
 import { reportWorkflows } from '../../services/report-workflows.js';
 import api from '../../services/api.js';
 import { useOperationQuery } from '../../hooks/useOperationQuery.js';
 import FeatureWorkspace, {
   useFeatureView,
 } from '../../components/workflow/feature-workspace/FeatureWorkspace.jsx';
-import { Badge, Button, Field, Panel } from '../../components/ui/index.js';
+import { Button, Field, Panel, Pagination } from '../../components/ui/index.js';
 import {
   WorkflowBody,
   WorkflowTable,
@@ -23,9 +24,13 @@ export default function WorkInbox({ overview }) {
   const active = useFeatureView(tabs),
     { user } = useAuth(),
     { season, semesterStatus } = useWorkspace();
-  const [query, setQuery] = useState(''),
-    [kind, setKind] = useState('all'),
-    [urgent, setUrgent] = useState(false);
+  const { query, setQuery, kind, setKind, urgent, setUrgent, page, setPage } = useListQuery({
+    query: '',
+    kind: 'all',
+    urgent: false,
+    page: 1,
+  });
+  const location = useLocation();
   const ready = active !== 'overview' && !['idle', 'loading'].includes(semesterStatus);
   const live = useOperationQuery(
     () =>
@@ -42,6 +47,7 @@ export default function WorkInbox({ overview }) {
       `${r.title} ${r.owner}`.toLowerCase().includes(query.toLowerCase()) &&
       (!urgent || (r.deadline && Date.parse(r.deadline) < Date.now())),
   );
+  const safePage = Math.min(page, Math.max(1, Math.ceil(items.length / 20)));
   return (
     <FeatureWorkspace
       title="Việc cần xử lý"
@@ -79,8 +85,10 @@ export default function WorkInbox({ overview }) {
                   </select>
                 </Field>
               </div>
-              <label className="work-inbox-urgent">
+              <label className="work-inbox-urgent" htmlFor="work-inbox-urgent">
                 <input
+                  id="work-inbox-urgent"
+                  name="urgentOnly"
                   type="checkbox"
                   checked={urgent}
                   onChange={(e) => setUrgent(e.target.checked)}
@@ -102,15 +110,14 @@ export default function WorkInbox({ overview }) {
             </WorkflowBody>
             <WorkflowTable
               label="Hàng chờ công việc"
-              columns={['Hồ sơ', 'Nguồn & loại', 'Phụ trách / hạn', 'Trạng thái', 'Thao tác']}
+              columns={['Hồ sơ', 'Loại', 'Phụ trách / hạn', 'Trạng thái', 'Thao tác']}
             >
-              {items.map((row) => (
+              {items.slice((safePage - 1) * 20, safePage * 20).map((row) => (
                 <tr key={row.id}>
                   <td>
                     <strong>{row.title}</strong>
                   </td>
                   <td>
-                    <Badge tone="blue">Hồ sơ</Badge>
                     <small>{row.kind}</small>
                   </td>
                   <td>
@@ -119,9 +126,9 @@ export default function WorkInbox({ overview }) {
                       {row.deadline ? `Hạn: ${row.deadline}` : 'Nguồn chưa cung cấp hạn xử lý'}
                     </small>
                   </td>
-                  <td>{row.status}</td>
+                  <td>{statusLabel(row.status)}</td>
                   <td>
-                    <Link to={row.path} state={{ returnTo: `/ctsv/work?view=${active}` }}>
+                    <Link to={row.path} state={{ returnTo: location.pathname + location.search }}>
                       Mở hồ sơ →
                     </Link>
                   </td>
@@ -133,6 +140,7 @@ export default function WorkInbox({ overview }) {
                 </tr>
               )}
             </WorkflowTable>
+            <Pagination page={safePage} total={items.length} pageSize={20} onChange={setPage} />
           </Panel>
         </div>
       )}

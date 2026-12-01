@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import api from '../../services/api.js';
 import ExperiencePolicyPanel from '../../components/experience-policy-panel/ExperiencePolicyPanel.jsx';
-import { date } from '../../utils/format.js';
+import { date, statusLabel } from '../../utils/format.js';
 import { useAction } from '../../hooks/useAction.js';
 import {
   Badge,
@@ -76,7 +76,8 @@ function buildDefaultBenchmark(semesterCode = '') {
 }
 
 function computeTotal(weights) {
-  return weights.reduce((s, w) => s + Number(w.weight || 0), 0);
+  const sum = weights.reduce((s, w) => s + Number(w.weight || 0), 0);
+  return Math.round(sum * 10) / 10;
 }
 
 export function Rubrics({ showPolicy = true }) {
@@ -302,10 +303,12 @@ export function Rubrics({ showPolicy = true }) {
                         {isEditing ? (
                           <div className="rubrics-content-13">
                             <input
+                              id={`rubric-inline-weight-${cap.key}`}
+                              name={`inline-weight-${cap.key}`}
                               type="number"
                               min={0}
                               max={100}
-                              step={1}
+                              step="0.1"
                               value={form.capabilities.find((c) => c.key === cap.key)?.weight ?? 0}
                               onChange={(e) => updateCap(cap.key, e.target.value)}
                               className="rubrics-input"
@@ -344,6 +347,8 @@ export function Rubrics({ showPolicy = true }) {
                   {editing && !isLocked ? (
                     <div className="rubrics-content-13">
                       <input
+                        id="rubric-inline-bonus-cap"
+                        name="bonusCap"
                         type="number"
                         min={0}
                         max={10000}
@@ -464,11 +469,13 @@ export function Rubrics({ showPolicy = true }) {
                       <span className="rubrics-text-11">{cap.label}</span>
                     </div>
                     <input
+                      id={`rubric-modal-weight-${cap.key}`}
+                      name={`weight-${cap.key}`}
                       type="number"
                       required
                       min={0}
                       max={100}
-                      step={1}
+                      step="0.1"
                       value={capForm?.weight ?? 0}
                       onChange={(e) => updateCap(cap.key, e.target.value)}
                       className="rubrics-input-3"
@@ -544,7 +551,7 @@ export function Rubrics({ showPolicy = true }) {
         >
           <div className="rubrics-content-23">
             <div className="rubrics-content-31">
-              <Badge tone="orange">{history.status || 'draft'}</Badge>
+              <Badge tone="orange">{statusLabel(history.status || 'DRAFT')}</Badge>
               <span className="rubrics-text-14">
                 Phiên bản hiện tại · {date(history.effectiveDate || history.createdAt)}
               </span>

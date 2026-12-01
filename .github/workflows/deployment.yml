@@ -17,7 +17,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: '24'
 
       - name: Install Dependencies
         run: npm ci
@@ -32,25 +32,126 @@ jobs:
           VITE_STAFF_SSO_ENABLED: ${{ vars.VITE_STAFF_SSO_ENABLED || 'true' }}
           VITE_LOGIN_ACCOUNT_SHORTCUTS: ${{ vars.VITE_LOGIN_ACCOUNT_SHORTCUTS || 'false' }}
 
-      - name: Set selected branch as Cloudflare production branch
+      - name: Install browser validation dependencies
+        run: |
+          npx --no-install playwright install --with-deps chromium
+
+      - name: Validate declaration referrals in Admin
+        env:
+          UI_SMOKE_ONLY_PRODUCT: '1'
+        run: |
+          export CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          node scripts/ui-smoke.mjs
+
+      - name: Save declaration referral screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-declaration-referral
+          path: |
+            .qa/baseline/declaration-referral-*.png
+          if-no-files-found: ignore
+
+      - name: Validate CTSV vice appointment review in browser
+        run: node scripts/governance-browser-check.mjs
+
+      - name: Validate list state in actual components
+        run: node scripts/list-state-browser-check.mjs
+
+      - name: Validate club formation review in actual components
+        run: node scripts/club-formation-browser-check.mjs
+
+      - name: Save formation review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-club-formation
+          path: TestResults/formation
+          if-no-files-found: ignore
+
+      - name: Save list state screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-list-state
+          path: TestResults/list-state
+          if-no-files-found: ignore
+
+      - name: Resolve configured Cloudflare production branch
+        id: deployment
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOYMENT_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PROJECT_NAME: fptux-admin-ui
-          PRODUCTION_BRANCH: ${{ github.ref_name }}
         run: |
-          curl --fail-with-body --silent --show-error --request PATCH \
+          set -euo pipefail
+          branch="$(curl --fail --silent --show-error \
             "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects/${PROJECT_NAME}" \
             --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
-            --header "Content-Type: application/json" \
-            --data "{\"production_branch\":\"${PRODUCTION_BRANCH}\"}"
+            | jq -er 'select(.success == true) | .result.production_branch | select(type == "string" and length > 0)')"
+          [[ "${branch}" =~ ^[a-zA-Z0-9_./-]+$ ]]
+          git check-ref-format --branch "${branch}" >/dev/null
+          printf 'branch=%s\n' "${branch}" >> "${GITHUB_OUTPUT}"
 
       - name: Deploy to Cloudflare Pages
-        uses: cloudflare/wrangler-action@v3
         env:
           PROJECT_NAME: fptux-admin-ui
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOYMENT_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PRODUCTION_BRANCH: ${{ steps.deployment.outputs.branch }}
+        run: |
+          set -euo pipefail
+          npm install --prefix "${RUNNER_TEMP}/admin-pages-deploy" --no-audit --no-fund wrangler@3.90.0
+          node "${RUNNER_TEMP}/admin-pages-deploy/node_modules/wrangler/bin/wrangler.js" pages deploy ./dist \
+            --project-name="${PROJECT_NAME}" --branch="${PRODUCTION_BRANCH}" --commit-dirty=true
+
+      - name: Verify deployed list state with isolated API traffic
+        run: node scripts/deployed-list-state-check.mjs
+
+      - name: Verify deployed capture settings with isolated API traffic
+        run: node scripts/deployed-discovery-capture-check.mjs
+
+      - name: Verify deployed governance with isolated API traffic
+        run: node scripts/deployed-governance-check.mjs
+
+      - name: Verify deployed formation with isolated API traffic
+        run: node scripts/deployed-club-formation-check.mjs
+
+      - name: Save deployed formation screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_DEPLOYMENT_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          gitHubToken: ${{ github.token }}
-          command: pages deploy ./dist --project-name=${{ env.PROJECT_NAME }} --branch=${{ github.ref_name }} --commit-dirty=true
+          name: admin-deployed-formation
+          path: TestResults/formation-online
+          if-no-files-found: ignore
+
+      - name: Save deployed list screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-deployed-list-state
+          path: TestResults/list-state-online
+          if-no-files-found: ignore
+
+      - name: Verify production assets and API health
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import { createHash } from 'node:crypto';
+          const base = 'https://fptux-admin-ui.pages.dev';
+          const asset = fs.readFileSync('dist/index.html','utf8').match(/src="([^"]+\.js)"/)?.[1];
+          assert.ok(asset);
+          let live;
+          for (let attempt=0; attempt<12; attempt++) {
+            const response=await fetch(base+'/?verification='+Date.now()); assert.equal(response.status,200);
+            live=await response.text(); if(live.includes(asset))break;
+            await new Promise(resolve=>setTimeout(resolve,5000));
+          }
+          assert.ok(live.includes(asset),'Production serves this build');
+          const response=await fetch(new URL(asset,base));assert.equal(response.status,200);
+          const digest=data=>createHash('sha256').update(data).digest('hex');
+          assert.equal(digest(Buffer.from(await response.arrayBuffer())),digest(fs.readFileSync('dist'+asset)));
+          assert.equal((await fetch('https://clubreporthub.duckdns.org/health')).status,200);
+          console.log('ADMIN_ONLINE_SMOKE_OK',asset,'bundle hash matches build; API health 200');
+          NODE

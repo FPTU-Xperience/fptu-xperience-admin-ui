@@ -4,6 +4,9 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { academicTermFor } from '../../utils/semesters.js';
 import { Button, Field, Panel } from '../../components/ui/index.js';
+import { useCampusScope } from '../../hooks/useCampusScope.js';
+import { selectedCampus } from '../../services/campus-scope.js';
+import CampusField from '../../components/operations/CampusField.jsx';
 
 export default function AcademicCalendar() {
   const { user } = useAuth();
@@ -18,7 +21,10 @@ export default function AcademicCalendar() {
       setTerm(value.term);
     }
   }, [season]);
-  const [campus, setCampus] = useState(user?.campusCode === 'GLOBAL' ? '' : user?.campusCode || '');
+  const [requestedCampus, setCampus] = useState('');
+  const campusAuthority = useCampusScope(user);
+  const campus = selectedCampus(campusAuthority.data, requestedCampus);
+  const canSelectCampus = Boolean(campusAuthority.data?.canSelectCampus);
   const [draft, setDraft] = useState(null),
     [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false),
@@ -27,8 +33,8 @@ export default function AcademicCalendar() {
   const ticket = useRef(0),
     lock = useRef(false),
     pending = useRef(null);
-  const canSelectCampus = user?.roles?.some((role) => ['SYSTEM_ADMIN', 'ADMIN'].includes(role));
   const path = `/api/academic-calendar/${year}/${term}`;
+  const context = `${user?.id}:${path}:${campus}`;
   useEffect(() => {
     setCampus(user?.campusCode === 'GLOBAL' ? '' : user?.campusCode || '');
   }, [user?.id, user?.campusCode]);
@@ -42,9 +48,9 @@ export default function AcademicCalendar() {
       api
         .get(path, { campusCode: campus })
         .then((value) => {
-          if (typeof value?.version !== 'string')
+          if (typeof value?.version !== 'string' || value.campusCode !== campus || value.year !== year || value.term !== term)
             throw new Error('Không đọc được phiên bản lịch học kỳ.');
-          if (current === ticket.current) setDraft(value);
+          if (current === ticket.current) setDraft({ ...value, context });
         })
         .catch((issue) => {
           if (current === ticket.current) setError(issue.message);
@@ -55,7 +61,7 @@ export default function AcademicCalendar() {
   }, [path, campus, revision, user?.id]);
   const save = async (event) => {
     event.preventDefault();
-    if (lock.current || !draft?.canWrite) return;
+    if (lock.current || draft?.context !== context || !draft?.canWrite) return;
     lock.current = true;
     setBusy(true);
     setError('');
@@ -78,7 +84,9 @@ export default function AcademicCalendar() {
         headers: { 'Idempotency-Key': pending.current.key },
       });
       if (current === ticket.current) {
-        setDraft(value);
+        if (value?.campusCode !== campus || value.year !== year || value.term !== term || typeof value.version !== 'string')
+          throw new Error('Máy chủ chưa xác nhận lịch đúng campus/học kỳ.');
+        setDraft({ ...value, context });
         setNotice('Đã lưu lịch học kỳ.');
       }
     } catch (issue) {

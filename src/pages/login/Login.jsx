@@ -1,3 +1,4 @@
+import { errorMessage } from '../../services/error-message.js';
 import './Login.css';
 import { AlertCircle, LoaderCircle, ShieldCheck, Users } from 'lucide-react';
 import { Button, Field } from '../../components/ui/index.js';
@@ -116,7 +117,7 @@ export default function Login() {
     navigate(defaultPathFor(userData), { replace: true });
   }
 
-  const displayError = localError || error;
+  const displayError = localError || error ? errorMessage(localError || error) : '';
 
   return (
     <main className="login-page login-main">
@@ -213,6 +214,8 @@ export default function Login() {
                   </div>}
                   <Field label="Email tài khoản">
                     <input
+                      id="login-email"
+                      name="email"
                       type="email"
                       required
                       value={email}
@@ -223,7 +226,7 @@ export default function Login() {
                     />
                   </Field>
                   <Field label="Mật khẩu">
-                    <input type="password" required maxLength={128} value={password}
+                    <input id="login-password" name="password" type="password" required maxLength={128} value={password}
                       onChange={event => setPassword(event.target.value)} autoComplete="current-password"
                       disabled={busy} className="login-input" />
                   </Field>

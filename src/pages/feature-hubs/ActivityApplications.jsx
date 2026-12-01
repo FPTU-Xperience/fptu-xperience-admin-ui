@@ -1,48 +1,60 @@
 import { useEffect, useRef, useState } from 'react';
+import { useListQuery, usePageBound } from '../../hooks/useListQuery.js';
 import api from '../../services/api.js';
 import { createImplementedContracts } from '../../services/implemented-contracts.js';
+import { statusLabel } from '../../utils/format.js';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { clubDirectoryParams } from '../../utils/club-scope.js';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
-import { canonicalSemesterCode } from '../../utils/semesters.js';
-import { Link } from 'react-router-dom';
+import { clubDirectoryParams } from '../../utils/club-scope.js';
 import { activityReviewError } from '../../utils/activity-review-error.js';
+import { Link } from 'react-router-dom';
 import { Button, Field, Panel } from '../../components/ui/index.js';
 import { PageNavigation } from '../../components/operations/operation-state/OperationState.jsx';
+import ActivityRescheduleReview from './ActivityRescheduleReview.jsx';
+import ActivityPostponement from './ActivityPostponement.jsx';
+import ActivityClosingReportReview, { ActivityClosingPolicy } from './ActivityClosingReportReview.jsx';
+import CampusActivities from './CampusActivities.jsx';
+import ActivityXpSetup from './ActivityXpSetup.jsx';
+import './ActivityLifecycle.css';
 
 const contracts = createImplementedContracts(api);
 export default function ActivityApplications() {
   const { user } = useAuth();
   const { season } = useWorkspace();
-  const [clubs, setClubs] = useState([]),
-    [clubId, setClubId] = useState('');
+  const [clubs, setClubs] = useState([]);
+  const [clubsError, setClubsError] = useState('');
+  const { clubId, setClubId, page, setPage } = useListQuery(
+    { clubId: '', page: 1 },
+    'applications_',
+  );
+  const [status, setStatus] = useState('SUBMITTED');
   const [list, setList] = useState(null),
     [detail, setDetail] = useState(null),
     [history, setHistory] = useState([]);
-  const [page, setPage] = useState(1),
-    [revision, setRevision] = useState(0),
+  const [revision, setRevision] = useState(0),
     [reason, setReason] = useState('');
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
+  usePageBound(page, list?.totalPages, Boolean(list), setPage);
   const ticket = useRef(0),
     lock = useRef(false),
     pending = useRef(null);
   useEffect(() => {
     let active = true;
     setClubs([]);
-    setClubId('');
-    Promise.resolve()
-      .then(() => api.clubs.list(clubDirectoryParams(user)))
+    setClubsError('');
+    api.clubs
+      .list(clubDirectoryParams(user))
       .then((value) => {
         if (active) setClubs(Array.isArray(value) ? value : value.items || []);
       })
       .catch((issue) => {
-        if (active) setError(issue.message);
+        if (active) setClubsError(issue.message);
       });
     return () => {
       active = false;
     };
-  }, [user?.id, user?.campusCode]);
+  }, [user?.id]);
   useEffect(() => {
     const current = ++ticket.current;
     setList(null);
@@ -51,19 +63,20 @@ export default function ActivityApplications() {
     setError('');
     setReason('');
     pending.current = null;
-    if (clubId)
-      contracts.applications
-        .list({ clubId, semesterId: season, page, pageSize: 20 })
-        .then((value) => {
-          if (current === ticket.current) setList(value);
-        })
-        .catch((issue) => {
-          if (current === ticket.current) setError(issue.message);
-        });
+    const request = clubId
+      ? contracts.applications.list({ clubId, semesterId: season, ...(status && { status }), page, pageSize: 20 })
+      : contracts.applications.reviewQueue({ semesterId: season, page, pageSize: 20 });
+    request
+      .then((value) => {
+        if (current === ticket.current) setList(value);
+      })
+      .catch((issue) => {
+        if (current === ticket.current) setError(issue.message);
+      });
     return () => {
       ticket.current++;
     };
-  }, [clubId, season, page, revision, user?.id]);
+  }, [clubId, season, status, page, revision, user?.id]);
   const open = async (id) => {
     const current = ++ticket.current;
     setError('');
@@ -107,130 +120,142 @@ export default function ActivityApplications() {
     }
   };
   return (
-    <Panel title="Hồ sơ hoạt động CLB">
-      <Field label="Câu lạc bộ">
-        <select
-          value={clubId}
-          disabled={busy}
-          onChange={(e) => {
-            setClubId(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="">Chọn CLB để tải hồ sơ</option>
-          {clubs.map((club) => (
-            <option key={club.id} value={club.id}>
-              {club.name}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <p>
-        Duyệt kế hoạch tạo hoạt động nháp. Hồ sơ có dự toán điểm phải giữ đủ quỹ theo chính sách;
-        duyệt chưa cấp XP.
-      </p>
-      {error && <p role="alert">{error}</p>}
-      {clubId && !list && !error && <p role="status">Đang tải hồ sơ…</p>}
-      {list && (
-        <>
-          <ul>
-            {list.items.map((row) => (
-              <li key={row.id}>
-                <Button disabled={busy} onClick={() => open(row.id)}>
-                  {row.title || `Hồ sơ ${row.id}`} · {row.status}
-                </Button>
-              </li>
+    <Panel title="Kế hoạch hoạt động CLB">
+      <div className="activity-lifecycle">
+        <Field label="Câu lạc bộ">
+          <select
+            value={clubId}
+            disabled={busy}
+            onChange={(e) => {
+              setClubId(e.target.value);
+              setStatus('SUBMITTED');
+              setPage(1);
+            }}
+          >
+            <option value="">Tất cả CLB trong phạm vi quản lý</option>
+            {clubs.map((club) => (
+              <option key={club.id} value={club.id}>
+                {club.name}
+              </option>
             ))}
-          </ul>
-          {!list.items.length && <p>Không có hồ sơ trong CLB này.</p>}
-          <PageNavigation
-            page={page}
-            totalPages={Math.max(1, list.totalPages)}
-            total={list.totalItems}
-            onChange={setPage}
-          />
-        </>
-      )}
-      {detail && (
-        <section>
-          <h3>
-            {detail.title} · {detail.status}
-          </h3>
-          <p>{detail.description}</p>
-          <p>Mục tiêu: {detail.objective}</p>
-          <p>
-            {detail.period} · {detail.location} · {detail.startTimeUtc} — {detail.endTimeUtc}
-          </p>
-          {canonicalSemesterCode(detail.period) !== canonicalSemesterCode(season) && (
-            <p role="status">
-              Hồ sơ thuộc học kỳ {detail.period}, khác học kỳ đang xem {season}.
-            </p>
-          )}
-          {detail.startTimeUtc &&
-            Date.parse(detail.startTimeUtc) <= Date.now() &&
-            detail.status === 'SUBMITTED' && (
-              <p role="alert">Lịch bắt đầu đã qua. Yêu cầu CLB bổ sung lịch mới trước khi duyệt.</p>
+          </select>
+        </Field>
+        {clubId && (
+          <Field label="Trạng thái kế hoạch">
+            <select value={status} disabled={busy} onChange={(event) => {
+              setStatus(event.target.value);
+              setPage(1);
+            }}>
+              <option value="SUBMITTED">Chờ CTSV duyệt</option>
+              <option value="APPROVED">Đã duyệt</option>
+              <option value="">Tất cả trạng thái</option>
+            </select>
+          </Field>
+        )}
+        {clubsError && <p role="alert">Không tải được bộ lọc CLB. {clubsError}</p>}
+        {clubId && <ActivityClosingPolicy key={clubId} clubId={clubId} />}
+        <p>Duyệt kế hoạch sẽ tạo hoạt động ở trạng thái chưa công bố.</p>
+        {error && <p role="alert">{error}</p>}
+        {!list && !error && <p role="status">Đang tải hồ sơ…</p>}
+        {list && (
+          <>
+            <ul>
+              {list.items.map((row) => (
+                <li key={row.id}>
+                  <Button disabled={busy} onClick={() => open(row.id)}>
+                    {row.title || `Hồ sơ ${row.id}`} · {clubs.find((club) => String(club.id) === String(row.clubId))?.name || `CLB #${row.clubId}`} · {row.status === 'SUBMITTED' ? 'Chờ CTSV duyệt' : statusLabel(row.status)}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            {!list.items.length && <p>{!clubId || status === 'SUBMITTED' ? 'Không có kế hoạch chờ duyệt.' : 'Không có kế hoạch phù hợp.'}</p>}
+            <PageNavigation
+              page={page}
+              totalPages={Math.max(1, list.totalPages)}
+              total={list.totalItems}
+              onChange={setPage}
+            />
+          </>
+        )}
+        {detail && (
+          <section className="activity-lifecycle-section">
+            <h3>
+              {detail.title} · {statusLabel(detail.status)}
+            </h3>
+            <p>{detail.description}</p>
+            <p>Mục tiêu: {detail.objective}</p>
+            {detail.staffing?.length > 0 && (
+              <ul aria-label="Phân công nội bộ">
+                {detail.staffing.map((row) => (
+                  <li key={row.userId}>
+                    {row.assignmentKind === 'HOST' ? 'Host' : 'Staff'} · {row.displayName || `#${row.userId}`} · {detail.actions.find((action) => action.clientId === row.actionClientId)?.name}
+                  </li>
+                ))}
+              </ul>
             )}
-          {detail.rawBudget != null && (
             <p>
-              Dự toán điểm thô: {detail.rawBudget}.{' '}
-              <Link to="/ctsv/clubs?view=bonus">Kiểm tra quỹ điểm CLB</Link>
+              {detail.period} · {detail.startTimeUtc} — {detail.endTimeUtc}
             </p>
-          )}
-          <ul>
-            {detail.actions.map((action) => (
-              <li key={action.clientId}>
-                {action.name} · {action.expectedPeople} người · {action.verificationMethod}
-              </li>
-            ))}
-          </ul>
-          <p>
-            {detail.scoringStatus === 'DEFERRED_BY_PRODUCT_OWNER'
-              ? 'Chưa tính điểm; không cấp XP khi duyệt.'
-              : 'Xem chính sách nguồn trước khi xử lý điểm.'}
-          </p>
-          {detail.capabilities?.canReview && (
-            <>
-              <Field label="Lý do quyết định">
-                <textarea
-                  value={reason}
-                  maxLength={2000}
-                  disabled={busy}
-                  onChange={(e) => setReason(e.target.value)}
-                />
-              </Field>
-              <Button
-                disabled={
-                  busy || (detail.startTimeUtc && Date.parse(detail.startTimeUtc) <= Date.now())
-                }
-                onClick={() => review('APPROVED')}
-              >
-                Duyệt kế hoạch
-              </Button>
-              <Button
-                disabled={busy || !reason.trim()}
-                onClick={() => review('REVISION_REQUESTED')}
-              >
-                Yêu cầu bổ sung
-              </Button>
-              <Button disabled={busy || !reason.trim()} onClick={() => review('REJECTED')}>
-                Từ chối
-              </Button>
-            </>
-          )}
-          <h4>Lịch sử hồ sơ</h4>
-          <ul>
-            {history.map((row, index) => (
-              <li key={row.id || index}>
-                {row.status} · phiên bản {row.version} · {row.reason || ''}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <Button disabled={busy || !clubId} onClick={() => setRevision((x) => x + 1)}>
-        Tải lại hồ sơ
-      </Button>
+            {detail.startTimeUtc && Date.parse(detail.startTimeUtc) <= Date.now() && detail.status === 'SUBMITTED' && <p role="alert">Lịch bắt đầu đã qua. Yêu cầu CLB cập nhật lịch rồi gửi duyệt lại.</p>}
+            {detail.rawBudget != null && <p>Dự toán điểm thô: {detail.rawBudget}. <Link to="/ctsv/clubs?view=bonus">Kiểm tra quỹ điểm CLB</Link></p>}
+            <p><strong>{detail.venueIds?.length ? 'Phòng đề xuất' : 'Địa điểm'}</strong> · {detail.location}</p>
+            {detail.activityTypeLabel && <p><strong>Loại hoạt động · Trụ cột XP</strong> · {detail.activityTypeLabel}</p>}
+            <ul>
+              {detail.actions.map((action) => (
+                <li key={action.clientId}>
+                  {action.name} · {action.expectedPeople} người · {action.verificationMethod}
+                </li>
+              ))}
+            </ul>
+            <p>
+              {detail.scoringStatus === 'DEFERRED_BY_PRODUCT_OWNER'
+                ? 'Chưa tính điểm; không cấp XP khi duyệt.'
+                : 'Xem chính sách nguồn trước khi xử lý điểm.'}
+            </p>
+            {detail.capabilities?.canReview && (
+              <>
+                <Field label="Lý do quyết định">
+                  <textarea
+                    value={reason}
+                    maxLength={2000}
+                    disabled={busy}
+                    onChange={(e) => setReason(e.target.value)}
+                  />
+                </Field>
+                <div className="activity-lifecycle-actions">
+                  <Button variant="primary" disabled={busy || (detail.startTimeUtc && Date.parse(detail.startTimeUtc) <= Date.now())} onClick={() => review('APPROVED')}>
+                    Duyệt kế hoạch
+                  </Button>
+                  <Button
+                    disabled={busy || !reason.trim()}
+                    onClick={() => review('REVISION_REQUESTED')}
+                  >
+                    Yêu cầu bổ sung
+                  </Button>
+                  <Button disabled={busy || !reason.trim()} onClick={() => review('REJECTED')}>
+                    Từ chối
+                  </Button>
+                </div>
+              </>
+            )}
+            <h4>Lịch sử hồ sơ</h4>
+            <ul>
+              {history.map((row, index) => (
+                <li key={row.id || index}>
+                  {row.status} · phiên bản {row.version} · {row.reason || ''}
+                </li>
+              ))}
+            </ul>
+            {detail.activityId && <ActivityRescheduleReview key={detail.activityId} activityId={detail.activityId} />}
+            {detail.activityId && <ActivityPostponement key={`postpone-${detail.activityId}`} api={api} activityId={detail.activityId} />}
+            {detail.activityId && <ActivityClosingReportReview key={`report-${detail.activityId}`} activityId={detail.activityId} />}
+            {detail.activityId && <ActivityXpSetup key={`xp-${detail.activityId}`} activityId={detail.activityId} semester={detail.period} />}
+          </section>
+        )}
+        <Button disabled={busy} onClick={() => setRevision((x) => x + 1)}>
+          Tải lại hồ sơ
+        </Button>
+      </div>
     </Panel>
   );
 }

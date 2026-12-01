@@ -177,6 +177,8 @@ export default function VerificationAssignmentsPanel() {
               {Object.entries(capabilities).map(([key, label]) => (
                 <label key={key} className="verification-assignments-panel-field">
                   <input
+                    id={`assignment-cap-${key}`}
+                    name={`capability-${key}`}
                     type="checkbox"
                     checked={draft.capabilities.includes(key)}
                     onChange={(event) =>

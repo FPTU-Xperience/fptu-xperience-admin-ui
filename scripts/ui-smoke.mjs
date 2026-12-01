@@ -21,11 +21,17 @@ const clubs=[{id:1,name:'Câu lạc bộ Công nghệ FPT',code:'FPT-TECH',categ
 const users=[user||{id:1,fullName:'Khách',roles:[]},{id:2,username:'SE000002',fullName:'Sinh viên kiểm thử',email:'student@example.test',roles:['STUDENT'],clubIds:[],isActive:true}];
 const radar={semesterCode:'FALL2026',academicYear:'2026-2027',averageERI:32,averageD:30,averageJ:0.4,averageM:1.1,pillars:['Học thuật','Kỹ năng','Cộng đồng','Thể chất','Toàn cầu','Đạo đức'].map((name,i)=>({pillarName:name,averageSaturatedScore:20+i*5})),profileTitlesDistribution:[],campusesComparison:[]};
 const data={'auth.me':user,'auth.adminMe':user,'auth.ctsvMe':user,'seasons.list':semesters,'seasons.getActive':semesters[0],'users.list':{items:users,totalItems:users.length},'users.roles':['SYSTEM_ADMIN','STUDENT_AFFAIR','STUDENT'],'roles.list':[],'roles.stats':{ADMIN:1,STUDENT_AFFAIRS_ADMIN:1,CLUB_MANAGER:0,CLUB_MEMBER:1},'clubs.list':clubs,'clubs.getById':clubs[0],'clubs.members.list':{items:[{id:8,userId:2,fullName:'Sinh viên kiểm thử',email:'student@example.test',role:'STUDENT',status:'APPROVED'}],page:1,pageSize:20,totalItems:1,totalPages:1},'reports.list':{items:[],total:0},'clubs.categories.list':[{id:1,name:'Công nghệ'}],'clubs.applications.list':[],'studentAffairs.radar.overview':radar,'studentAffairs.benchmarks.getActive':null,'studentAffairs.students.radar':radar,'admin.health.stats':{accounts:2,clubs:1,audit:0},'admin.settings.get':{},'notifications.list':[{id:1,title:'Thông báo kiểm thử',message:'Nội dung từ API fixture',createdAtUtc:'2026-10-15T00:00:00Z',isRead:false}]};
-const fixture=(parts=[])=>new Proxy(function(){},{get:(_,key)=>key==='then'?undefined:fixture([...parts,key]),apply:(_,self,args)=>{const key=parts.join('.');window.__calls.push({key,args});if(key==='getAccessToken')return user?'qa-token':null;if(key==='getRefreshToken')return null;if(['clearTokens','setToken','setRefreshToken'].includes(key))return;const fail=(failure==='semesters'&&key==='seasons.list')||(failure==='benchmark'&&key==='studentAffairs.benchmarks.getActive')||(failure==='save'&&key==='seasons.create')||(failure==='notifications'&&key==='notifications.list')||(failure==='reports'&&key==='reports.list')||(failure==='club'&&key==='clubs.getById')||(key==='users.create'&&window.__failAccountCreate);if(fail)return Promise.reject(Object.assign(Error('Lỗi API kiểm thử'),{status:503}));if(key==='clubs.getById')return Promise.resolve({...clubs[0],id:Number(args[0]),name:Number(args[0])===1?clubs[0].name:'CLB thứ hai kiểm thử'});if(key==='get')return Promise.resolve([]);return Promise.resolve(key in data?data[key]:[]);}});
+const fixture=(parts=[])=>new Proxy(function(){},{get:(_,key)=>key==='then'?undefined:fixture([...parts,key]),apply:(_,self,args)=>{const key=parts.join('.');window.__calls.push({key,args});if(window.__declarationsFixture&&key.startsWith('studentAffairs.declarations.'))return window.__declarationsFixture[key.split('.').pop()](...args);if(key==='getAccessToken')return user?'qa-token':null;if(key==='getRefreshToken')return null;if(['clearTokens','setToken','setRefreshToken'].includes(key))return;const fail=(failure==='semesters'&&key==='seasons.list')||(failure==='benchmark'&&key==='studentAffairs.benchmarks.getActive')||(failure==='save'&&key==='seasons.create')||(failure==='notifications'&&key==='notifications.list')||(failure==='reports'&&key==='reports.list')||(failure==='club'&&key==='clubs.getById')||(key==='users.create'&&window.__failAccountCreate);if(fail)return Promise.reject(Object.assign(Error('Lỗi API kiểm thử'),{status:503}));if(key==='clubs.getById')return Promise.resolve({...clubs[0],id:Number(args[0]),name:Number(args[0])===1?clubs[0].name:'CLB thứ hai kiểm thử'});if(key==='get')return Promise.resolve([]);return Promise.resolve(key in data?data[key]:[]);}});
 window.__api=fixture();window.__qaUser=user;
 </script><script type="module" src="/src/main.jsx"></script></body></html>`;
 const server = await createServer({
-  server: { host: '127.0.0.1', port: 5189, strictPort: true, open: false },
+  server: {
+    host: 'localhost',
+    port: 5173,
+    strictPort: true,
+    open: false,
+    fs: { allow: [process.cwd(), await fs.realpath('node_modules')] },
+  },
   plugins: [
     {
       name: 'admin-baseline-fixture',
@@ -37,7 +43,13 @@ const server = await createServer({
             export const session = {
               read: () => window.__api.getAccessToken() ? { id: 'fixture-session', accessToken: 'fixture', user: window.__qaUser } : null,
               subscribe: () => () => {},
+              isExpired: () => false,
+              acknowledgeExpiry: () => {},
+              logout: async () => ({ confirmed: true }),
             };`;
+        if (id.replaceAll('\\', '/').endsWith('/src/services/browser-session.js'))
+          return `export const createBrowserSession = () => ({ bootstrap: async () => Boolean(window.__qaUser) });
+            export const verifyBrowserLogin = async (_session, value) => value;`;
       },
       configureServer(vite) {
         vite.middlewares.use('/__qa', async (req, res) => {
@@ -56,6 +68,7 @@ try {
     process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
     [
       '--headless=new',
+      ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
       '--disable-gpu',
       '--no-first-run',
       `--user-data-dir=${profile}`,
@@ -128,7 +141,7 @@ try {
       await evaluate(`location.hash=${JSON.stringify(route)}`);
     } else {
       await call('Page.navigate', {
-        url: `http://127.0.0.1:5189/__qa?actor=${actor}&fail=${failure}&run=${fixtureToken}#${route}`,
+        url: `http://localhost:5173/__qa?actor=${actor}&fail=${failure}&run=${fixtureToken}#${route}`,
       });
       fixtureScenario = scenario;
       currentFixtureToken = fixtureToken;
@@ -154,7 +167,16 @@ try {
         ),
     );
   };
-  if (!process.env.UI_SMOKE_ONLY_GUIDE) {
+  if (process.env.UI_SMOKE_ONLY_PRODUCT) {
+    await (
+      await import('./account-table-ui-checks.mjs')
+    ).checkAccountTable({ open, evaluate, delay, call, directory });
+    await (await import('./no-simulation-ui-checks.mjs')).checkNoSimulation({ open, evaluate });
+    await (
+      await import('./declaration-referral-ui-checks.mjs')
+    ).checkDeclarationReferrals({ open, evaluate, delay, call, directory });
+    assert.deepEqual(runtimeErrors, []);
+  } else if (!process.env.UI_SMOKE_ONLY_GUIDE) {
     const widths = [320, 375, 414, 768, 1280];
     const legacyStaffRoutes = [
       'overview',
@@ -278,9 +300,7 @@ try {
     await open('/admin/accounts', 'staff');
     assert.equal(await evaluate(`location.hash`), '#/ctsv/work');
     await open('/admin/accounts', 'student');
-    assert.ok(
-      await evaluate(`document.body.textContent.includes('Tài khoản chưa có quyền truy cập')`),
-    );
+    assert.ok(await evaluate(`document.body.textContent.includes('Không có quyền truy cập')`));
     assert.equal(await evaluate(`!!document.querySelector('#app-sidebar')`), false);
     await open('/login', 'guest', 320);
     assert.ok(await evaluate(`document.body.textContent.includes('Đăng nhập')`));
@@ -426,14 +446,16 @@ try {
     await (
       await import('./account-table-ui-checks.mjs')
     ).checkAccountTable({ open, evaluate, delay, call, directory });
+    await (await import('./no-simulation-ui-checks.mjs')).checkNoSimulation({ open, evaluate });
     await (
-      await import('./workflow-ui-checks.mjs')
-    ).checkWorkflows({ open, evaluate, delay, call, directory });
+      await import('./declaration-referral-ui-checks.mjs')
+    ).checkDeclarationReferrals({ open, evaluate, delay, call, directory });
     assert.deepEqual(runtimeErrors, []);
   }
-  await (
-    await import('./guided-help-ui-checks.mjs')
-  ).checkGuidedHelp({ open, evaluate, delay, call });
+  if (!process.env.UI_SMOKE_ONLY_PRODUCT)
+    await (
+      await import('./guided-help-ui-checks.mjs')
+    ).checkGuidedHelp({ open, evaluate, delay, call });
   await call('Browser.close');
   ws.close();
 } finally {

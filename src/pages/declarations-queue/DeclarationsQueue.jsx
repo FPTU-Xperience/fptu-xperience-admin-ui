@@ -1,4 +1,5 @@
 import './DeclarationsQueue.css';
+import { useListQuery, usePageBound } from '../../hooks/useListQuery.js';
 import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, FileCheck2, ShieldAlert, ShieldCheck, X } from 'lucide-react';
 import api from '../../services/api.js';
@@ -55,8 +56,11 @@ export function DeclarationsQueue() {
   const [error, setError] = useState(null);
 
   // Filters
-  const [tab, setTab] = useState('SUBMITTED');
-  const [query, setQuery] = useState('');
+  const { tab, setTab, query, setQuery, page, setPage } = useListQuery({
+    tab: 'SUBMITTED',
+    query: '',
+    page: 1,
+  });
 
   // Review modal
   const [review, setReview] = useState(null);
@@ -64,8 +68,13 @@ export function DeclarationsQueue() {
   const [reviewDecision, setReviewDecision] = useState('APPROVED');
   const [submitting, setSubmitting] = useState(false);
   const [reviewAttributes, setReviewAttributes] = useState(null);
-  const [page, setPage] = useState(1),
-    [totalPages, setTotalPages] = useState(1);
+  const [reviewLoading, setReviewLoading] = useState(false),
+    [reviewError, setReviewError] = useState('');
+  const detailVersion = useRef(0);
+  const reviewLock = useRef(false);
+  const [reference, setReference] = useState('ALL');
+  const [totalPages, setTotalPages] = useState(1);
+  usePageBound(page, totalPages, !loading && !error, setPage);
   const requestVersion = useRef(0);
 
   async function fetchData() {
@@ -74,6 +83,7 @@ export function DeclarationsQueue() {
     setError(null);
     try {
       const params = { page, pageSize: 20 };
+      if (reference !== 'ALL') params.viaClub = reference === 'CLUB';
       if (tab !== 'ALL')
         params.status = {
           SUBMITTED: 'Submitted',
@@ -84,7 +94,7 @@ export function DeclarationsQueue() {
       const res = await api.studentAffairs.declarations.list(params);
       if (ticket !== requestVersion.current) return;
       setDeclarations((Array.isArray(res) ? res : res?.items || []).map(mapDeclaration));
-      setTotalPages(res?.totalPages || 1);
+      setTotalPages(res?.pagination?.totalPages || res?.totalPages || 1);
     } catch (err) {
       if (ticket !== requestVersion.current) return;
       console.error('Failed to fetch declarations:', err);
@@ -100,7 +110,7 @@ export function DeclarationsQueue() {
     return () => {
       requestVersion.current++;
     };
-  }, [tab, page]);
+  }, [tab, page, reference]);
 
   // Stats
   const pendingCount = declarations.filter((d) => d.status === 'SUBMITTED').length;
@@ -121,35 +131,61 @@ export function DeclarationsQueue() {
 
   async function submitDecision(e) {
     e.preventDefault();
+    if (reviewLock.current || submitting || reviewLoading || reviewError || !review?.canFinalReview)
+      return;
     if (reviewNote.trim().length < 10) {
       run(() => {
         throw new Error('Nhận xét phải từ 10 ký tự trở lên.');
       });
       return;
     }
+    reviewLock.current = true;
     setSubmitting(true);
-    const ok = await run(
-      async () => {
-        await api.studentAffairs.declarations.review(
-          review.id,
-          declarationReview(review, reviewDecision, reviewNote.trim(), reviewAttributes),
-        );
-        setReview(null);
-        setReviewNote('');
-        setReviewDecision('APPROVED');
-        await fetchData();
-      },
-      `Đã ${reviewDecision === 'APPROVED' ? 'phê duyệt' : reviewDecision === 'REJECTED' ? 'từ chối' : 'yêu cầu làm rõ'} trải nghiệm.`,
-    );
-    setSubmitting(false);
-    if (ok) setReview(null);
+    try {
+      const ok = await run(
+        async () => {
+          await api.studentAffairs.declarations.review(
+            review.id,
+            declarationReview(review, reviewDecision, reviewNote.trim(), reviewAttributes),
+          );
+          setReview(null);
+          setReviewNote('');
+          setReviewDecision('APPROVED');
+          await fetchData();
+        },
+        `Đã ${reviewDecision === 'APPROVED' ? 'phê duyệt' : reviewDecision === 'REJECTED' ? 'từ chối' : 'yêu cầu làm rõ'} trải nghiệm.`,
+      );
+      if (ok) setReview(null);
+    } finally {
+      reviewLock.current = false;
+      setSubmitting(false);
+    }
   }
 
-  function openReview(d) {
+  async function openReview(d) {
+    const ticket = ++detailVersion.current;
     setReview(d);
-    setReviewAttributes(d.proposedAttributes ? structuredClone(d.proposedAttributes) : null);
+    setReviewLoading(true);
+    setReviewError('');
+    setReviewAttributes(null);
     setReviewNote('');
     setReviewDecision('APPROVED');
+    try {
+      const data = await api.studentAffairs.declarations.get(d.id);
+      const current = mapDeclaration(data.contribution || data);
+      if (String(current.id) !== String(d.id))
+        throw new Error('Không xác nhận được hồ sơ đang mở.');
+      if (ticket !== detailVersion.current) return;
+      setReview(current);
+      setReviewAttributes(
+        current.proposedAttributes ? structuredClone(current.proposedAttributes) : null,
+      );
+    } catch (error) {
+      if (ticket === detailVersion.current)
+        setReviewError(error.message || 'Không tải được hồ sơ hiện tại.');
+    } finally {
+      if (ticket === detailVersion.current) setReviewLoading(false);
+    }
   }
 
   function capabilityLabel(code) {
@@ -199,6 +235,20 @@ export function DeclarationsQueue() {
       <Panel className="declarations-queue-panel">
         <div className="declarations-queue-content-2">
           <div className="declarations-queue-content-3">
+            <select
+              id="declarations-reference"
+              name="referenceFilter"
+              aria-label="Hình thức gửi hồ sơ"
+              value={reference}
+              onChange={(e) => {
+                setReference(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="ALL">Tất cả hình thức gửi</option>
+              <option value="DIRECT">Sinh viên gửi trực tiếp</option>
+              <option value="CLUB">CLB đã chuyển lên</option>
+            </select>
             <Tabs
               active={tab}
               onChange={(t) => {
@@ -215,8 +265,10 @@ export function DeclarationsQueue() {
               ]}
             />
             <input
+              id="declarations-query"
+              name="query"
               className="declarations-queue-input"
-              placeholder="Tìm sinh viên, mã SV, trải nghiệm…"
+              placeholder="Tìm sinh viên, mã SV, trải nghiệm trong trang này…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -268,6 +320,9 @@ export function DeclarationsQueue() {
                         <span className="declarations-queue-text-2">
                           {d.activityName || d.activity || '—'}
                         </span>
+                        <small className="declarations-queue-caption">
+                          {d.referenceLabel} · {d.referenceStateLabel}
+                        </small>
                       </td>
                       <td className="declarations-queue-cell">
                         <span
@@ -356,9 +411,21 @@ export function DeclarationsQueue() {
           title={review.studentName || 'Trải nghiệm tự khai'}
           description={`${review.studentCode || ''} · ${review.activityName || review.activity || ''}`}
           wide
-          onClose={() => setReview(null)}
+          onClose={() => {
+            detailVersion.current++;
+            setReview(null);
+          }}
         >
           <form onSubmit={submitDecision}>
+            {reviewLoading && <p role="status">Đang tải trạng thái và quyền xét duyệt hiện tại…</p>}
+            {reviewError && (
+              <p role="alert">
+                {reviewError}{' '}
+                <button type="button" onClick={() => openReview(review)}>
+                  Thử lại
+                </button>
+              </p>
+            )}
             <div className="declarations-queue-content-9">
               {/* Score details */}
               <div className="declarations-queue-content-10">
@@ -391,6 +458,21 @@ export function DeclarationsQueue() {
               <p className="declarations-queue-description-5">
                 {review.referenceLabel}. Cần kiểm tra minh chứng trước khi quyết định.
               </p>
+              {review.referringClubId && (
+                <aside className="declarations-queue-description-5">
+                  <strong>{review.referenceStateLabel}</strong>
+                  <p>
+                    Nhận xét của CLB: {review.clubReviewReason || 'Chưa có nhận xét được trả về.'}
+                  </p>
+                  <p>
+                    Người xét tại CLB: #{review.clubReviewedBy || '—'} · Người chuyển hồ sơ: #
+                    {review.ctsvSubmittedBy || '—'}
+                  </p>
+                  <p>
+                    Tham chiếu CLB chưa cộng điểm. CTSV kiểm tra độc lập trước quyết định cuối cùng.
+                  </p>
+                </aside>
+              )}
               <h3 className="declarations-queue-subheading">Minh chứng đính kèm</h3>
               {(review.evidenceUrls || []).length > 0 ? (
                 <div className="declarations-queue-content-13">
@@ -416,6 +498,9 @@ export function DeclarationsQueue() {
               )}
 
               {/* Review form — only for SUBMITTED */}
+              {review.sourceNamespace === 'LEGACY_DECLARATION' && <p className="declarations-queue-description-5">
+                {review.canUpgradeLegacy ? 'Hồ sơ cũ đang chờ sinh viên bổ sung học kỳ và minh chứng riêng tư trên ClubHub. Chưa thể duyệt hoặc ghi điểm.' : 'Hồ sơ lịch sử chỉ đọc. Không tính lại kết quả cũ vào sổ điểm hiện tại.'}
+              </p>}
               {review.evidenceRefs?.map((id, index) => (
                 <Button
                   type="button"
@@ -456,6 +541,8 @@ export function DeclarationsQueue() {
                       }
                     >
                       <select
+                        id={`review-attribute-${field}`}
+                        name={`review-${field}`}
                         value={reviewAttributes[field]}
                         onChange={(event) =>
                           setReviewAttributes((current) => ({
@@ -519,9 +606,7 @@ export function DeclarationsQueue() {
                       </Field>
                     </div>
                   ))}
-                  <p>
-                    Kiểm tra thuộc tính và minh chứng; tổng tỷ trọng phải bằng 1.
-                  </p>
+                  <p>Kiểm tra thuộc tính và minh chứng; tổng tỷ trọng phải bằng 1.</p>
                 </fieldset>
               )}
               {review.status === 'SUBMITTED' ? (
@@ -609,7 +694,13 @@ export function DeclarationsQueue() {
                     variant="primary"
                     icon={ShieldCheck}
                     busy={submitting}
-                    disabled={submitting || reviewNote.trim().length < 10}
+                    disabled={
+                      submitting ||
+                      reviewLoading ||
+                      Boolean(reviewError) ||
+                      !review.canFinalReview ||
+                      reviewNote.trim().length < 10
+                    }
                   >
                     {reviewDecision === 'APPROVED'
                       ? 'Phê duyệt'

@@ -1,7 +1,14 @@
+import { directoryStudent, studentInspectionView, studentRadarView } from '../../services/student-profile-view.js';
+import { useCampusScope } from '../../hooks/useCampusScope.js';
+import { selectedCampus } from '../../services/campus-scope.js';
+import CampusField from '../../components/operations/CampusField.jsx';
+import { useListQuery } from '../../hooks/useListQuery.js';
+import { loadUserDirectory } from '../../services/user-directory.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { systemRolesFor } from '../../utils/roles.js';
 import './Engagement.css';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowDownToLine,
@@ -36,9 +43,10 @@ import {
   StatCard,
 } from '../../components/ui/index.js';
 
-const DEFAULT_THRESHOLD = 200;
-
 export function Engagement({ reports = false }) {
+  const { user } = useAuth();
+  const campusAuthority = useCampusScope(user);
+  const requestSequence = useRef(0);
   const run = useAction();
   const [params] = useSearchParams();
 
@@ -49,142 +57,135 @@ export function Engagement({ reports = false }) {
     if (requested && workspaceState.seasons.some((item) => item.id === requested))
       setSeason(requested);
   }, [params, workspaceState.seasons, setSeason]);
-  const threshold = DEFAULT_THRESHOLD;
 
   // Data state
   const [students, setStudents] = useState([]);
-  const [clubs, setClubs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   // Filter state
-  const [query, setQuery] = useState('');
-  const [group, setGroup] = useState(params.get('group') || 'all');
-  const [major, setMajor] = useState('all');
-  const [cohort, setCohort] = useState('all');
-  const [page, setPage] = useState(1);
+  const { query, setQuery, group, setGroup, major, setMajor, cohort, setCohort, campus: requestedCampus, setCampus, page, setPage } =
+    useListQuery({ query: '', group: 'all', major: 'all', cohort: 'all', campus: '', page: 1 });
+  const campus = selectedCampus(campusAuthority.data, requestedCampus);
   const [detail, setDetail] = useState(null);
-  const [radarData, setRadarData] = useState(null);
+  const [inspection, setInspection] = useState(null);
+  const detailContext = `${user?.id}:${campus}:${season}:${detail?.id}`;
+  const profile = inspection?.context === detailContext ? inspection.data : null;
+  const profileError = inspection?.context === detailContext ? inspection.error : null;
+  const [radarResult, setRadarData] = useState(null);
+  const radarData = radarResult?.context === detailContext ? radarResult : null;
   const [radarLoading, setRadarLoading] = useState(false);
   const [radarError, setRadarError] = useState(null);
   const [busy, setBusy] = useState(false);
 
   // Fetch data from API
   async function fetchData() {
+    const current = ++requestSequence.current;
     setLoading(true);
     setError(null);
+    setStudents([]);
+    setDetail(null);
+    if (!campus) { setLoading(false); return; }
     try {
-      const [usersResponse, clubsResponse] = await Promise.all([
-        api.users.list({ page: 1, pageSize: 500 }),
-        api.clubs.list({ page: 1, pageSize: 100 }),
-      ]);
+      const usersResponse = await loadUserDirectory(api, { campus });
+      if (current !== requestSequence.current) return;
 
       // Students are system actors; club membership is a separate relation.
       const users = Array.isArray(usersResponse) ? usersResponse : usersResponse?.items || [];
+      if (users.some((item) => item.campusCode !== campus)) throw new Error('Danh sách tài khoản không khớp campus đang chọn.');
       const clubMembers = users.filter((u) => {
         return systemRolesFor(u).includes('STUDENT');
       });
 
       // Map students
       setStudents(
-        clubMembers.map((u) => ({
-          id: String(u.id),
-          username: u.username || u.studentCode || '',
-          fullName: u.fullName || u.name || '',
-          email: u.email || '',
-          major: u.major || '',
-          cohort: u.cohort || '',
-          clubIds: Array.isArray(u.clubIds) ? u.clubIds : [],
-        })),
-      );
-
-      // Map clubs
-      const clubsData = Array.isArray(clubsResponse) ? clubsResponse : clubsResponse?.items || [];
-      setClubs(
-        clubsData.map((c) => ({
-          id: String(c.id),
-          name: c.name || '',
-        })),
+        clubMembers.map(directoryStudent),
       );
     } catch (err) {
+      if (current !== requestSequence.current) return;
       console.error('Failed to fetch engagement data:', err);
       setError(err.message || 'Không thể tải dữ liệu sinh viên');
     } finally {
-      setLoading(false);
+      if (current === requestSequence.current) setLoading(false);
     }
   }
 
   useEffect(() => {
     fetchData();
-  }, []);
-
-  useEffect(() => {
-    setPage(1);
-  }, [query, group, major, cohort]);
-
-  useEffect(() => {
-    setGroup(params.get('group') || 'all');
-  }, [params]);
+    return () => {
+      requestSequence.current++;
+    };
+  }, [user?.id, campus]);
 
   // Filter students
   const filtered = students.filter((s) => {
-    const hasClub = s.clubIds?.length > 0;
     return (
       normalize(`${s.fullName} ${s.username} ${s.email}`).includes(normalize(query)) &&
       (major === 'all' || s.major === major) &&
       (cohort === 'all' || s.cohort === cohort) &&
-      (group === 'all' ||
-        (group === 'unengaged' && !hasClub) ||
-        (group === 'no-club' && !hasClub) ||
-        (group === 'low' && hasClub) ||
-        (group === 'high' && hasClub))
+      group === 'all'
     );
   });
 
   const safePage = Math.min(page, Math.max(1, Math.ceil(filtered.length / 8)));
 
   // Calculate unengaged count
-  const unengagedCount = students.filter((s) => !s.clubIds?.length).length;
-  const lowEngagementCount = students.filter((s) => s.clubIds?.length > 0).length;
+
+  useEffect(() => {
+    let active = true;
+    setInspection(null);
+    if (detail?.actorId === user?.id && detail?.campus === campus)
+      api.studentAffairs.students.profile(detail.id, { semester: season || undefined })
+        .then((raw) => { if (active) setInspection({ context: detailContext, data: studentInspectionView(raw, detail.id, season) }); })
+        .catch((error) => { if (active) setInspection({ context: detailContext, error: error.message }); });
+    return () => { active = false; };
+  }, [detailContext]);
 
   // Fetch radar data when student is selected
   useEffect(() => {
-    if (!detail) {
+    if (!detail || detail.actorId !== user?.id || detail.campus !== campus) {
       setRadarData(null);
       return;
     }
+    let active = true;
     async function fetchRadar() {
+      setRadarData(null);
       setRadarLoading(true);
       setRadarError(null);
       try {
         const data = await api.studentAffairs.students.radar(detail.id, { semesterCode: season });
-        setRadarData(data);
+        if (active) setRadarData({ ...studentRadarView(data, detail.id), context: detailContext });
       } catch (err) {
         console.error('Failed to fetch radar:', err);
-        setRadarError(err.message);
-        setRadarData(null);
+        if (active) {
+          setRadarError(err.message);
+          setRadarData(null);
+        }
       } finally {
-        setRadarLoading(false);
+        if (active) setRadarLoading(false);
       }
     }
     fetchRadar();
-  }, [detail, season]);
+    return () => {
+      active = false;
+    };
+  }, [detail, season, user?.id, campus]);
 
   async function exportData() {
     setBusy(true);
     await run(async () => {
       const buffer = await createWorkbookBuffer(
         'GanKet',
-        ['MSSV', 'Họ tên', 'Email', 'Ngành', 'Khóa', 'Số CLB', 'Học kỳ', 'Gắn kết'],
+        ['Tài khoản', 'Họ tên', 'Email', 'Ngành', 'Khóa', 'Số CLB', 'Học kỳ', 'Gắn kết'],
         filtered.map((s) => [
           s.username,
           s.fullName,
           s.email,
-          s.major || 'Chưa cập nhật',
-          s.cohort || 'Chưa cập nhật',
-          s.clubIds?.length || 0,
+          s.major || 'Chưa có nguồn dữ liệu',
+          s.cohort || 'Chưa có nguồn dữ liệu',
+          'Chưa có nguồn tổng hợp',
           season,
-          s.clubIds?.length > 0 ? 'Đang tham gia' : 'Chưa tham gia',
+          'Chưa có nguồn tổng hợp',
         ]),
       );
       downloadBuffer(buffer, `FPTU_Gan_ket_${season}.xlsx`);
@@ -226,46 +227,18 @@ export function Engagement({ reports = false }) {
         />
         <StatCard
           label="Chưa có đóng góp xác thực"
-          value={loading ? '-' : unengagedCount}
-          note={`Trong học kỳ ${seasonLabel(season)}`}
+          value="—"
+          note="Chưa có nguồn tổng hợp đóng góp của toàn bộ danh sách"
           icon={UsersRound}
         />
         <StatCard
           label="Cần thêm cơ hội kết nối"
-          value={loading ? '-' : lowEngagementCount}
-          note={`Dưới ngưỡng ${threshold} Xperience Point của học kỳ`}
+          value="—"
+          note="Chưa có nguồn tổng hợp điểm; không suy ra từ membership"
           icon={Sparkles}
           tone="purple"
         />
       </div>
-
-      {/* Major Bars - Reports Only */}
-      {reports && (
-        <Panel
-          title="Độ phủ theo ngành học"
-          description="Tỷ lệ sinh viên có ít nhất một đóng góp xác thực trong học kỳ."
-        >
-          <div className="engagement-content-3">
-            {MAJORS.map((m) => {
-              const all = students.filter((s) => s.major === m);
-              const active = all.filter((s) => s.clubIds?.length > 0).length;
-              const ratio = all.length ? Math.round((active / all.length) * 100) : 0;
-              return (
-                <div key={m} className="engagement-content-4">
-                  <span className="engagement-text-2">{m}</span>
-                  <div className="engagement-content-5">
-                    <i className="engagement-indicator" style={{ width: `${ratio}%` }} />
-                  </div>
-                  <b className="engagement-b">{ratio}%</b>
-                  <small className="engagement-caption">
-                    {active}/{all.length} SV
-                  </small>
-                </div>
-              );
-            })}
-          </div>
-        </Panel>
-      )}
 
       {/* Student List */}
       <Panel className="engagement-panel">
@@ -280,15 +253,17 @@ export function Engagement({ reports = false }) {
 
         {/* Toolbar */}
         <div className="engagement-content-7">
+          <CampusField scope={campusAuthority} value={campus} onChange={setCampus} busy={loading || busy} />
           <SearchBox
             value={query}
             onChange={setQuery}
-            placeholder="Tìm sinh viên, MSSV, email…"
+            placeholder="Tìm tên, tài khoản, email…"
             className="engagement-search-box"
           />
           <select
             className="engagement-select"
             aria-label="Nhóm gắn kết"
+            disabled
             value={group}
             onChange={(e) => setGroup(e.target.value)}
           >
@@ -299,8 +274,11 @@ export function Engagement({ reports = false }) {
             <option value="high">Gắn kết cao</option>
           </select>
           <select
+            id="engagement-major"
+            name="major"
             className="engagement-select"
             aria-label="Ngành học"
+            disabled
             value={major}
             onChange={(e) => setMajor(e.target.value)}
           >
@@ -310,8 +288,11 @@ export function Engagement({ reports = false }) {
             ))}
           </select>
           <select
+            id="engagement-cohort"
+            name="cohort"
             className="engagement-select"
             aria-label="Khóa sinh viên"
+            disabled
             value={cohort}
             onChange={(e) => setCohort(e.target.value)}
           >
@@ -321,6 +302,11 @@ export function Engagement({ reports = false }) {
             ))}
           </select>
         </div>
+        <p>Ngành, khóa và nhóm gắn kết chưa có nguồn tổng hợp chính thức. Mở chi tiết để đọc membership hiện tại và radar của từng sinh viên.</p>
+        {(group !== 'all' || major !== 'all' || cohort !== 'all') && <p role="status">
+          Bộ lọc đang lưu cần nguồn dữ liệu chưa khả dụng. <Button onClick={() => { setGroup('all'); setMajor('all'); setCohort('all'); }}>Xóa bộ lọc chưa hỗ trợ</Button>
+        </p>}
+        {!campus && <p role="status">Chọn campus đã được máy chủ xác nhận để tải danh sách.</p>}
 
         {/* Loading State */}
         {loading ? (
@@ -355,26 +341,25 @@ export function Engagement({ reports = false }) {
                         </div>
                       </td>
                       <td className="engagement-cell-2">
-                        {s.major || 'Chưa cập nhật'}
-                        <span className="engagement-text-5">{s.cohort || 'Chưa cập nhật'}</span>
+                        Chưa có nguồn dữ liệu
                       </td>
                       <td className="engagement-cell-2">
                         {hasClub ? (
                           `${s.clubIds.length} câu lạc bộ`
                         ) : (
-                          <span className="engagement-text-6">Chưa tham gia</span>
+                          <span className="engagement-text-6">Chưa có nguồn tổng hợp</span>
                         )}
                       </td>
                       <td className="engagement-cell">
-                        <Badge tone={hasClub ? 'green' : 'orange'}>
-                          {hasClub ? 'Đang tham gia' : 'Chưa tham gia'}
+                        <Badge tone="gray">
+                          Chưa có nguồn tổng hợp
                         </Badge>
                       </td>
                       <td className="engagement-cell">
                         <button
                           className="engagement-button-2"
                           aria-label={`Chi tiết ${s.username}`}
-                          onClick={() => setDetail(s)}
+                          onClick={() => setDetail({ ...s, actorId: user?.id, campus })}
                         >
                           <ChevronRight size={17} />
                         </button>
@@ -396,10 +381,10 @@ export function Engagement({ reports = false }) {
       </Panel>
 
       {/* Detail Modal */}
-      {detail && (
+      {detail?.actorId === user?.id && detail?.campus === campus && (
         <Modal
-          title={detail.fullName}
-          description={`${detail.username} · ${detail.email}`}
+          title={profile?.fullName || detail.fullName}
+          description={`${profile?.studentCode || 'Chưa có MSSV từ roster'} · ${profile?.email || detail.email}`}
           wide
           onClose={() => setDetail(null)}
         >
@@ -407,18 +392,20 @@ export function Engagement({ reports = false }) {
             {/* Student Club Card */}
             <div className="engagement-content-13">
               <UsersRound size={25} />
-              <strong className="engagement-value-2">{detail.clubIds?.length || 0}</strong>
-              <span className="engagement-text-7">Câu lạc bộ đã tham gia</span>
+              <strong className="engagement-value-2">
+                {profile?.clubs ? profile.clubs.length : '—'}
+              </strong>
+              <span className="engagement-text-7">Câu lạc bộ đang tham gia</span>
             </div>
 
             <div className="engagement-content-14">
               <div className="engagement-content-15">
                 <dt className="engagement-term">Ngành học</dt>
-                <dd className="engagement-definition">{detail.major || 'Chưa cập nhật'}</dd>
+                <dd className="engagement-definition">{profile?.major || 'Chưa có nguồn dữ liệu chính thức'}</dd>
               </div>
               <div className="engagement-content-15">
                 <dt className="engagement-term">Khóa</dt>
-                <dd className="engagement-definition">{detail.cohort || 'Chưa cập nhật'}</dd>
+                <dd className="engagement-definition">{profile?.cohort || 'Chưa có nguồn dữ liệu chính thức'}</dd>
               </div>
             </div>
 
@@ -431,7 +418,9 @@ export function Engagement({ reports = false }) {
                 Đang tải biểu đồ…
               </div>
             ) : radarError || !radarData ? (
-              <div className="engagement-content-18">Chưa có dữ liệu radar cho học kỳ này.</div>
+              <div className="engagement-content-18">
+                {radarError || 'Chưa có dữ liệu radar cho học kỳ này.'}
+              </div>
             ) : (
               <>
                 {/* Radar */}
@@ -458,17 +447,17 @@ export function Engagement({ reports = false }) {
                     {[
                       {
                         label: 'Chỉ số đa dạng (D)',
-                        value: radarData.stats.diversityIndex || radarData.stats.D,
+                        value: radarData.stats.diversityIndex ?? radarData.stats.D,
                       },
                       {
                         label: 'Độ đều Shannon (J)',
-                        value: radarData.stats.evenness || radarData.stats.J,
+                        value: radarData.stats.evenness ?? radarData.stats.J,
                       },
                       {
                         label: 'Hệ số đòn bẩy (M)',
-                        value: radarData.stats.leverage || radarData.stats.M,
+                        value: radarData.stats.leverage ?? radarData.stats.M,
                       },
-                      { label: 'ERI', value: radarData.stats.eri || radarData.stats.ERI },
+                      { label: 'ERI', value: radarData.stats.eri ?? radarData.stats.ERI },
                     ].map((stat) => (
                       <div key={stat.label} className="engagement-content-21">
                         <p className="engagement-description">{stat.label}</p>
@@ -495,10 +484,9 @@ export function Engagement({ reports = false }) {
             <div className="engagement-content-23">
               <h4 className="engagement-h4">Câu lạc bộ tham gia</h4>
               <p className="engagement-description-3">
-                {detail.clubIds
-                  ?.map((id) => clubs.find((c) => c.id === id)?.name)
-                  .filter(Boolean)
-                  .join(', ') || 'Chưa tham gia câu lạc bộ'}
+                {profileError || (!inspection ? 'Đang tải hồ sơ…' : profile?.clubs
+                  ? profile.clubs.map((club) => club.name).join(', ') || 'Chưa tham gia câu lạc bộ'
+                  : 'Nguồn membership hiện chưa khả dụng. Không thể kết luận sinh viên chưa tham gia.')}
               </p>
             </div>
           </div>

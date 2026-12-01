@@ -15,17 +15,12 @@ function useClosingRequest(path) {
 
   useEffect(() => {
     let active = true;
-    api
-      .request(path)
-      .then((value) => {
-        if (active) setData(value);
-      })
-      .catch((issue) => {
-        if (active) setError(issue.message);
-      });
-    return () => {
-      active = false;
-    };
+    api.request(path).then((value) => {
+      if (active) setData(value);
+    }).catch((issue) => {
+      if (active) setError(issue.message);
+    });
+    return () => { active = false; };
   }, [path]);
 
   const save = async (route, method, body, apply) => {
@@ -37,20 +32,12 @@ function useClosingRequest(path) {
     setBusy(true);
     setError('');
     try {
-      const saved = await api.request(route, {
-        method,
-        body,
-        headers: { 'Idempotency-Key': request.current.key },
-      });
+      const saved = await api.request(route, { method, body, headers: { 'Idempotency-Key': request.current.key } });
       setData((previous) => apply(previous, saved));
     } catch (issue) {
       setError(issue.message);
       if (issue.status === 409) {
-        try {
-          setData(await api.request(path));
-        } catch {
-          /* Keep the write error visible. */
-        }
+        try { setData(await api.request(path)); } catch { /* Keep the write error visible. */ }
       }
     } finally {
       lock.current = false;
@@ -68,30 +55,16 @@ export function ActivityClosingPolicy({ clubId }) {
       <h4>Hạn nộp báo cáo kết thúc</h4>
       {error && <p role="alert">{error}</p>}
       {data && (
-        <form
-          key={data.version}
-          onSubmit={(event) => {
-            event.preventDefault();
-            const reportDays = Number(new FormData(event.currentTarget).get('days'));
-            save(path, 'PUT', { reportDays, expectedVersion: data.version }, (_, saved) => saved);
-          }}
-        >
+        <form key={data.version} onSubmit={(event) => {
+          event.preventDefault();
+          const reportDays = Number(new FormData(event.currentTarget).get('days'));
+          save(path, 'PUT', { reportDays, expectedVersion: data.version }, (_, saved) => saved);
+        }}>
           <p>Campus {data.campusCode}. Bắt đầu tính từ 00:00 ngày sau khi hoạt động hoàn thành.</p>
           <Field label="Số ngày nộp báo cáo">
-            <input
-              name="days"
-              type="number"
-              min={1}
-              max={365}
-              step={1}
-              required
-              defaultValue={data.reportDays}
-              disabled={busy}
-            />
+            <input name="days" type="number" min={1} max={365} step={1} required defaultValue={data.reportDays} disabled={busy} />
           </Field>
-          <Button type="submit" disabled={busy}>
-            Lưu hạn nộp
-          </Button>
+          <Button type="submit" disabled={busy}>Lưu hạn nộp</Button>
         </form>
       )}
     </section>
@@ -109,133 +82,45 @@ export default function ActivityClosingReportReview({ activityId, funded = false
       {data && !data.available && <p>Báo cáo mở sau khi hoạt động hoàn thành.</p>}
       {data?.available && (
         <>
-          <p>
-            Hạn nộp {date(data.deadlineUtc)}
-            {data.isOverdue ? ' · Đã qua hạn' : ''}
-          </p>
-          <p>
-            {data.totals.registrations} đăng ký · {data.totals.verifiedParticipants} người đã xác
-            minh điểm danh · {data.totals.verifiedCompletions} lượt hoàn thành nhiệm vụ
-          </p>
+          <p>Hạn nộp {date(data.deadlineUtc)}{data.isOverdue ? ' · Đã qua hạn' : ''}</p>
+          <p>{data.totals.registrations} đăng ký · {data.totals.verifiedParticipants} người đã xác minh điểm danh · {data.totals.verifiedCompletions} lượt hoàn thành nhiệm vụ</p>
           {!report && <p>CLB chưa nộp báo cáo.</p>}
           <ConfirmedRoles key={report?.version || 'pending'} activityId={activityId} />
-          {report?.status === 'APPROVED' &&
-            (funded ? (
-              <p>Báo cáo đã duyệt. Mở Quỹ điểm thô để quyết toán toàn bộ kết quả.</p>
-            ) : (
-              <ClosingDutyXpReview activityId={activityId} />
-            ))}
-          {data.canSubmit && (
-            <form
-              key={`submit-${report?.version || 'new'}`}
-              onSubmit={(event) => {
-                event.preventDefault();
-                const fields = new FormData(event.currentTarget);
-                save(
-                  path,
-                  'POST',
-                  {
-                    summary: String(fields.get('summary')).trim(),
-                    improvements: String(fields.get('improvements') || '').trim(),
-                    expectedVersion: report?.version ?? null,
-                  },
-                  (previous, saved) => ({
-                    ...previous,
-                    report: saved,
-                    canSubmit: false,
-                    canApprove: false,
-                    canReturn: false,
-                  }),
-                );
-              }}
-            >
-              <Field label="Tổng kết">
-                <textarea
-                  name="summary"
-                  required
-                  maxLength={4000}
-                  defaultValue={report?.summary || ''}
-                  disabled={busy}
-                />
-              </Field>
-              <Field label="Đề xuất cải thiện">
-                <textarea
-                  name="improvements"
-                  maxLength={4000}
-                  defaultValue={report?.improvements || ''}
-                  disabled={busy}
-                />
-              </Field>
-              <Button type="submit" disabled={busy}>
-                {report ? 'Gửi lại báo cáo' : 'Nộp báo cáo'}
-              </Button>
-            </form>
-          )}
+          {report?.status === 'APPROVED' && (funded ? <p>Báo cáo đã duyệt. Mở Quỹ điểm thô để quyết toán toàn bộ kết quả.</p> : <ClosingDutyXpReview activityId={activityId} />)}
+          {data.canSubmit && <form key={`submit-${report?.version || 'new'}`} onSubmit={event => {
+            event.preventDefault(); const fields = new FormData(event.currentTarget);
+            save(path, 'POST', { summary: String(fields.get('summary')).trim(), improvements: String(fields.get('improvements') || '').trim(), expectedVersion: report?.version ?? null },
+              (previous, saved) => ({ ...previous, report: saved, canSubmit: false, canApprove: false, canReturn: false }));
+          }}>
+            <Field label="Tổng kết"><textarea name="summary" required maxLength={4000} defaultValue={report?.summary || ''} disabled={busy} /></Field>
+            <Field label="Đề xuất cải thiện"><textarea name="improvements" maxLength={4000} defaultValue={report?.improvements || ''} disabled={busy} /></Field>
+            <Button type="submit" disabled={busy}>{report ? 'Gửi lại báo cáo' : 'Nộp báo cáo'}</Button>
+          </form>}
           {report && (
             <>
-              <p>
-                <strong>
-                  {report.status === 'APPROVED'
-                    ? 'Đã duyệt'
-                    : report.status === 'RETURNED'
-                      ? 'Đã yêu cầu chỉnh sửa'
-                      : data.isOverdue
-                        ? 'Nộp quá hạn, không thể duyệt'
-                        : 'Chờ duyệt'}
-                </strong>{' '}
-                · Nộp {date(report.submittedAtUtc)}
-              </p>
+              <p><strong>{report.status === 'APPROVED' ? 'Đã duyệt' : report.status === 'RETURNED' ? 'Đã yêu cầu chỉnh sửa' : data.isOverdue ? 'Nộp quá hạn, không thể duyệt' : 'Chờ duyệt'}</strong> · Nộp {date(report.submittedAtUtc)}</p>
               <p>{report.summary}</p>
               {report.improvements && <p>{report.improvements}</p>}
               {report.reviewNote && <p>Ghi chú: {report.reviewNote}</p>}
             </>
           )}
           {(data.canApprove || data.canReturn) && (
-            <form
-              key={report.version}
-              onSubmit={(event) => {
-                event.preventDefault();
-                const note = String(new FormData(event.currentTarget).get('note') || '').trim();
-                const decision = event.nativeEvent.submitter?.value;
-                if (decision === 'return' && note.length < 5) {
-                  event.currentTarget.elements.note.setCustomValidity(
-                    'Nhập lý do chỉnh sửa từ 5 ký tự.',
-                  );
-                  event.currentTarget.elements.note.reportValidity();
-                  return;
-                }
-                if (decision !== 'return' && !data.canApprove) return;
-                save(
-                  `${path}/${decision === 'return' ? 'return' : 'approve'}`,
-                  'POST',
-                  { expectedVersion: report.version, note },
-                  (previous, saved) => ({
-                    ...previous,
-                    report: saved,
-                    canApprove: false,
-                    canReturn: false,
-                  }),
-                );
-              }}
-            >
-              <Field label="Ghi chú duyệt hoặc lý do chỉnh sửa">
-                <textarea
-                  name="note"
-                  maxLength={2000}
-                  disabled={busy}
-                  onInput={(event) => event.currentTarget.setCustomValidity('')}
-                />
-              </Field>
-              {data.canApprove && (
-                <Button type="submit" value="approve" disabled={busy}>
-                  Duyệt báo cáo kết thúc
-                </Button>
-              )}
-              {data.canReturn && (
-                <Button type="submit" value="return" variant="secondary" disabled={busy}>
-                  Yêu cầu chỉnh sửa
-                </Button>
-              )}
+            <form key={report.version} onSubmit={(event) => {
+              event.preventDefault();
+              const note = String(new FormData(event.currentTarget).get('note') || '').trim();
+              const decision = event.nativeEvent.submitter?.value;
+              if (decision === 'return' && note.length < 5) {
+                event.currentTarget.elements.note.setCustomValidity('Nhập lý do chỉnh sửa từ 5 ký tự.');
+                event.currentTarget.elements.note.reportValidity();
+                return;
+              }
+              if (decision !== 'return' && !data.canApprove) return;
+              save(`${path}/${decision === 'return' ? 'return' : 'approve'}`, 'POST', { expectedVersion: report.version, note },
+                (previous, saved) => ({ ...previous, report: saved, canApprove: false, canReturn: false }));
+            }}>
+              <Field label="Ghi chú duyệt hoặc lý do chỉnh sửa"><textarea name="note" maxLength={2000} disabled={busy} onInput={(event) => event.currentTarget.setCustomValidity('')} /></Field>
+              {data.canApprove && <Button type="submit" value="approve" disabled={busy}>Duyệt báo cáo kết thúc</Button>}
+              {data.canReturn && <Button type="submit" value="return" variant="secondary" disabled={busy}>Yêu cầu chỉnh sửa</Button>}
             </form>
           )}
         </>
@@ -246,9 +131,7 @@ export default function ActivityClosingReportReview({ activityId, funded = false
 
 function ConfirmedRoles({ activityId }) {
   const [page, setPage] = useState(1);
-  const { data, error } = useClosingRequest(
-    `/api/activities/${activityId}/final-roles?page=${page}`,
-  );
+  const { data, error } = useClosingRequest(`/api/activities/${activityId}/final-roles?page=${page}`);
   return (
     <div>
       <h5>Vai trò đã xác nhận</h5>
@@ -256,13 +139,7 @@ function ConfirmedRoles({ activityId }) {
       {data?.locked && <p>Kết quả đã khóa.</p>}
       {data?.available && !data.items.length && <p>Chưa có vai trò đã xác nhận.</p>}
       {data?.items.length > 0 && (
-        <ul>
-          {data.items.map((item) => (
-            <li key={item.userId}>
-              {item.displayName} · {roles[item.role]}
-            </li>
-          ))}
-        </ul>
+        <ul>{data.items.map((item) => <li key={item.userId}>{item.displayName} · {roles[item.role]}</li>)}</ul>
       )}
       {page > 1 && <Button onClick={() => setPage(page - 1)}>Trang trước</Button>}
       {data?.hasMore && <Button onClick={() => setPage(page + 1)}>Trang sau</Button>}
