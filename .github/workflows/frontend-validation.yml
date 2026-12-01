@@ -25,8 +25,7 @@ jobs:
 
       - name: Install browser validation dependencies
         run: |
-          npm install --no-save --package-lock=false playwright
-          npx playwright install --with-deps chromium
+          npx --no-install playwright install --with-deps chromium
       - name: Verify referral review, current version and retry guards
         env:
           UI_SMOKE_ONLY_PRODUCT: '1'
