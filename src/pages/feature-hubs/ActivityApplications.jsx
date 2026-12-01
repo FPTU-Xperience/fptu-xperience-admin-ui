@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useListQuery, usePageBound } from '../../hooks/useListQuery.js';
 import api from '../../services/api.js';
 import { createImplementedContracts } from '../../services/implemented-contracts.js';
+import { statusLabel } from '../../utils/format.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { Button, Field, Panel } from '../../components/ui/index.js';
 import { PageNavigation } from '../../components/operations/operation-state/OperationState.jsx';
@@ -158,7 +159,7 @@ export default function ActivityApplications() {
               {list.items.map((row) => (
                 <li key={row.id}>
                   <Button disabled={busy} onClick={() => open(row.id)}>
-                    {row.title || `Hồ sơ ${row.id}`} · {clubs.find((club) => String(club.id) === String(row.clubId))?.name || `CLB #${row.clubId}`} · {row.status === 'SUBMITTED' ? 'Chờ CTSV duyệt' : row.status}
+                    {row.title || `Hồ sơ ${row.id}`} · {clubs.find((club) => String(club.id) === String(row.clubId))?.name || `CLB #${row.clubId}`} · {row.status === 'SUBMITTED' ? 'Chờ CTSV duyệt' : statusLabel(row.status)}
                   </Button>
                 </li>
               ))}
@@ -175,7 +176,7 @@ export default function ActivityApplications() {
         {detail && (
           <section className="activity-lifecycle-section">
             <h3>
-              {detail.title} · {detail.status}
+              {detail.title} · {statusLabel(detail.status)}
             </h3>
             <p>{detail.description}</p>
             <p>Mục tiêu: {detail.objective}</p>

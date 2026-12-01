@@ -435,6 +435,8 @@ function SeasonForm({ value, onClose, onSave }) {
           </Field>
           <label className="seasons-field-2">
             <input
+              id="season-rankings-enabled"
+              name="rankings"
               type="checkbox"
               checked={form.rankings}
               onChange={(e) => setForm({ ...form, rankings: e.target.checked })}

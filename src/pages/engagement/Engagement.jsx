@@ -274,6 +274,8 @@ export function Engagement({ reports = false }) {
             <option value="high">Gắn kết cao</option>
           </select>
           <select
+            id="engagement-major"
+            name="major"
             className="engagement-select"
             aria-label="Ngành học"
             disabled
@@ -286,6 +288,8 @@ export function Engagement({ reports = false }) {
             ))}
           </select>
           <select
+            id="engagement-cohort"
+            name="cohort"
             className="engagement-select"
             aria-label="Khóa sinh viên"
             disabled

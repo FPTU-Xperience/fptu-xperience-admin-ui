@@ -236,6 +236,8 @@ export function DeclarationsQueue() {
         <div className="declarations-queue-content-2">
           <div className="declarations-queue-content-3">
             <select
+              id="declarations-reference"
+              name="referenceFilter"
               aria-label="Hình thức gửi hồ sơ"
               value={reference}
               onChange={(e) => {
@@ -263,6 +265,8 @@ export function DeclarationsQueue() {
               ]}
             />
             <input
+              id="declarations-query"
+              name="query"
               className="declarations-queue-input"
               placeholder="Tìm sinh viên, mã SV, trải nghiệm trong trang này…"
               value={query}
@@ -537,6 +541,8 @@ export function DeclarationsQueue() {
                       }
                     >
                       <select
+                        id={`review-attribute-${field}`}
+                        name={`review-${field}`}
                         value={reviewAttributes[field]}
                         onChange={(event) =>
                           setReviewAttributes((current) => ({

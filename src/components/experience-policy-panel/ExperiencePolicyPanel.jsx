@@ -122,6 +122,8 @@ export default function ExperiencePolicyPanel({ benchmarkId, onChanged, historyO
                 </Field>
                 <label>
                   <input
+                    id="policy-approve-agreed"
+                    name="agreed"
                     type="checkbox"
                     checked={agreed}
                     onChange={(event) => setAgreed(event.target.checked)}

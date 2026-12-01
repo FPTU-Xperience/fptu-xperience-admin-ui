@@ -92,6 +92,8 @@ export function Audit() {
             className="audit-search-box"
           />
           <select
+            id="audit-area"
+            name="area"
             className="audit-select"
             aria-label="Lọc khu vực nhật ký"
             value={area}
@@ -192,8 +194,8 @@ function mapAuditFromApi(event) {
   return {
     id: String(event.id || event.eventId || crypto.randomUUID()),
     at: safeString(event.timestamp || event.createdAt || event.at, new Date().toISOString()),
-    actor: safeString(event.actorName || event.actor || event.userEmail, 'System'),
-    action: safeString(event.action || event.eventType, 'Unknown'),
+    actor: safeString(event.actorName || event.actor || event.userEmail, 'Hệ thống'),
+    action: safeString(event.action || event.eventType, 'Không rõ'),
     detail: safeString(event.details || event.detail || event.description, ''),
     area: safeString(event.area || event.category, 'system'),
   };

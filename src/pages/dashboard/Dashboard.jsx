@@ -271,6 +271,8 @@ export default function Dashboard() {
         <div className="dashboard-content-4">
           <label className="dashboard-field">Học kỳ:</label>
           <select
+            id="dashboard-semester"
+            name="semester"
             className="dashboard-select"
             value={semester}
             onChange={(e) => setSemester(e.target.value)}
@@ -289,6 +291,8 @@ export default function Dashboard() {
           <label className="dashboard-field">Cơ sở:</label>
           {isAdminUser ? (
             <select
+              id="dashboard-campus"
+              name="campusCode"
               className="dashboard-select-2"
               value={campusCode}
               onChange={(e) => setCampusCode(e.target.value)}

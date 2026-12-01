@@ -225,6 +225,8 @@ function ViceReview({ clubId, user }) {
                                     <label>
                                         Hiệu lực từ (giờ Việt Nam)
                                         <input
+                                            id="vice-review-from"
+                                            name="effectiveFrom"
                                             type="datetime-local"
                                             required
                                             value={from}
@@ -236,6 +238,8 @@ function ViceReview({ clubId, user }) {
                                     <label>
                                         Hiệu lực đến (giờ Việt Nam)
                                         <input
+                                            id="vice-review-until"
+                                            name="effectiveUntil"
                                             type="datetime-local"
                                             required
                                             value={until}
@@ -249,6 +253,8 @@ function ViceReview({ clubId, user }) {
                             <label>
                                 Lý do
                                 <textarea
+                                    id="vice-review-reason"
+                                    name="reason"
                                     required
                                     maxLength={500}
                                     value={reason}

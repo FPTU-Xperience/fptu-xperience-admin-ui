@@ -6,6 +6,7 @@ import { RefreshCw } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { loadWorkInbox } from '../../workflows/work-inbox.js';
+import { statusLabel } from '../../utils/format.js';
 import { reportWorkflows } from '../../services/report-workflows.js';
 import api from '../../services/api.js';
 import { useOperationQuery } from '../../hooks/useOperationQuery.js';
@@ -85,8 +86,10 @@ export default function WorkInbox({ overview }) {
                   </select>
                 </Field>
               </div>
-              <label className="work-inbox-urgent">
+              <label className="work-inbox-urgent" htmlFor="work-inbox-urgent">
                 <input
+                  id="work-inbox-urgent"
+                  name="urgentOnly"
                   type="checkbox"
                   checked={urgent}
                   onChange={(e) => setUrgent(e.target.checked)}
@@ -124,7 +127,7 @@ export default function WorkInbox({ overview }) {
                       {row.deadline ? `Hạn: ${row.deadline}` : 'Nguồn chưa cung cấp hạn xử lý'}
                     </small>
                   </td>
-                  <td>{row.status}</td>
+                  <td>{statusLabel(row.status)}</td>
                   <td>
                     <Link to={row.path} state={{ returnTo: location.pathname + location.search }}>
                       Mở hồ sơ →

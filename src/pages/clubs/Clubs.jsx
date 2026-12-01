@@ -613,6 +613,8 @@ export function Clubs() {
             </div>
             <form onSubmit={addType} className="clubs-form">
               <input
+                id="clubs-new-category"
+                name="newCategory"
                 required
                 maxLength={60}
                 aria-label="Tên loại CLB mới"
