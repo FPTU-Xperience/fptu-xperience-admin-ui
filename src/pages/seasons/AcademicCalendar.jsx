@@ -1,12 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import api from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useWorkspace } from '../../context/WorkspaceContext.jsx';
+import { academicTermFor } from '../../utils/semesters.js';
 import { Button, Field, Panel } from '../../components/ui/index.js';
 
 export default function AcademicCalendar() {
   const { user } = useAuth();
-  const [year, setYear] = useState(new Date().getFullYear()),
-    [term, setTerm] = useState('FA');
+  const { season } = useWorkspace();
+  const selected = academicTermFor(season);
+  const [year, setYear] = useState(selected?.year || new Date().getFullYear()),
+    [term, setTerm] = useState(selected?.term || 'FA');
+  useEffect(() => {
+    const value = academicTermFor(season);
+    if (value) {
+      setYear(value.year);
+      setTerm(value.term);
+    }
+  }, [season]);
   const [campus, setCampus] = useState(user?.campusCode === 'GLOBAL' ? '' : user?.campusCode || '');
   const [draft, setDraft] = useState(null),
     [revision, setRevision] = useState(0);
@@ -79,68 +90,70 @@ export default function AcademicCalendar() {
   };
   return (
     <Panel title="Lịch học kỳ · 10W và 3W">
-      <div className="operation-form-grid">
-        <Field label="Năm">
-          <input
-            type="number"
-            min="2000"
-            max="2100"
-            value={year}
-            disabled={busy}
-            onChange={(e) => setYear(Number(e.target.value))}
-          />
-        </Field>
-        <Field label="Kỳ">
-          <select value={term} disabled={busy} onChange={(e) => setTerm(e.target.value)}>
-            {['SP', 'SU', 'FA'].map((value) => (
-              <option key={value}>{value}</option>
+      <div className="academic-calendar-body">
+        <div className="operation-form-grid">
+          <Field label="Năm">
+            <input
+              type="number"
+              min="2000"
+              max="2100"
+              value={year}
+              disabled={busy}
+              onChange={(e) => setYear(Number(e.target.value))}
+            />
+          </Field>
+          <Field label="Kỳ">
+            <select value={term} disabled={busy} onChange={(e) => setTerm(e.target.value)}>
+              {['SP', 'SU', 'FA'].map((value) => (
+                <option key={value}>{value}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Campus">
+            <select
+              value={campus}
+              disabled={busy || !canSelectCampus}
+              onChange={(e) => setCampus(e.target.value)}
+            >
+              <option value="">Chọn campus</option>
+              {['HAN', 'HCM', 'DAN', 'CAN', 'QNH'].map((value) => (
+                <option key={value}>{value}</option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        <p>
+          Chọn kỳ đã liên kết với học kỳ chính thức. Ngày bắt đầu kỳ phải khớp nguồn; hai block bắt
+          đầu vào thứ Hai, 3W sau đủ 10 tuần của 10W.
+        </p>
+        {error && <p role="alert">{error}</p>}
+        {notice && <p role="status">{notice}</p>}
+        {draft && (
+          <form onSubmit={save}>
+            {Object.entries({
+              termStartDate: 'Bắt đầu học kỳ',
+              block10StartDate: 'Bắt đầu 10W',
+              block3StartDate: 'Bắt đầu 3W',
+            }).map(([name, label]) => (
+              <Field key={name} label={label}>
+                <input
+                  type="date"
+                  required
+                  value={draft[name] || ''}
+                  disabled={busy || !draft.canWrite}
+                  onChange={(e) => setDraft({ ...draft, [name]: e.target.value })}
+                />
+              </Field>
             ))}
-          </select>
-        </Field>
-        <Field label="Campus">
-          <select
-            value={campus}
-            disabled={busy || !canSelectCampus}
-            onChange={(e) => setCampus(e.target.value)}
-          >
-            <option value="">Chọn campus</option>
-            {['HAN', 'HCM', 'DAN', 'CAN', 'QNH'].map((value) => (
-              <option key={value}>{value}</option>
-            ))}
-          </select>
-        </Field>
+            <Button type="submit" disabled={busy || !draft.canWrite}>
+              Lưu lịch học kỳ
+            </Button>
+          </form>
+        )}
+        <Button disabled={busy || !campus} onClick={() => setRevision((x) => x + 1)}>
+          Tải lại lịch
+        </Button>
       </div>
-      <p>
-        Chọn kỳ đã liên kết với học kỳ chính thức. Ngày bắt đầu kỳ phải khớp nguồn; hai block bắt
-        đầu vào thứ Hai, 3W sau đủ 10 tuần của 10W.
-      </p>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p role="status">{notice}</p>}
-      {draft && (
-        <form onSubmit={save}>
-          {Object.entries({
-            termStartDate: 'Bắt đầu học kỳ',
-            block10StartDate: 'Bắt đầu 10W',
-            block3StartDate: 'Bắt đầu 3W',
-          }).map(([name, label]) => (
-            <Field key={name} label={label}>
-              <input
-                type="date"
-                required
-                value={draft[name] || ''}
-                disabled={busy || !draft.canWrite}
-                onChange={(e) => setDraft({ ...draft, [name]: e.target.value })}
-              />
-            </Field>
-          ))}
-          <Button type="submit" disabled={busy || !draft.canWrite}>
-            Lưu lịch học kỳ
-          </Button>
-        </form>
-      )}
-      <Button disabled={busy || !campus} onClick={() => setRevision((x) => x + 1)}>
-        Tải lại lịch
-      </Button>
     </Panel>
   );
 }

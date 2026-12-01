@@ -1,8 +1,9 @@
+import { mockInbox } from '../src/workflows/mock-inbox.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorkflowState } from '../src/workflows/mock-data.js';
 import { effectiveRaw, mockScope, workflowReducer } from '../src/workflows/workflow-model.js';
-import { loadWorkInbox, mockInbox } from '../src/workflows/work-inbox.js';
+import { loadWorkInbox } from '../src/workflows/work-inbox.js';
 import {
   affairsNav,
   adminNav,

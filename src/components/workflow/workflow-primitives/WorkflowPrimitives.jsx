@@ -34,7 +34,7 @@ export function WorkflowHistory({ rows }) {
           <li key={row.id}>
             <strong>{row.text || row.reason || row.kind}</strong>
             <span>
-              {row.actor || 'Mô phỏng'} ·{' '}
+              {row.actor || 'Chưa có người thực hiện'} ·{' '}
               {new Date(row.at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
             </span>
           </li>

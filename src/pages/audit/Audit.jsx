@@ -1,49 +1,25 @@
 import './Audit.css';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import api from '../../services/api.js';
-import { date, normalize } from '../../utils/format.js';
+import { date } from '../../utils/format.js';
+import { useOperationQuery } from '../../hooks/useOperationQuery.js';
+import { auditFeedPage } from '../../utils/audit-feed.js';
 import { Empty, PageHeader, Pagination, Panel, SearchBox } from '../../components/ui/index.js';
 
 export function Audit() {
-  const [auditLogs, setAuditLogs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
   // Filter state
   const [query, setQuery] = useState('');
   const [area, setArea] = useState('all');
   const [page, setPage] = useState(1);
 
-  // Fetch audit events from API
-  async function fetchAuditLogs() {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await api.get('/api/v1/admin/audit-events');
-      const data = Array.isArray(response) ? response : response?.items || [];
-      setAuditLogs(data.map(mapAuditFromApi));
-    } catch (err) {
-      console.error('Failed to fetch audit logs:', err);
-      setError(err.message || 'Không thể tải nhật ký hoạt động');
-      // Use empty array instead of local data
-      setAuditLogs([]);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    fetchAuditLogs();
-  }, []);
-
-  // Filter logs
-  const filtered = auditLogs.filter(
-    (a) =>
-      (area === 'all' || a.area === area) &&
-      normalize(`${a.actor} ${a.action} ${a.detail}`).includes(normalize(query)),
+  const { data, loading, error, retry } = useOperationQuery(
+    async () =>
+      auditFeedPage(
+        await api.get('/api/v1/admin/audit-events', { page, pageSize: 8, search: query, area }),
+      ),
+    `audit:${page}:${area}:${query}`,
   );
-
-  const safePage = Math.min(page, Math.max(1, Math.ceil(filtered.length / 8)));
+  const auditLogs = data?.items || [];
 
   return (
     <>
@@ -85,8 +61,8 @@ export function Audit() {
         {error && (
           <div className="audit-content-2">
             <span className="audit-text">⚠️</span>
-            {error}
-            <button className="audit-button" onClick={fetchAuditLogs}>
+            {error.message}
+            <button className="audit-button" onClick={retry}>
               Thử lại
             </button>
           </div>
@@ -98,7 +74,7 @@ export function Audit() {
             <div className="audit-content-4" />
             Đang tải nhật ký...
           </div>
-        ) : filtered.length ? (
+        ) : auditLogs.length ? (
           <div className="audit-content-5">
             <table className="audit-table">
               <thead>
@@ -110,12 +86,12 @@ export function Audit() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.slice((safePage - 1) * 8, safePage * 8).map((a) => (
+                {auditLogs.map((a) => (
                   <tr key={a.id}>
                     <td className="audit-cell">
                       <span className="audit-text-2">{date(a.at)}</span>
                       <span className="audit-text-3">
-                        {new Date(a.at).toLocaleTimeString('vi-VN')}
+                        {a.at ? new Date(a.at).toLocaleTimeString('vi-VN') : '—'}
                       </span>
                     </td>
                     <td className="audit-cell-2">{a.actor}</td>
@@ -142,33 +118,10 @@ export function Audit() {
           />
         )}
 
-        <Pagination page={safePage} total={filtered.length} onChange={setPage} />
+        {!loading && !error && (
+          <Pagination page={page} total={data?.total || 0} onChange={setPage} />
+        )}
       </Panel>
     </>
   );
-}
-
-// Helper to safely convert any value to a renderable string
-function safeString(value, fallback = '') {
-  if (value === null || value === undefined) return fallback;
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  if (typeof value === 'object') {
-    const candidate =
-      value.name || value.title || value.label || value.displayName || value.value || fallback;
-    return safeString(candidate, fallback);
-  }
-  return fallback;
-}
-
-// Map backend audit event to frontend format
-function mapAuditFromApi(event) {
-  return {
-    id: String(event.id || event.eventId || crypto.randomUUID()),
-    at: safeString(event.timestamp || event.createdAt || event.at, new Date().toISOString()),
-    actor: safeString(event.actorName || event.actor || event.userEmail, 'System'),
-    action: safeString(event.action || event.eventType, 'Unknown'),
-    detail: safeString(event.details || event.detail || event.description, ''),
-    area: safeString(event.area || event.category, 'system'),
-  };
 }

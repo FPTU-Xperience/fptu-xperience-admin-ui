@@ -4,11 +4,11 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig(() => {
   return {
-  plugins: [react(), tailwindcss()],
-  server: {
-    port: 5174,
-    strictPort: true,
-    watch: { ignored: ['**/.qa/**', '**/.tmp/**'] },
-  },
+    plugins: [react(), tailwindcss()],
+    server: {
+      port: 5173,
+      strictPort: true,
+      watch: { ignored: ['**/.qa/**', '**/.tmp/**'] },
+    },
   };
 });

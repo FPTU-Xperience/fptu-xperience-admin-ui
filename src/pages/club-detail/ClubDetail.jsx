@@ -1,3 +1,5 @@
+import ClubContinuityPanel from './ClubContinuityPanel.jsx';
+import RawFundingPanel from '../feature-hubs/RawFundingPanel.jsx';
 import { isCTSV } from '../../utils/access.js';
 import './ClubDetail.css';
 import { useState } from 'react';
@@ -6,14 +8,9 @@ import { ArrowLeft, Pencil, RefreshCw } from 'lucide-react';
 import api from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useOperationQuery } from '../../hooks/useOperationQuery.js';
-import { useWorkflow } from '../../workflows/WorkflowContext.jsx';
 import FeatureWorkspace, {
   useFeatureView,
 } from '../../components/workflow/feature-workspace/FeatureWorkspace.jsx';
-import MockBoundary from '../../components/workflow/mock-boundary/MockBoundary.jsx';
-import ActivityWorkflow from '../../components/workflow/activity-workflow/ActivityWorkflow.jsx';
-import LeadershipWorkflow from '../../components/workflow/leadership-workflow/LeadershipWorkflow.jsx';
-import BonusWorkflow from '../../components/workflow/bonus-workflow/BonusWorkflow.jsx';
 import {
   WorkflowActions,
   WorkflowBody,
@@ -27,7 +24,6 @@ import { Badge, Button, Field, Panel } from '../../components/ui/index.js';
 import { ClubForm, mapClubsFromApi } from '../clubs/Clubs.jsx';
 import { ClubReports } from '../club-reports/ClubReports.jsx';
 import { ClubRequests } from '../club-requests/ClubRequests.jsx';
-import { SourceSwitch } from '../feature-hubs/FeatureHubs.jsx';
 
 export const clubDetailTabs = [
   { id: 'overview', label: 'Tổng quan' },
@@ -140,17 +136,7 @@ function ClubRecord({ clubId }) {
               )}
               {active === 'requests' && <ClubRequests clubId={clubId} />}
               {active === 'activities' && (
-                <SourceSwitch>
-                  {(mock) =>
-                    mock ? (
-                      <ClubScenario club={club}>
-                        <ActivityWorkflow clubId={`mock-club:${clubId}`} />
-                      </ClubScenario>
-                    ) : (
-                      <ClubReports reportScope="activity" clubId={clubId} clubName={club.name} />
-                    )
-                  }
-                </SourceSwitch>
+                <ClubReports reportScope="activity" clubId={clubId} clubName={club.name} />
               )}
               {active === 'leadership' && (
                 <>
@@ -162,19 +148,15 @@ function ClubRecord({ clubId }) {
                       </Link>
                     </WorkflowBody>
                   </Panel>
-                  <ClubScenario club={club}>
-                    <LeadershipWorkflow clubId={`mock-club:${clubId}`} />
-                  </ClubScenario>
+                  <ClubContinuityPanel
+                    key={clubId}
+                    clubId={clubId}
+                    club={profile.data}
+                    onChanged={profile.retry}
+                  />
                 </>
               )}
-              {active === 'bonus' && (
-                <ClubScenario club={club}>
-                  <BonusWorkflow
-                    clubId={`mock-club:${clubId}`}
-                    activityPath={`${root}?view=activities&source=mock`}
-                  />
-                </ClubScenario>
-              )}
+              {active === 'bonus' && <RawFundingPanel key={clubId} clubId={clubId} />}
               {editing && (
                 <Panel title="Cập nhật hồ sơ">
                   <OperationState {...categories} onRetry={categories.retry}>
@@ -203,37 +185,11 @@ function ClubRecord({ clubId }) {
 const descriptions = {
   members: 'Tra cứu thành viên, vai trò và trạng thái.',
   reports: 'Xét duyệt báo cáo đầu kỳ và cuối kỳ của CLB.',
-  activities: 'Duyệt hồ sơ hoạt động; mô phỏng action và quyết toán.',
+  activities: 'Duyệt hồ sơ và báo cáo hoạt động.',
   requests: 'Xét duyệt đề nghị giải thể và chuyển chủ nhiệm.',
-  leadership: 'Theo dõi chủ nhiệm và mô phỏng đề cử kế nhiệm.',
-  bonus: 'Mô phỏng cấp, phân bổ và hoàn ngân sách điểm thô.',
+  leadership: 'Chuyển kỳ CLB và xử lý đề cử kế nhiệm.',
+  bonus: 'Cấp quỹ, phân bổ và quyết toán điểm thô.',
 };
-function ClubScenario({ club, children }) {
-  const { scope, command, canWrite } = useWorkflow();
-  const exists = scope.clubs.some((row) => row.id === `mock-club:${club.id}`);
-  return (
-    <MockBoundary>
-      <Panel title={`Mô phỏng riêng · ${club.name}`}>
-        <WorkflowBody>
-          <p>
-            Thành viên và ngân sách ở đây là dữ liệu mô phỏng.
-          </p>
-          {!exists && (
-            <Button
-              disabled={!canWrite}
-              onClick={() =>
-                command('REGISTER_CLUB_SCENARIO', { sourceClubId: club.id, name: club.name })
-              }
-            >
-              Khởi tạo mô phỏng CLB này
-            </Button>
-          )}
-        </WorkflowBody>
-      </Panel>
-      {exists && children}
-    </MockBoundary>
-  );
-}
 function ClubMembers({ clubId }) {
   const { user } = useAuth();
   const [search, setSearch] = useState(''),
@@ -263,10 +219,7 @@ function ClubMembers({ clubId }) {
     INVITED: 'Đã mời',
   };
   return (
-    <Panel
-      title="Thành viên CLB"
-      description="Danh sách thành viên hiện tại."
-    >
+    <Panel title="Thành viên CLB" description="Danh sách thành viên hiện tại.">
       <WorkflowBody>
         <WorkflowActions>
           <Field label="Tìm thành viên">

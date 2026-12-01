@@ -42,7 +42,6 @@ export const featureTabs = {
     { id: 'reconciliation', label: 'Đối soát đóng góp' },
   ],
   policies: [
-    { id: 'benchmark', label: 'Benchmark' },
     { id: 'effective', label: 'Chính sách hiệu lực' },
     { id: 'history', label: 'Lịch sử phiên bản' },
   ],
@@ -113,7 +112,7 @@ export const legacyRoutes = {
   '/ctsv/club-bonuses': '/ctsv/clubs?view=bonus',
   '/ctsv/engagement': '/ctsv/monitoring?view=engagement',
   '/ctsv/quests': '/ctsv/activities?view=quests',
-  '/ctsv/rubrics': '/ctsv/policies?view=benchmark',
+  '/ctsv/rubrics': '/ctsv/policies?view=effective',
   '/ctsv/seasons': '/ctsv/semesters?view=periods',
   '/ctsv/anomalies': '/ctsv/monitoring?view=anomalies',
   '/ctsv/experience-audit': '/ctsv/monitoring?view=reconciliation&source=api',

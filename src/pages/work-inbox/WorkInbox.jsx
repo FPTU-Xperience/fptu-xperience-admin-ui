@@ -5,8 +5,7 @@ import { Link } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
-import { useWorkflow } from '../../workflows/WorkflowContext.jsx';
-import { loadWorkInbox, mockInbox } from '../../workflows/work-inbox.js';
+import { loadWorkInbox } from '../../workflows/work-inbox.js';
 import { reportWorkflows } from '../../services/report-workflows.js';
 import api from '../../services/api.js';
 import { useOperationQuery } from '../../hooks/useOperationQuery.js';
@@ -15,7 +14,6 @@ import FeatureWorkspace, {
 } from '../../components/workflow/feature-workspace/FeatureWorkspace.jsx';
 import { Badge, Button, Field, Panel } from '../../components/ui/index.js';
 import {
-  WorkflowActions,
   WorkflowBody,
   WorkflowTable,
 } from '../../components/workflow/workflow-primitives/WorkflowPrimitives.jsx';
@@ -24,10 +22,8 @@ const tabs = featureTabs.work;
 export default function WorkInbox({ overview }) {
   const active = useFeatureView(tabs),
     { user } = useAuth(),
-    { season, semesterStatus } = useWorkspace(),
-    { scope } = useWorkflow();
+    { season, semesterStatus } = useWorkspace();
   const [query, setQuery] = useState(''),
-    [source, setSource] = useState('all'),
     [kind, setKind] = useState('all'),
     [urgent, setUrgent] = useState(false);
   const ready = active !== 'overview' && !['idle', 'loading'].includes(semesterStatus);
@@ -39,11 +35,9 @@ export default function WorkInbox({ overview }) {
   const apiRows = (live.data || []).flatMap((s) =>
     s.rows.map((row) => ({ ...row, kind: s.label, periodScoped: s.period })),
   );
-  const simulated = mockInbox(scope).filter((r) => r.bucket === active);
-  const kinds = [...new Set([...apiRows, ...simulated].map((r) => r.kind))];
-  const items = [...apiRows, ...simulated].filter(
+  const kinds = [...new Set(apiRows.map((r) => r.kind))];
+  const items = apiRows.filter(
     (r) =>
-      (source === 'all' || r.source === source) &&
       (kind === 'all' || r.kind === kind) &&
       `${r.title} ${r.owner}`.toLowerCase().includes(query.toLowerCase()) &&
       (!urgent || (r.deadline && Date.parse(r.deadline) < Date.now())),
@@ -75,13 +69,6 @@ export default function WorkInbox({ overview }) {
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Tên hoạt động, CLB, sinh viên…"
                   />
-                </Field>
-                <Field label="Nguồn dữ liệu">
-                  <select value={source} onChange={(e) => setSource(e.target.value)}>
-                    <option value="all">Tất cả</option>
-                    <option value="API">Hồ sơ thật</option>
-                    <option value="MOCK">Mô phỏng</option>
-                  </select>
                 </Field>
                 <Field label="Loại công việc">
                   <select value={kind} onChange={(e) => setKind(e.target.value)}>
@@ -123,9 +110,7 @@ export default function WorkInbox({ overview }) {
                     <strong>{row.title}</strong>
                   </td>
                   <td>
-                    <Badge tone={row.source === 'MOCK' ? 'orange' : 'blue'}>
-                      {row.source === 'MOCK' ? 'Mô phỏng' : 'Hồ sơ thật'}
-                    </Badge>
+                    <Badge tone="blue">Hồ sơ</Badge>
                     <small>{row.kind}</small>
                   </td>
                   <td>
@@ -149,13 +134,6 @@ export default function WorkInbox({ overview }) {
               )}
             </WorkflowTable>
           </Panel>
-          <WorkflowActions>
-            {(live.data || []).map((s) => (
-              <Link key={s.id} to={s.path}>
-                {s.label} {s.limited ? '· xem đầy đủ' : '→'}
-              </Link>
-            ))}
-          </WorkflowActions>
         </div>
       )}
     </FeatureWorkspace>

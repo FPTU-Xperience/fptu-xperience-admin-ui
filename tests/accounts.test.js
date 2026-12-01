@@ -1,7 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSeed } from '../src/utils/seed.js';
-import { guardAccountChanges, validateAccount, validateImportRows } from '../src/utils/accounts.js';
+import {
+  ctsvAccountPayload,
+  guardAccountChanges,
+  validateAccount,
+  validateImportRows,
+} from '../src/utils/accounts.js';
+
+test('CTSV creation sends the backend actor role and an explicit campus without accepting injected roles', () => {
+  const input = {
+    username: ' staff ',
+    fullName: ' Staff Test ',
+    email: ' STAFF@example.test ',
+    roles: ['ADMIN'],
+  };
+  assert.deepEqual(ctsvAccountPayload(input, 'DAN'), {
+    username: 'staff',
+    fullName: 'Staff Test',
+    email: 'staff@example.test',
+    campusCode: 'DAN',
+    roles: ['STUDENT_AFFAIRS_ADMIN'],
+  });
+  assert.throws(() => ctsvAccountPayload(input, 'GLOBAL'), /campus/);
+  assert.throws(() => ctsvAccountPayload(input, ''), /campus/);
+});
 
 const valid = {
   username: 'SE999999',

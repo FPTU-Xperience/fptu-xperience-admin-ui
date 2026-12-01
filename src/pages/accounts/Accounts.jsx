@@ -14,9 +14,9 @@ import {
 } from 'lucide-react';
 import { ROLES, date, normalize, number } from '../../utils/format.js';
 import api from '../../services/api.js';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { CAMPUS_OPTIONS, useAuth } from '../../context/AuthContext.jsx';
 import { isAdmin } from '../../utils/access.js';
-import { validateAccount } from '../../utils/accounts.js';
+import { ctsvAccountPayload, validateAccount } from '../../utils/accounts.js';
 import {
   Avatar,
   Badge,
@@ -269,7 +269,6 @@ export default function Accounts() {
                         <div>
                           <strong className="accounts-value">
                             {account.fullName}
-                            {account.source === 'MOCK' && <Badge tone="orange">Mock JS</Badge>}
                             {account.id === String(user?.id) && (
                               <span className="accounts-text-3">Bạn</span>
                             )}
@@ -340,10 +339,12 @@ function mapUserToAccount(user) {
 }
 function CreateCTSVAccount({ accounts, onClose, onSave }) {
   const { user } = useAuth();
+  const [campusCode, setCampusCode] = useState(
+    user?.campusCode === 'GLOBAL' ? '' : user?.campusCode || '',
+  );
   const [values, setValues] = useState({ username: '', fullName: '', email: '' });
   const [errors, setErrors] = useState([]);
   const [saving, setSaving] = useState(false);
-  const [source, setSource] = useState('mock');
   const lock = useRef(false);
   const update = (key) => (event) =>
     setValues((previous) => ({ ...previous, [key]: event.target.value }));
@@ -363,23 +364,8 @@ function CreateCTSVAccount({ accounts, onClose, onSave }) {
     lock.current = true;
     setSaving(true);
     try {
-      const payload = {
-        username: input.username,
-        fullName: input.fullName,
-        email: input.email,
-        roles: ['STUDENT_AFFAIR'],
-      };
-      const saved =
-        source === 'mock'
-          ? {
-              ...payload,
-              id: `mock-account:${crypto.randomUUID()}`,
-              isActive: true,
-              isLocked: false,
-              createdAt: new Date().toISOString(),
-              source: 'MOCK',
-            }
-          : await api.users.create(payload);
+      const payload = ctsvAccountPayload(input, campusCode);
+      const saved = await api.users.create(payload);
       if (
         !saved?.id ||
         !Array.isArray(saved.roles) ||
@@ -407,26 +393,6 @@ function CreateCTSVAccount({ accounts, onClose, onSave }) {
       }}
     >
       <form onSubmit={submit}>
-        <div className="accounts-create-source">
-          <Field label="Nguồn tạo tài khoản">
-            <select
-              value={source}
-              disabled={saving}
-              onChange={(event) => {
-                setSource(event.target.value);
-                setErrors([]);
-              }}
-            >
-              <option value="mock">Mô phỏng</option>
-              <option value="api">Tài khoản thật</option>
-            </select>
-          </Field>
-          <p role="status">
-            {source === 'mock'
-              ? 'Tài khoản mô phỏng không có quyền đăng nhập và sẽ mất khi tải lại.'
-              : 'Tạo tài khoản CTSV với thông tin bên dưới.'}
-          </p>
-        </div>
         <div className="accounts-content-15">
           <Field label="Họ và tên *">
             <input
@@ -451,6 +417,21 @@ function CreateCTSVAccount({ accounts, onClose, onSave }) {
           </Field>
           <Field label="Vai trò">
             <input value="Công tác sinh viên" readOnly aria-readonly="true" />
+          </Field>
+          <Field label="Campus *">
+            <select
+              value={campusCode}
+              required
+              disabled={saving}
+              onChange={(event) => setCampusCode(event.target.value)}
+            >
+              <option value="">Chọn campus</option>
+              {CAMPUS_OPTIONS.filter((item) => item.code !== 'GLOBAL').map((item) => (
+                <option key={item.code} value={item.code}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
           </Field>
           {errors.length > 0 && (
             <div className="accounts-content-16" role="alert">

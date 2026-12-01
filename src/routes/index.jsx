@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { affairsNav, adminNav, legacyRoutes, legacyDestination } from './navigation.js';
 import { canAccessPath, defaultPathFor } from '../utils/access.js';
 import AppLayout from '../layouts/app-layout/AppLayout.jsx';
@@ -20,7 +21,6 @@ import {
   OperationsHub,
   AuditHub,
 } from '../pages/feature-hubs/FeatureHubs.jsx';
-import { WorkflowProvider } from '../workflows/WorkflowContext.jsx';
 const pages = {
   '/ctsv/work': <WorkInbox overview={<Dashboard />} />,
   '/ctsv/semesters': <SemesterHub />,
@@ -46,12 +46,13 @@ function LegacyRedirect() {
 }
 export default function AppRoutes() {
   const { user } = useAuth();
+  const { season } = useWorkspace();
   if (!user) return <Login />;
   const fallback = defaultPathFor(user);
   return (
-    <WorkflowProvider>
+    <>
       <AppLayout>
-        <Routes>
+        <Routes key={season}>
           <Route
             path="/ctsv/reports/:reportId"
             element={
@@ -91,6 +92,6 @@ export default function AppRoutes() {
           <Route path="*" element={<Navigate to={fallback} replace />} />
         </Routes>
       </AppLayout>
-    </WorkflowProvider>
+    </>
   );
 }

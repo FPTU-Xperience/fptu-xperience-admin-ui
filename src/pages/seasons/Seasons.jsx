@@ -19,7 +19,8 @@ import {
 export function Seasons({ section = 'all' }) {
   const run = useAction();
 
-  const { retrySemesters } = useWorkspace();
+  const { retrySemesters, season, setSeason } = useWorkspace();
+  const [activating, setActivating] = useState(false);
   const [seasonStatus, setSeasonStatus] = useState('loading');
   const [seasonError, setSeasonError] = useState('');
 
@@ -121,8 +122,8 @@ export function Seasons({ section = 'all' }) {
             <div>
               <h2 className="seasons-heading">Tiến bộ theo mùa. Giá trị theo năm tháng.</h2>
               <p className="seasons-description">
-                Xperience Point cạnh tranh và xếp hạng được tính riêng mỗi học kỳ. Hồ sơ đóng góp và lịch sử xác
-                thực được giữ lâu dài.
+                Xperience Point cạnh tranh và xếp hạng được tính riêng mỗi học kỳ. Hồ sơ đóng góp và
+                lịch sử xác thực được giữ lâu dài.
               </p>
             </div>
           </div>
@@ -151,7 +152,7 @@ export function Seasons({ section = 'all' }) {
                     <CalendarDays size={24} />
                   </span>
                   <Badge tone={s.id === currentSeason ? 'orange' : 'neutral'}>
-                    {s.id === currentSeason ? 'Đang xem' : 'Học kỳ khác'}
+                    {s.id === currentSeason ? 'Đang hiện hành' : 'Học kỳ khác'}
                   </Badge>
                 </div>
 
@@ -179,6 +180,37 @@ export function Seasons({ section = 'all' }) {
                   </div>
                 </dl>
 
+                <Button
+                  variant={season === s.id ? 'primary' : 'secondary'}
+                  onClick={() => setSeason(s.id)}
+                  disabled={season === s.id}
+                >
+                  {season === s.id ? 'Đang xem học kỳ này' : 'Xem dữ liệu học kỳ'}
+                </Button>
+                {s.id !== currentSeason && (
+                  <Button
+                    disabled={activating}
+                    onClick={async () => {
+                      setActivating(true);
+                      try {
+                        await run(async () => {
+                          const saved = await api.seasons.update(s.id, { isActive: true });
+                          if (saved?.isActive !== true)
+                            throw new Error(
+                              'Máy chủ chưa xác nhận học kỳ hiện hành. Vui lòng tải lại.',
+                            );
+                          await fetchSeasons();
+                          setSeason(s.id);
+                          retrySemesters();
+                        }, 'Đã cập nhật học kỳ hiện hành.');
+                      } finally {
+                        setActivating(false);
+                      }
+                    }}
+                  >
+                    Đặt làm học kỳ hiện hành
+                  </Button>
+                )}
                 <Button
                   icon={Pencil}
                   onClick={() => setEditingSeason(s)}
@@ -441,8 +473,8 @@ function SeasonForm({ value, onClose, onSave }) {
             Cho phép hiển thị xếp hạng theo học kỳ
           </label>
           <div className="seasons-content-16">
-            Mở học kỳ mới tạo phạm vi Xperience Point mới; hồ sơ đóng góp trọn đời và sổ cái hiện tại vẫn được
-            giữ nguyên.
+            Mở học kỳ mới tạo phạm vi Xperience Point mới; hồ sơ đóng góp trọn đời và sổ cái hiện
+            tại vẫn được giữ nguyên.
           </div>
         </div>
         <div className="seasons-content-17">

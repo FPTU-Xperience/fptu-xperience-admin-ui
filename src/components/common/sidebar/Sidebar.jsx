@@ -1,8 +1,8 @@
 import './Sidebar.css';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { navigationItemFor } from '../../../routes/navigation.js';
-import { LogOut, X } from 'lucide-react';
+import { ChevronRight, LogOut, X } from 'lucide-react';
 import Brand from '../brand/Brand.jsx';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useWorkspace } from '../../../context/WorkspaceContext.jsx';
@@ -13,6 +13,11 @@ export default function Sidebar({ nav, mobile, onClose }) {
   const current = navigationItemFor(location.pathname, location.state);
   const { user, logout } = useAuth();
   const { role } = useWorkspace();
+  const [expanded, setExpanded] = useState({});
+  const selectedView = new URLSearchParams(location.search).get('view');
+  useEffect(() => {
+    if (current?.path) setExpanded({ [current.path]: true });
+  }, [current?.path]);
 
   const sidebarRef = useRef(null);
   useEffect(() => {
@@ -97,22 +102,56 @@ export default function Sidebar({ nav, mobile, onClose }) {
 
       {/* Navigation */}
       <nav aria-label="Điều hướng chính" className="sidebar-navigation">
-        {nav.map(({ path, label, icon: Icon, group }) => (
+        {nav.map(({ path, label, icon: Icon, group, tabs }) => (
           <div key={path}>
             {group && <div className="sidebar-content">{group}</div>}
-            <NavLink
-              to={path}
-              className={({ isActive }) =>
-                `sidebar-nav-link-2 ${
-                  isActive || current?.path === path
-                    ? 'sidebar-nav-link-state-active'
-                    : 'sidebar-nav-link-state-inactive'
-                }`
-              }
-            >
-              <Icon size={18} />
-              <span>{label}</span>
-            </NavLink>
+            <div className="sidebar-page-row">
+              <NavLink
+                to={path}
+                className={({ isActive }) =>
+                  `sidebar-nav-link-2 ${
+                    isActive || current?.path === path
+                      ? 'sidebar-nav-link-state-active'
+                      : 'sidebar-nav-link-state-inactive'
+                  }`
+                }
+              >
+                <Icon size={18} />
+                <span>{label}</span>
+              </NavLink>
+              {tabs?.length > 1 && (
+                <button
+                  type="button"
+                  className="sidebar-expand"
+                  aria-label={`${expanded[path] ? 'Thu gọn' : 'Mở rộng'} ${label}`}
+                  aria-expanded={!!expanded[path]}
+                  aria-controls={`nav-${path.split('/').at(-1)}`}
+                  onClick={() => setExpanded((previous) => ({ [path]: !previous[path] }))}
+                >
+                  <ChevronRight size={15} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            {tabs?.length > 1 && expanded[path] && (
+              <div className="sidebar-subnav" id={`nav-${path.split('/').at(-1)}`}>
+                {tabs.map((tab, index) => {
+                  const active =
+                    current?.path === path &&
+                    (selectedView === tab.id || (!selectedView && index === 0));
+                  return (
+                    <NavLink
+                      key={tab.id}
+                      to={`${path}?view=${tab.id}`}
+                      onClick={onClose}
+                      aria-current={active ? 'page' : false}
+                      className={`sidebar-subnav-link${active ? ' is-current' : ''}`}
+                    >
+                      {tab.label}
+                    </NavLink>
+                  );
+                })}
+              </div>
+            )}
           </div>
         ))}
       </nav>

@@ -2,12 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import api from '../../services/api.js';
 import { createImplementedContracts } from '../../services/implemented-contracts.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { clubDirectoryParams } from '../../utils/club-scope.js';
+import { useWorkspace } from '../../context/WorkspaceContext.jsx';
+import { canonicalSemesterCode } from '../../utils/semesters.js';
+import { Link } from 'react-router-dom';
+import { activityReviewError } from '../../utils/activity-review-error.js';
 import { Button, Field, Panel } from '../../components/ui/index.js';
 import { PageNavigation } from '../../components/operations/operation-state/OperationState.jsx';
 
 const contracts = createImplementedContracts(api);
 export default function ActivityApplications() {
   const { user } = useAuth();
+  const { season } = useWorkspace();
   const [clubs, setClubs] = useState([]),
     [clubId, setClubId] = useState('');
   const [list, setList] = useState(null),
@@ -25,8 +31,8 @@ export default function ActivityApplications() {
     let active = true;
     setClubs([]);
     setClubId('');
-    api.clubs
-      .list()
+    Promise.resolve()
+      .then(() => api.clubs.list(clubDirectoryParams(user)))
       .then((value) => {
         if (active) setClubs(Array.isArray(value) ? value : value.items || []);
       })
@@ -36,7 +42,7 @@ export default function ActivityApplications() {
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [user?.id, user?.campusCode]);
   useEffect(() => {
     const current = ++ticket.current;
     setList(null);
@@ -47,7 +53,7 @@ export default function ActivityApplications() {
     pending.current = null;
     if (clubId)
       contracts.applications
-        .list({ clubId, page, pageSize: 20 })
+        .list({ clubId, semesterId: season, page, pageSize: 20 })
         .then((value) => {
           if (current === ticket.current) setList(value);
         })
@@ -57,7 +63,7 @@ export default function ActivityApplications() {
     return () => {
       ticket.current++;
     };
-  }, [clubId, page, revision, user?.id]);
+  }, [clubId, season, page, revision, user?.id]);
   const open = async (id) => {
     const current = ++ticket.current;
     setError('');
@@ -92,7 +98,7 @@ export default function ActivityApplications() {
       if (current === ticket.current) setRevision((x) => x + 1);
     } catch (issue) {
       if (current === ticket.current) {
-        setError(issue.message);
+        setError(activityReviewError(issue));
         if (issue.status === 409) setDetail(null);
       }
     } finally {
@@ -119,7 +125,10 @@ export default function ActivityApplications() {
           ))}
         </select>
       </Field>
-      <p>Duyệt kế hoạch chỉ tạo hoạt động chưa công bố. Tính điểm và quyết toán đang tạm hoãn.</p>
+      <p>
+        Duyệt kế hoạch tạo hoạt động nháp. Hồ sơ có dự toán điểm phải giữ đủ quỹ theo chính sách;
+        duyệt chưa cấp XP.
+      </p>
       {error && <p role="alert">{error}</p>}
       {clubId && !list && !error && <p role="status">Đang tải hồ sơ…</p>}
       {list && (
@@ -152,6 +161,22 @@ export default function ActivityApplications() {
           <p>
             {detail.period} · {detail.location} · {detail.startTimeUtc} — {detail.endTimeUtc}
           </p>
+          {canonicalSemesterCode(detail.period) !== canonicalSemesterCode(season) && (
+            <p role="status">
+              Hồ sơ thuộc học kỳ {detail.period}, khác học kỳ đang xem {season}.
+            </p>
+          )}
+          {detail.startTimeUtc &&
+            Date.parse(detail.startTimeUtc) <= Date.now() &&
+            detail.status === 'SUBMITTED' && (
+              <p role="alert">Lịch bắt đầu đã qua. Yêu cầu CLB bổ sung lịch mới trước khi duyệt.</p>
+            )}
+          {detail.rawBudget != null && (
+            <p>
+              Dự toán điểm thô: {detail.rawBudget}.{' '}
+              <Link to="/ctsv/clubs?view=bonus">Kiểm tra quỹ điểm CLB</Link>
+            </p>
+          )}
           <ul>
             {detail.actions.map((action) => (
               <li key={action.clientId}>
@@ -174,7 +199,12 @@ export default function ActivityApplications() {
                   onChange={(e) => setReason(e.target.value)}
                 />
               </Field>
-              <Button disabled={busy} onClick={() => review('APPROVED')}>
+              <Button
+                disabled={
+                  busy || (detail.startTimeUtc && Date.parse(detail.startTimeUtc) <= Date.now())
+                }
+                onClick={() => review('APPROVED')}
+              >
                 Duyệt kế hoạch
               </Button>
               <Button
