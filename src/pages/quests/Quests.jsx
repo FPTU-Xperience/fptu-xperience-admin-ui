@@ -1,6 +1,8 @@
 import './Quests.css';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import QuestCriteriaEditor from './QuestCriteriaEditor.jsx';
+import { questPayload, mapQuest } from './quest-contract.js';
 import {
   Check,
   Clock3,
@@ -32,14 +34,27 @@ export function Quests() {
   const [edit, setEdit] = useState(null);
 
   // Fetch quests from API (using reports endpoint)
-  async function fetchQuests() {
+  const fetchQuests = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await api.studentAffairs.quests.list();
-      const data = Array.isArray(response) ? response : response?.items || [];
+      const data = [];
+      if (!season) {
+        setQuests([]);
+        return;
+      }
+      for (let page = 1; ; page++) {
+        const response = await api.studentAffairs.quests.list({
+          semester: season,
+          page,
+          pageSize: 100,
+        });
+        if (!Array.isArray(response?.items)) throw new Error('Danh sách nhiệm vụ không hợp lệ.');
+        data.push(...response.items);
+        if (page >= response.totalPages) break;
+      }
       // Filter to quests/campaigns or show all reports
-      setQuests(data.map(mapQuestFromApi));
+      setQuests(data.map(mapQuest));
     } catch (err) {
       console.error('Failed to fetch quests:', err);
       setError(err.message || 'Không thể tải danh sách nhiệm vụ');
@@ -47,11 +62,11 @@ export function Quests() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [season]);
 
   useEffect(() => {
     fetchQuests();
-  }, []);
+  }, [fetchQuests]);
 
   // Filter by season and tab
   const filtered = quests.filter(
@@ -62,8 +77,8 @@ export function Quests() {
     const next = quest.status === 'published' ? 'paused' : 'published';
     await run(
       async () => {
-        await api.studentAffairs.quests.updateStatus(quest.id, next);
-        setQuests((prev) => prev.map((q) => (q.id === quest.id ? { ...q, status: next } : q)));
+        const saved = await api.studentAffairs.quests.updateStatus(quest.id, next);
+        setQuests((prev) => prev.map((q) => (q.id === quest.id ? mapQuest(saved) : q)));
       },
       next === 'published' ? 'Đã công bố nhiệm vụ.' : 'Đã tạm dừng nhiệm vụ.',
     );
@@ -138,7 +153,7 @@ export function Quests() {
               leaf: { bg: 'quests-bg-2', text: 'quests-text-3' },
             };
             const art = artColors[q.icon] || artColors.sparkles;
-            const pct = Math.min((q.joined / q.target) * 100, 100);
+            const pct = Math.min((q.joined / Math.max(1, q.target)) * 100, 100);
 
             return (
               <article key={q.id} className="quests-card">
@@ -162,7 +177,7 @@ export function Quests() {
                   </Badge>
                   <span className="quests-text-4">
                     <Sparkles size={14} />
-                    {q.reward} Xperience Point
+                    Điểm từ đóng góp đã xác minh
                   </span>
                 </div>
 
@@ -240,51 +255,6 @@ export function Quests() {
   );
 }
 
-// Helper to safely convert any value to a renderable string
-function safeString(value, fallback = '') {
-  if (value === null || value === undefined) return fallback;
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  if (typeof value === 'object') {
-    // Try common property names
-    const candidate =
-      value.name || value.title || value.label || value.displayName || value.value || fallback;
-    return safeString(candidate, fallback);
-  }
-  return fallback;
-}
-
-function safeNumber(value, fallback = 0) {
-  if (typeof value === 'number' && !Number.isNaN(value)) return value;
-  if (typeof value === 'string') {
-    const parsed = Number(value);
-    return Number.isNaN(parsed) ? fallback : parsed;
-  }
-  return fallback;
-}
-
-// Map backend report to quest format (only safe scalar fields)
-function mapQuestFromApi(report) {
-  const status = safeString(report.status, 'draft').toLowerCase();
-
-  return {
-    id: String(report.id || report.activityId || crypto.randomUUID()),
-    name: safeString(report.title || report.name || report.activityName, 'Nhiệm vụ chưa đặt tên'),
-    description: safeString(report.description || report.purpose, ''),
-    category: safeString(report.category || report.activityType || report.tag, 'Nhiệm vụ'),
-    kind: safeString(report.reportType || report.kind || report.scope, 'Cá nhân'),
-    scope: safeString(report.scope || report.targetAudience, 'Toàn bộ sinh viên'),
-    reward: safeNumber(report.reward || report.xpReward || report.xp, 0),
-    target: safeNumber(report.target || report.targetParticipantCount || report.joined, 0),
-    deadline: safeString(report.dueDate || report.deadline || report.activityDate, ''),
-    season: safeString(report.period || report.semesterCode || report.season, ''),
-    icon: 'sparkles',
-    status: status,
-    joined: safeNumber(report.joined, 0),
-    completed: safeNumber(report.completed, 0),
-  };
-}
-
 function QuestForm({ quest, season, onClose, onSave }) {
   const run = useAction();
   const [saving, setSaving] = useState(false);
@@ -311,26 +281,7 @@ function QuestForm({ quest, season, onClose, onSave }) {
     await run(async () => {
       setSaving(true);
       try {
-        const payload = {
-          title: form.name,
-          name: form.name,
-          description: form.description,
-          period: season,
-          semesterCode: season,
-          kind: form.kind,
-          reportType: form.kind,
-          category: form.category,
-          tag: form.category,
-          scope: form.scope,
-          rewardXp: Number(form.reward) || 50,
-          reward: Number(form.reward) || 50,
-          targetParticipants: Number(form.target) || 100,
-          target: Number(form.target) || 100,
-          deadline: form.deadline,
-          dueDate: form.deadline,
-          icon: form.icon || 'sparkles',
-          status: quest.id ? quest.status : 'draft',
-        };
+        const payload = questPayload(form, quest, season);
 
         let saved;
         if (quest.id) {
@@ -339,7 +290,7 @@ function QuestForm({ quest, season, onClose, onSave }) {
           saved = await api.studentAffairs.quests.create(payload);
         }
 
-        const mapped = mapQuestFromApi(saved);
+        const mapped = mapQuest(saved);
         onSave(mapped);
       } finally {
         setSaving(false);
@@ -382,16 +333,22 @@ function QuestForm({ quest, season, onClose, onSave }) {
               <option>Tân sinh viên</option>
             </select>
           </Field>
-          <Field label="Xperience Point thưởng *">
-            <input type="number" required min={1} max={5000} step={1} {...bind('reward')} />
-          </Field>
+          <p>
+            Nhiệm vụ ghi nhận đóng góp đã xác minh, không cộng thêm XP hay tự trao quà vật phẩm.
+          </p>
           <Field label="Mục tiêu lượt đăng ký *">
             <input required type="number" min={1} max={10000} step={1} {...bind('target')} />
           </Field>
           <Field label="Hạn hoàn thành *" className="quests-field">
-            <input required type="date" {...bind('deadline')} />
+            <input required type="date" disabled={quest.joined > 0} {...bind('deadline')} />
           </Field>
         </div>
+        <QuestCriteriaEditor
+          season={season}
+          value={form.criteria}
+          onChange={(criteria) => setForm((current) => ({ ...current, criteria }))}
+          locked={quest.joined > 0}
+        />
         <div className="quests-content-21">
           <Button type="button" onClick={onClose} disabled={saving}>
             Hủy
