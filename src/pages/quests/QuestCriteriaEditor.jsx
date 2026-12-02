@@ -46,7 +46,7 @@ export default function QuestCriteriaEditor({ season, value, onChange, locked })
   };
   const change = (key, next) => onChange({ ...criteria, [key]: next });
   return (
-    <fieldset disabled={locked}>
+    <fieldset disabled={locked} className="quests-criteria">
       <legend>Tiêu chí hoàn thành đã xác minh</legend>
       {locked && <p>Đã có sinh viên tham gia; tiêu chí và hạn hoàn thành được khóa.</p>}
       {error && <p role="alert">{error}</p>}

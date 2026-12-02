@@ -275,16 +275,21 @@ function QuestForm({ quest, season, onClose, onSave }) {
   });
 
   const bind = (key) => ({
+    name: key,
     value: form[key],
-    onChange: (e) => setForm({ ...form, [key]: e.target.value }),
+    onChange: (e) => {
+      const value = e.target.value;
+      setForm((current) => ({ ...current, [key]: value }));
+    },
   });
 
   async function submit(e) {
     e.preventDefault();
+    const submitted = { ...form, ...Object.fromEntries(new FormData(e.currentTarget)) };
     await run(async () => {
       setSaving(true);
       try {
-        const payload = questPayload(form, quest, season);
+        const payload = questPayload(submitted, quest, season);
 
         let saved;
         if (quest.id) {
