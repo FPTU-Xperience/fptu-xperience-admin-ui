@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { clubDirectoryParams } from '../../utils/club-scope.js';
 import { canonicalSemesterCode } from '../../utils/semesters.js';
 import { useOperationQuery } from '../../hooks/useOperationQuery.js';
 import api from '../../services/api.js';
+import { loadCampusActivities } from '../../services/campus-activities.js';
 import { Button, Field } from '../../components/ui/index.js';
 import CertificateDefinitions from './CertificateDefinitions.jsx';
 import CampusActivityOperations from './CampusActivityOperations.jsx';
@@ -24,15 +26,18 @@ const local = (value) =>
 const offerLabels = { PENDING: 'Đang chờ', ACCEPTED: 'Đã chấp nhận', REJECTED: 'Đã từ chối' };
 
 export default function CampusActivities() {
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
-  const { season } = useWorkspace();
+  const { season, setSeason } = useWorkspace();
+  const linkedActivity = Number(searchParams.get('activity')) || null;
+  const appliedLink = useRef(null);
   const clubQuery = useOperationQuery(
     () => api.clubs.list(clubDirectoryParams(user, { page: 1, pageSize: 100 })),
     `${user?.id}:${user?.campusCode}:campus-handover-clubs`,
   );
   const clubs = Array.isArray(clubQuery.data) ? clubQuery.data : clubQuery.data?.items || [];
   const [rows, setRows] = useState([]);
-  const [selected, setSelected] = useState(null);
+  const [selected, setSelected] = useState(() => Number(searchParams.get('activity')) || null);
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -47,10 +52,15 @@ export default function CampusActivities() {
 
   useEffect(() => {
     let active = true;
-    api
-      .request(base)
+    loadCampusActivities(api)
       .then((data) => {
         if (!Array.isArray(data)) throw new Error('Danh sách hoạt động cấp trường không hợp lệ.');
+        const linked = data.find((item) => item.id === linkedActivity);
+        if (active && linked && appliedLink.current !== linkedActivity) {
+          appliedLink.current = linkedActivity;
+          setSelected(linked.id);
+          setSeason(canonicalSemesterCode(linked.semesterId));
+        }
         if (active)
           setRows(
             data.filter(
@@ -64,7 +74,7 @@ export default function CampusActivities() {
     return () => {
       active = false;
     };
-  }, [revision, season]);
+  }, [revision, season, linkedActivity, setSeason]);
 
   useEffect(() => {
     let active = true;
@@ -287,7 +297,14 @@ export default function CampusActivities() {
           onSaved={updateRow}
         />
       )}
-      {row && <ActivityContestPanel key={`contest-${row.id}`} api={api} activityId={row.id} clubId={row.clubId} />}
+      {row && (
+        <ActivityContestPanel
+          key={`contest-${row.id}`}
+          api={api}
+          activityId={row.id}
+          clubId={row.clubId}
+        />
+      )}
       {row && !row.clubId && (
         <CampusActivityOperations
           key={`operations-${row.id}`}
