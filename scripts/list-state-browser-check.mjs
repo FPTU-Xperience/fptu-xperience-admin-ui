@@ -23,6 +23,7 @@ if(key==='clubs.list')return Promise.resolve(clubs);
 if(key==='clubs.getById')return Promise.resolve(clubs.find(c=>c.id===Number(args[0])));
 if(key==='clubs.members.list'){const page=args[1].page;return Promise.resolve({items:Array.from({length:20},(_,i)=>({id:page*20+i,userId:page*20+i,fullName:'Member '+page+'-'+i,email:'member@example.test',role:'MEMBER',status:'APPROVED'})),totalItems:60,totalPages:3,page});}
 if(key==='get'&&args[0]==='/api/v1/student-affairs/campuses')return Promise.resolve({actorId:1,campusCode:'HAN',canSelectCampus:true,campuses:[{code:'HAN',name:'Hà Nội'},{code:'HCM',name:'Hồ Chí Minh'}]});
+if(key==='get'&&args[0]==='/api/v1/admin/audit-events'){const page=args[1].page;const rows=Array.from({length:32},(_,i)=>({id:i+1,actor:'Student '+i,action:'Updated',detail:'Audit record',area:'admin'}));return Promise.resolve({items:rows.slice((page-1)*8,page*8),pagination:{totalItems:rows.length}});}
 if(key==='get')return Promise.resolve(Array.from({length:32},(_,i)=>({id:i+1,actorName:'Student '+i,action:'Updated',detail:'Audit record',area:'admin'})));
 if(key==='clubs.categories.list')return Promise.resolve([{id:1,name:'Công nghệ'}]);
 return Promise.resolve([]);
@@ -45,7 +46,7 @@ const server = await createServer({
         if (path.endsWith('/src/services/api.js'))
           return `export default new Proxy(function(){},{get:(_,key)=>window.__api?.[key]}); export const workflowRequest=(...a)=>window.__api.workflowRequest(...a);export const session={read:()=>({user:window.__qaUser,accessToken:'fixture'}),subscribe:()=>()=>{}};`;
         if (path.endsWith('/context/AuthContext.jsx'))
-          return 'export const useAuth=()=>({user:window.__qaUser});export const AuthProvider=({children})=>children;';
+          return 'export const CAMPUS_OPTIONS=[{code:"HAN",name:"Hà Nội"},{code:"HCM",name:"Hồ Chí Minh"}];export const useAuth=()=>({user:window.__qaUser});export const AuthProvider=({children})=>children;';
         if (path.endsWith('/context/WorkspaceContext.jsx'))
           return `export const useWorkspace=()=>({season:'FA2026',setSeason:()=>{},state:{seasons:[{id:'FA2026'}]},semesterStatus:'ready',notify:()=>{}});export const WorkspaceProvider=({children})=>children;`;
       },

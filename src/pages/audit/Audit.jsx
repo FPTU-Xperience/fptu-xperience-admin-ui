@@ -1,5 +1,5 @@
 import './Audit.css';
-import { useState } from 'react';
+import { useListQuery, usePageBound } from '../../hooks/useListQuery.js';
 import api from '../../services/api.js';
 import { date } from '../../utils/format.js';
 import { useOperationQuery } from '../../hooks/useOperationQuery.js';
@@ -8,9 +8,7 @@ import { Empty, PageHeader, Pagination, Panel, SearchBox } from '../../component
 
 export function Audit() {
   // Filter state
-  const [query, setQuery] = useState('');
-  const [area, setArea] = useState('all');
-  const [page, setPage] = useState(1);
+  const { query, setQuery, area, setArea, page, setPage } = useListQuery({ query: '', area: 'all', page: 1 });
 
   const { data, loading, error, retry } = useOperationQuery(
     async () =>
@@ -20,6 +18,7 @@ export function Audit() {
     `audit:${page}:${area}:${query}`,
   );
   const auditLogs = data?.items || [];
+  usePageBound(page, Math.ceil((data?.total || 0) / 8), !loading && !error, setPage);
 
   return (
     <>
