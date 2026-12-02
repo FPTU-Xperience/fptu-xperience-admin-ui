@@ -161,3 +161,15 @@
     @apply sticky bottom-0 z-[1] border-t border-[#e9ebee] px-[26px] py-[17px] flex gap-[10px] justify-end bg-[#fdfdfe] rounded-b-[14px];
   }
 }
+.quests-criteria {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 1rem;
+  padding: 1.25rem;
+  margin: 1rem 0;
+}
+.quests-criteria legend { padding: 0 .5rem; font-weight: 700; }
+.quests-criteria p { margin: 0; line-height: 1.6; }
+.quests-criteria select[multiple] { min-height: 8rem; }

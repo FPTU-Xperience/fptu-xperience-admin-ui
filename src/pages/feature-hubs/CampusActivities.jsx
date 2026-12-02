@@ -181,7 +181,7 @@ export default function CampusActivities() {
                 endTimeUtc: utc(f.get('end')),
                 capacity: f.get('capacity') ? Number(f.get('capacity')) : null,
                 expectedVersion: row?.version,
-                rawBudget: Number(f.get('rawBudget')),
+                rawBudget: f.get('rawBudget') ? Number(f.get('rawBudget')) : null,
                 tagSelection,
               },
               updateRow,
