@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
+import fs from 'node:fs';
 
 const modulePath = process.env.PLAYWRIGHT_MODULE;
 const { chromium } = await import(modulePath ? pathToFileURL(modulePath).href : 'playwright');
@@ -11,6 +12,7 @@ try {
   for (const role of ['SYSTEM_ADMIN', 'STUDENT_AFFAIR']) {
     const page = await browser.newPage({ serviceWorkers: 'block' });
     const errors = [];
+    const apiPaths = [];
     page.on('pageerror', (error) => errors.push(error.message));
     let writes = 0;
     let discoveryCapture = { clickEnabled: true, viewEnabled: true, viewSeconds: 5, visiblePercent: 50, version: original };
@@ -20,6 +22,7 @@ try {
       const request = route.request();
       const path = new URL(request.url()).pathname;
       if (!path.startsWith('/api/')) return route.continue();
+      apiPaths.push(path);
       const ok = (json) => route.fulfill({ status: 200, json });
       if (path === '/api/v1/admin/settings' && request.method() === 'PUT') {
         assert.equal(role, 'SYSTEM_ADMIN');
@@ -39,7 +42,13 @@ try {
     });
     await page.goto(`${base}/#/admin/configuration?view=platform`, { waitUntil: 'domcontentloaded' });
     if (role === 'SYSTEM_ADMIN') {
-      await page.getByText('Ghi nhận tương tác', { exact: true }).waitFor();
+      try { await page.getByText('Ghi nhận tương tác', { exact: true }).waitFor(); }
+      catch (error) {
+        console.error('CAPTURE_QA_DIAGNOSTICS', JSON.stringify({ errors, apiPaths, url: page.url(), text: (await page.locator('body').innerText()).slice(0, 6000) }));
+        fs.mkdirSync('TestResults/discovery-capture', { recursive: true });
+        await page.screenshot({ path: 'TestResults/discovery-capture/failure.png', fullPage: true });
+        throw error;
+      }
       await page.getByLabel('Thời gian tối thiểu (giây)').fill('7');
       await page.getByLabel('Phần mục cần hiển thị (%)').fill('75');
       await page.getByRole('switch', { name: 'Ghi nhận lượt xem' }).click();
