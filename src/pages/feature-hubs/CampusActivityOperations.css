@@ -1,0 +1,10 @@
+.campus-operations { display: grid; gap: 24px; min-width: 0; }
+.campus-operations > :is(h4, p) { margin: 0; }
+.campus-operations > div,
+.campus-operations > section { padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px; min-width: 0; }
+.campus-operations p { line-height: 1.7; margin: 0 0 12px; overflow-wrap: anywhere; }
+.campus-operations form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 20px; align-items: end; }
+.campus-operations form > button { justify-self: start; min-height: 44px; }
+.campus-operations section > form { margin-top: 20px; }
+.campus-operations section > div { padding: 16px 0; border-bottom: 1px solid #e2e8f0; }
+@media (max-width: 600px) { .campus-operations { gap: 20px; } .campus-operations > div, .campus-operations > section { padding: 16px; } }

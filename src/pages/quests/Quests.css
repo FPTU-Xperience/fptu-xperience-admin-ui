@@ -173,3 +173,11 @@
 .quests-criteria legend { padding: 0 .5rem; font-weight: 700; }
 .quests-criteria p { margin: 0; line-height: 1.6; }
 .quests-criteria select[multiple] { min-height: 8rem; }
+.quests-criteria { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding: 24px; }
+.quests-criteria > :is(p, legend) { grid-column: 1 / -1; }
+.quests-criteria-activities { grid-column: 1 / -1; }
+.quests-content-20 > p { grid-column: 1 / -1; line-height: 1.7; }
+.quests-criteria :is(input, select) { min-width: 0; max-width: 100%; }
+.quests-criteria select[multiple] { padding: 8px; }
+.quests-criteria select[multiple] option { padding: 8px; white-space: normal; }
+@media (max-width: 600px) { .quests-criteria { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 16px; } }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Field } from '../../components/ui/index.js';
+import './CampusActivityOperations.css';
 
 const utc = (value) => new Date(`${value}:00+07:00`).toISOString();
 const date = (value) => new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
@@ -40,7 +41,7 @@ export default function CampusActivityOperations({ api, activityId, encode = JSO
     };
     if (!data && !error) return null;
     return (
-        <section className="activity-lifecycle-section">
+        <section className="activity-lifecycle-section campus-operations">
             <h4>Phiên hoạt động và điểm danh</h4>
             {error && <p role="alert">{error}</p>}
             {data && (
