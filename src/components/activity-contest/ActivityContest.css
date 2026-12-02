@@ -1,0 +1,21 @@
+.activity-contest { padding: 20px; margin: 16px 0; border: 1px solid #dfe5ed; border-radius: 14px; min-width: 0; overflow-wrap: anywhere; color: inherit; }
+.activity-contest header { display: flex; align-items: start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.activity-contest h2 { margin: 0; font-size: 1.15rem; }
+.activity-contest h3 { font-size: 1rem; margin: 16px 0 8px; }
+.activity-contest p, .activity-contest li { line-height: 1.65; margin: 8px 0; }
+.activity-contest fieldset { border: 1px solid #dfe5ed; border-radius: 10px; padding: 16px; margin: 16px 0; min-width: 0; }
+.activity-contest legend { font-weight: 600; }
+.activity-contest label { display: grid; gap: 6px; font-size: .875rem; margin: 8px 0; min-width: 0; }
+.activity-contest input, .activity-contest select, .activity-contest textarea { box-sizing: border-box; width: 100%; min-width: 0; border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 12px; font: inherit; color: inherit; background: #fff; }
+.activity-contest .activity-contest-toggle { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+.activity-contest input[type=checkbox] { width: 18px; height: 18px; }
+.activity-contest-grid, .activity-contest-prize { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.activity-contest button { cursor: pointer; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 14px; font: inherit; color: inherit; background: #fff; margin: 6px 6px 6px 0; max-width: 100%; white-space: normal; }
+.activity-contest button[type=submit] { background: #c2410c; border-color: #c2410c; color: white; }
+.activity-contest button:disabled, .activity-contest fieldset:disabled { opacity: .65; cursor: default; }
+.activity-contest-scroll { overflow-x: auto; }
+.activity-contest table { width: 100%; border-collapse: collapse; text-align: left; }
+.activity-contest th, .activity-contest td { padding: 12px; border-bottom: 1px solid #e2e8f0; }
+.activity-contest [role=alert] { background: #fff1f2; color: #9f1239; padding: 12px; border-radius: 8px; }
+.activity-contest-prizes { padding-left: 20px; }
+@media (max-width: 600px) { .activity-contest { padding: 14px; } .activity-contest fieldset { padding: 12px; } }

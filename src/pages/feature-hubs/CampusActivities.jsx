@@ -15,6 +15,7 @@ import RawFundingPanel from './RawFundingPanel.jsx';
 import ActivityXpSetup from './ActivityXpSetup.jsx';
 import ClosingDutyXpReview from './ClosingDutyXpReview.jsx';
 import CampusActivityTags, { campusActivityTagSelection } from './CampusActivityTags.jsx';
+import ActivityContestPanel from '../../components/activity-contest/ActivityContestPanel.jsx';
 
 const base = '/api/activities/campus';
 const utc = (value) => new Date(`${value}:00+07:00`).toISOString();
@@ -286,6 +287,7 @@ export default function CampusActivities() {
           onSaved={updateRow}
         />
       )}
+      {row && <ActivityContestPanel key={`contest-${row.id}`} api={api} activityId={row.id} clubId={row.clubId} />}
       {row && !row.clubId && (
         <CampusActivityOperations
           key={`operations-${row.id}`}

@@ -15,6 +15,7 @@ import ActivityPostponement from './ActivityPostponement.jsx';
 import ActivityClosingReportReview, { ActivityClosingPolicy } from './ActivityClosingReportReview.jsx';
 import CampusActivities from './CampusActivities.jsx';
 import ActivityXpSetup from './ActivityXpSetup.jsx';
+import ActivityContestPanel from '../../components/activity-contest/ActivityContestPanel.jsx';
 import './ActivityLifecycle.css';
 
 const contracts = createImplementedContracts(api);
@@ -247,6 +248,7 @@ export default function ActivityApplications() {
               ))}
             </ul>
             {detail.activityId && <ActivityRescheduleReview key={detail.activityId} activityId={detail.activityId} />}
+            {detail.activityId && <ActivityContestPanel key={`contest-${detail.activityId}`} api={api} activityId={detail.activityId} clubId={detail.clubId} />}
             {detail.activityId && <ActivityPostponement key={`postpone-${detail.activityId}`} api={api} activityId={detail.activityId} />}
             {detail.activityId && <ActivityClosingReportReview key={`report-${detail.activityId}`} activityId={detail.activityId} />}
             {detail.activityId && <ActivityXpSetup key={`xp-${detail.activityId}`} activityId={detail.activityId} semester={detail.period} />}
