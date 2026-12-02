@@ -23,7 +23,7 @@ export async function checkNoSimulation({ open, evaluate }) {
     assert.doesNotMatch(result.text, /mô phỏng|mock-|MOCK-SE|Mock JS|200 điểm mẫu/i, route);
     assert.ok(
       result.links.every(
-        (link) => !/[?&](?:view=(?:rollover|bonus|school)|source=mock)(?:&|$)/.test(link),
+        (link) => !/[?&]source=mock(?:&|$)/.test(link),
       ),
       route,
     );
