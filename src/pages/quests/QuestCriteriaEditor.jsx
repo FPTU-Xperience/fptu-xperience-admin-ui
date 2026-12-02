@@ -75,7 +75,7 @@ export default function QuestCriteriaEditor({ season, value, onChange, locked })
           ))}
         </select>
       </Field>
-      <Field label="Hoạt động cấp trường đủ điều kiện">
+      <Field label="Hoạt động cấp trường đủ điều kiện" className="quests-criteria-activities">
         <select
           multiple
           value={criteria.eligibleActivityIds.map(String)}
