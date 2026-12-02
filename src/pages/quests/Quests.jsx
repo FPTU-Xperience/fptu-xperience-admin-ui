@@ -1,5 +1,6 @@
 import './Quests.css';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import QuestCriteriaEditor from './QuestCriteriaEditor.jsx';
 import { questPayload, mapQuest } from './quest-contract.js';
@@ -23,6 +24,7 @@ import { Badge, Button, Empty, Field, Modal, PageHeader, Tabs } from '../../comp
 export function Quests() {
   const run = useAction();
   const { season } = useWorkspace();
+  const { user } = useAuth();
 
   // Data state
   const [quests, setQuests] = useState([]);
@@ -46,6 +48,7 @@ export function Quests() {
       for (let page = 1; ; page++) {
         const response = await api.studentAffairs.quests.list({
           semester: season,
+          campusCode: user?.campusCode,
           page,
           pageSize: 100,
         });
@@ -62,7 +65,7 @@ export function Quests() {
     } finally {
       setLoading(false);
     }
-  }, [season]);
+  }, [season, user?.campusCode]);
 
   useEffect(() => {
     fetchQuests();
