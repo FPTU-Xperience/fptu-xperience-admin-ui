@@ -6,6 +6,7 @@ import { errorMessage } from './error-message.js';
  */
 
 import { createSessionClient } from './session-client.js';
+import { operationKey } from '../utils/operation-key.js';
 
 const DEFAULT_BASE_URL = 'http://localhost:7000';
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, '');
@@ -195,16 +196,16 @@ async function request(path, options = {}) {
   if (!response.ok) {
     let message = '';
     if (data && typeof data === 'object') {
-      message = errorMessage(data, `API ${response.status}`);
+      message = data.message || (typeof data.error === 'object' ? data.error?.message : data.error) || data.detail || JSON.stringify(data)
     } else {
       message = text || `API ${response.status}`;
     }
 
     // Create error with status for handling in components
-    const err = new Error(message);
-    err.status = response.status;
-    err.code = data?.code;
-    throw err;
+    const err = new Error(message)
+    err.status = response.status
+    err.code = data?.code || data?.error?.code
+    throw err
   }
 
   return data;
@@ -574,18 +575,10 @@ export const api = {
       list: (params) => api.get('/api/v1/student-affairs/declarations', params),
       get: (id) => api.get(`/api/v1/declarations/${encodeURIComponent(id)}`),
       review: async (id, payload) => {
-        const digest = await crypto.subtle.digest(
-          'SHA-256',
-          new TextEncoder().encode(JSON.stringify(payload)),
-        );
-        const fingerprint = Array.from(new Uint8Array(digest), (byte) =>
-          byte.toString(16).padStart(2, '0'),
-        ).join('');
-        const idempotencyKey = `declaration:${id}:${fingerprint.slice(0, 32)}`.slice(0, 100);
+        const key = await operationKey('declaration', id, payload);
         return request(`/api/v1/student-affairs/declarations/${id}/review`, {
-          method: 'POST',
-          body: payload,
-          headers: { 'Idempotency-Key': idempotencyKey },
+          method: 'POST', body: payload,
+          headers: { 'Idempotency-Key': key },
         });
       },
     },

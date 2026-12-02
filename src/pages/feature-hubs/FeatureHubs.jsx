@@ -20,13 +20,16 @@ import { Engagement } from '../engagement/Engagement.jsx';
 import { Anomalies } from '../anomalies/Anomalies.jsx';
 import { ExperienceReconciliation } from '../experience-reconciliation/ExperienceReconciliation.jsx';
 import { Quests } from '../quests/Quests.jsx';
-import { Rubrics } from '../rubrics/Rubrics.jsx';
+import { semesterBenchmarks } from '../../utils/semester-policy.js';
 import Accounts from '../accounts/Accounts.jsx';
 import { RoleMatrix } from '../role-matrix/RoleMatrix.jsx';
 import { SystemSettings } from '../system-settings/SystemSettings.jsx';
 import { Audit } from '../audit/Audit.jsx';
 import { StudentRoster } from '../student-roster/StudentRoster.jsx';
 import ActivityApplications from './ActivityApplications.jsx';
+import ClubOperations from './ClubOperations.jsx';
+import CampusActivities from './CampusActivities.jsx';
+import './ActivityLifecycle.css';
 import ActivityBookingDesk from './ActivityBookingDesk.jsx';
 import AcademicCalendar from '../seasons/AcademicCalendar.jsx';
 
@@ -48,6 +51,7 @@ export function SemesterHub() {
       )}
       {active === 'deadlines' && <Seasons section="deadlines" />}
       {active === 'students' && <StudentRoster />}
+      {active === 'rollover' && <ClubOperations mode="continuity" />}
     </FeatureWorkspace>
   );
 }
@@ -64,6 +68,8 @@ export function ClubsHub() {
       {active === 'registry' && <Clubs />}
       {active === 'reports' && <ClubReports reportScope="club" />}
       {active === 'requests' && <ClubRequests />}
+      {active === 'leadership' && <ClubOperations mode="continuity" />}
+      {active === 'bonus' && <ClubOperations mode="funding" />}
     </FeatureWorkspace>
   );
 }
@@ -83,6 +89,7 @@ export function ActivitiesHub() {
           <ClubReports reportScope="activity" />
         </>
       )}
+      {active === 'school' && <CampusActivities />}
       {active === 'bookings' && <ActivityBookingDesk />}
       {active === 'campus-maps' && <ActivityBookingDesk mapsOnly />}
       {active === 'quests' && <Quests />}
@@ -109,7 +116,7 @@ function PolicyRecords({ historyOnly }) {
   const { user } = useAuth(),
     { season } = useWorkspace();
   const result = useOperationQuery(
-    () => api.studentAffairs.benchmarks.getActive(),
+    async () => semesterBenchmarks(await api.studentAffairs.benchmarks.list(), season),
     `${user?.id}:active-policy-benchmark:${season}`,
   );
   if (result.loading) return <p role="status">Đang tải chính sách…</p>;
@@ -122,22 +129,25 @@ function PolicyRecords({ historyOnly }) {
         </WorkflowBody>
       </Panel>
     );
-  if (!result.data?.id)
+  if (!result.data?.length)
     return (
-      <Panel title="Chưa có benchmark để tra cứu chính sách">
+      <Panel title="Chưa có chính sách cho học kỳ này">
         <WorkflowBody>
-          <p>Tạo hoặc chọn benchmark để xem chính sách.</p>
+          <p>Học kỳ {season} chưa có cấu hình chính sách.</p>
         </WorkflowBody>
       </Panel>
     );
   return (
     <div className="feature-hubs-section">
-      <p className="feature-hubs-note">Học kỳ: {result.data.semesterCode || 'Chưa xác định'}</p>
-      <ExperiencePolicyPanel
-        benchmarkId={result.data.id}
-        onChanged={result.retry}
-        historyOnly={historyOnly}
-      />
+      <p className="feature-hubs-note">Học kỳ đang xem: {season}</p>
+      {result.data.map((record) => (
+        <ExperiencePolicyPanel
+          key={record.id}
+          benchmarkId={record.id}
+          onChanged={result.retry}
+          historyOnly={historyOnly}
+        />
+      ))}
     </div>
   );
 }
@@ -147,15 +157,11 @@ export function PoliciesHub() {
   return (
     <FeatureWorkspace
       title="Thang điểm & chính sách"
-      description="CTSV chuẩn bị benchmark; quyền phê duyệt snapshot chính sách tiếp tục được kiểm tra theo vai trò Admin hiện có."
+      description="Tra cứu chính sách theo học kỳ và lịch sử các phiên bản đã phê duyệt."
       tabs={tabs}
       active={active}
     >
-      {active === 'benchmark' ? (
-        <Rubrics showPolicy={false} />
-      ) : (
-        <PolicyRecords key={active} historyOnly={active === 'history'} />
-      )}
+      <PolicyRecords key={active} historyOnly={active === 'history'} />
     </FeatureWorkspace>
   );
 }

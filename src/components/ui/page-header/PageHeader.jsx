@@ -1,5 +1,5 @@
 import './PageHeader.css';
-import { useEmbeddedPage } from '../../workflow/feature-workspace/FeatureWorkspace.jsx';
+import { useEmbeddedPage } from '../../workflow/feature-workspace/embedded-page.js';
 export function PageHeader({ eyebrow, title, description, children }) {
   const Heading = useEmbeddedPage() ? 'h2' : 'h1';
   return (

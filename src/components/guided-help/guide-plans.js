@@ -70,7 +70,7 @@ export function adminGuidePlan(pathname, role) {
       step(
         '#main-content .panel-root',
         'Chính sách Xperience Point',
-        'Kiểm tra học kỳ và phiên bản. Khóa benchmark và phê duyệt chính sách là hai thao tác riêng.',
+        'Kiểm tra học kỳ đang xem, trạng thái phê duyệt và lịch sử phiên bản chính sách.',
       ),
     );
   else if (pathname.startsWith('/admin/accounts'))

@@ -1,4 +1,5 @@
 import './AppLayout.css';
+import './WorkspaceDesign.css';
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Check, ShieldAlert, X } from 'lucide-react';
@@ -26,7 +27,7 @@ export default function AppLayout({ children }) {
   useEffect(() => {
     document.title = `${current?.label || 'Dashboard'} | ClubHub Admin`;
     setMobile(false);
-  }, [location.pathname, current?.label]);
+  }, [location.pathname, location.search, current?.label]);
 
   useEffect(() => {
     const listener = (e) => {
@@ -137,7 +138,11 @@ export default function AppLayout({ children }) {
       {/* Modals */}
       {search && <SearchModal nav={searchNavigationFor(admin)} onClose={() => setSearch(false)} />}
       {notifications && <NotificationsModal onClose={() => setNotifications(false)} />}
-      <GuidedHelp plan={adminGuidePlan(location.pathname, role)} routeKey={location.pathname + location.search} accountKey={user?.id} />
+      <GuidedHelp
+        plan={adminGuidePlan(location.pathname, role)}
+        routeKey={location.pathname + location.search}
+        accountKey={user?.id}
+      />
     </div>
   );
 }

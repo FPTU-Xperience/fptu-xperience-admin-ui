@@ -4,6 +4,10 @@ import api from '../../services/api.js';
 import { createImplementedContracts } from '../../services/implemented-contracts.js';
 import { statusLabel } from '../../utils/format.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useWorkspace } from '../../context/WorkspaceContext.jsx';
+import { clubDirectoryParams } from '../../utils/club-scope.js';
+import { activityReviewError } from '../../utils/activity-review-error.js';
+import { Link } from 'react-router-dom';
 import { Button, Field, Panel } from '../../components/ui/index.js';
 import { PageNavigation } from '../../components/operations/operation-state/OperationState.jsx';
 import ActivityRescheduleReview from './ActivityRescheduleReview.jsx';
@@ -11,11 +15,13 @@ import ActivityPostponement from './ActivityPostponement.jsx';
 import ActivityClosingReportReview, { ActivityClosingPolicy } from './ActivityClosingReportReview.jsx';
 import CampusActivities from './CampusActivities.jsx';
 import ActivityXpSetup from './ActivityXpSetup.jsx';
+import ActivityContestPanel from '../../components/activity-contest/ActivityContestPanel.jsx';
 import './ActivityLifecycle.css';
 
 const contracts = createImplementedContracts(api);
 export default function ActivityApplications() {
   const { user } = useAuth();
+  const { season } = useWorkspace();
   const [clubs, setClubs] = useState([]);
   const [clubsError, setClubsError] = useState('');
   const { clubId, setClubId, page, setPage } = useListQuery(
@@ -39,7 +45,7 @@ export default function ActivityApplications() {
     setClubs([]);
     setClubsError('');
     api.clubs
-      .list()
+      .list(clubDirectoryParams(user))
       .then((value) => {
         if (active) setClubs(Array.isArray(value) ? value : value.items || []);
       })
@@ -59,8 +65,8 @@ export default function ActivityApplications() {
     setReason('');
     pending.current = null;
     const request = clubId
-      ? contracts.applications.list({ clubId, ...(status && { status }), page, pageSize: 20 })
-      : contracts.applications.reviewQueue({ page, pageSize: 20 });
+      ? contracts.applications.list({ clubId, semesterId: season, ...(status && { status }), page, pageSize: 20 })
+      : contracts.applications.reviewQueue({ semesterId: season, page, pageSize: 20 });
     request
       .then((value) => {
         if (current === ticket.current) setList(value);
@@ -71,7 +77,7 @@ export default function ActivityApplications() {
     return () => {
       ticket.current++;
     };
-  }, [clubId, status, page, revision, user?.id]);
+  }, [clubId, season, status, page, revision, user?.id]);
   const open = async (id) => {
     const current = ++ticket.current;
     setError('');
@@ -106,7 +112,7 @@ export default function ActivityApplications() {
       if (current === ticket.current) setRevision((x) => x + 1);
     } catch (issue) {
       if (current === ticket.current) {
-        setError(issue.message);
+        setError(activityReviewError(issue));
         if (issue.status === 409) setDetail(null);
       }
     } finally {
@@ -117,7 +123,6 @@ export default function ActivityApplications() {
   return (
     <Panel title="Kế hoạch hoạt động CLB">
       <div className="activity-lifecycle">
-        <CampusActivities clubs={clubs} />
         <Field label="Câu lạc bộ">
           <select
             value={clubId}
@@ -192,6 +197,8 @@ export default function ActivityApplications() {
             <p>
               {detail.period} · {detail.startTimeUtc} — {detail.endTimeUtc}
             </p>
+            {detail.startTimeUtc && Date.parse(detail.startTimeUtc) <= Date.now() && detail.status === 'SUBMITTED' && <p role="alert">Lịch bắt đầu đã qua. Yêu cầu CLB cập nhật lịch rồi gửi duyệt lại.</p>}
+            {detail.rawBudget != null && <p>Dự toán điểm thô: {detail.rawBudget}. <Link to="/ctsv/clubs?view=bonus">Kiểm tra quỹ điểm CLB</Link></p>}
             <p><strong>{detail.venueIds?.length ? 'Phòng đề xuất' : 'Địa điểm'}</strong> · {detail.location}</p>
             {detail.activityTypeLabel && <p><strong>Loại hoạt động · Trụ cột XP</strong> · {detail.activityTypeLabel}</p>}
             <ul>
@@ -217,7 +224,7 @@ export default function ActivityApplications() {
                   />
                 </Field>
                 <div className="activity-lifecycle-actions">
-                  <Button variant="primary" disabled={busy} onClick={() => review('APPROVED')}>
+                  <Button variant="primary" disabled={busy || (detail.startTimeUtc && Date.parse(detail.startTimeUtc) <= Date.now())} onClick={() => review('APPROVED')}>
                     Duyệt kế hoạch
                   </Button>
                   <Button
@@ -241,6 +248,7 @@ export default function ActivityApplications() {
               ))}
             </ul>
             {detail.activityId && <ActivityRescheduleReview key={detail.activityId} activityId={detail.activityId} />}
+            {detail.activityId && <ActivityContestPanel key={`contest-${detail.activityId}`} api={api} activityId={detail.activityId} clubId={detail.clubId} />}
             {detail.activityId && <ActivityPostponement key={`postpone-${detail.activityId}`} api={api} activityId={detail.activityId} />}
             {detail.activityId && <ActivityClosingReportReview key={`report-${detail.activityId}`} activityId={detail.activityId} />}
             {detail.activityId && <ActivityXpSetup key={`xp-${detail.activityId}`} activityId={detail.activityId} semester={detail.period} />}

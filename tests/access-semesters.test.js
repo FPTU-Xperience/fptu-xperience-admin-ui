@@ -7,7 +7,21 @@ import {
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { canAccessPath, defaultPathFor, workspaceRoleFor, isCTSV } from '../src/utils/access.js';
-import { mapSemesterOptions, selectAvailableSemester } from '../src/utils/semesters.js';
+import {
+  academicTermFor,
+  mapSemesterOptions,
+  selectAvailableSemester,
+} from '../src/utils/semesters.js';
+
+test('selected semester determines calendar API year and term across year boundaries', () => {
+  assert.deepEqual(academicTermFor('FALL2026'), { year: 2026, term: 'FA' });
+  assert.deepEqual(academicTermFor('SPRING2027'), { year: 2027, term: 'SP' });
+  assert.deepEqual(academicTermFor('SUMMER2027'), { year: 2027, term: 'SU' });
+  assert.deepEqual(academicTermFor('FA26'), { year: 2026, term: 'FA' });
+  assert.deepEqual(academicTermFor('SP27'), { year: 2027, term: 'SP' });
+  assert.equal(academicTermFor(''), null);
+  assert.equal(academicTermFor('FALL2027-invalid'), null);
+});
 
 test('CTSV cannot access admin URLs; admin aliases are isolated from CTSV URLs', () => {
   const staff = { roles: ['STUDENT_AFFAIR'] };

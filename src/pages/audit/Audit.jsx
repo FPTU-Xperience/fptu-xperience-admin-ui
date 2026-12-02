@@ -1,75 +1,24 @@
 import './Audit.css';
 import { useListQuery, usePageBound } from '../../hooks/useListQuery.js';
-import { useEffect, useRef, useState } from 'react';
 import api from '../../services/api.js';
-import { date, normalize } from '../../utils/format.js';
+import { date } from '../../utils/format.js';
+import { useOperationQuery } from '../../hooks/useOperationQuery.js';
+import { auditFeedPage } from '../../utils/audit-feed.js';
 import { Empty, PageHeader, Pagination, Panel, SearchBox } from '../../components/ui/index.js';
 
 export function Audit() {
-  const [auditLogs, setAuditLogs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [total, setTotal] = useState(0);
-  const ticket = useRef(0);
-
   // Filter state
-  const { query, setQuery, area, setArea, page, setPage } = useListQuery({
-    query: '',
-    area: 'all',
-    page: 1,
-  });
-  usePageBound(page, Math.ceil(total / 8), !loading && !error, setPage);
+  const { query, setQuery, area, setArea, page, setPage } = useListQuery({ query: '', area: 'all', page: 1 });
 
-  // Fetch audit events from API
-  async function fetchAuditLogs() {
-    const current = ++ticket.current;
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await api.get('/api/v1/admin/audit-events', {
-        page,
-        pageSize: 8,
-        search: query,
-        area,
-      });
-      if (current !== ticket.current) return;
-      const data = Array.isArray(response) ? response : response?.items || [];
-      if (Array.isArray(response)) {
-        const rows = data
-          .map(mapAuditFromApi)
-          .filter(
-            (row) =>
-              (area === 'all' || row.area === area) &&
-              normalize(`${row.actor} ${row.action} ${row.detail}`).includes(normalize(query)),
-          );
-        setTotal(rows.length);
-        setAuditLogs(rows.slice((page - 1) * 8, page * 8));
-      } else {
-        setTotal(response.totalItems ?? response.total ?? data.length);
-        setAuditLogs(data.map(mapAuditFromApi));
-      }
-    } catch (err) {
-      if (current !== ticket.current) return;
-      console.error('Failed to fetch audit logs:', err);
-      setError(err.message || 'Không thể tải nhật ký hoạt động');
-      // Use empty array instead of local data
-      setAuditLogs([]);
-    } finally {
-      if (current === ticket.current) setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    fetchAuditLogs();
-    return () => {
-      ticket.current++;
-    };
-  }, [page, query, area]);
-
-  // Filter logs
-  const filtered = auditLogs;
-
-  const safePage = Math.min(page, Math.max(1, Math.ceil(total / 8)));
+  const { data, loading, error, retry } = useOperationQuery(
+    async () =>
+      auditFeedPage(
+        await api.get('/api/v1/admin/audit-events', { page, pageSize: 8, search: query, area }),
+      ),
+    `audit:${page}:${area}:${query}`,
+  );
+  const auditLogs = data?.items || [];
+  usePageBound(page, Math.ceil((data?.total || 0) / 8), !loading && !error, setPage);
 
   return (
     <>
@@ -92,8 +41,6 @@ export function Audit() {
             className="audit-search-box"
           />
           <select
-            id="audit-area"
-            name="area"
             className="audit-select"
             aria-label="Lọc khu vực nhật ký"
             value={area}
@@ -113,8 +60,8 @@ export function Audit() {
         {error && (
           <div className="audit-content-2">
             <span className="audit-text">⚠️</span>
-            {error}
-            <button className="audit-button" onClick={fetchAuditLogs}>
+            {error.message}
+            <button className="audit-button" onClick={retry}>
               Thử lại
             </button>
           </div>
@@ -126,7 +73,7 @@ export function Audit() {
             <div className="audit-content-4" />
             Đang tải nhật ký...
           </div>
-        ) : filtered.length ? (
+        ) : auditLogs.length ? (
           <div className="audit-content-5">
             <table className="audit-table">
               <thead>
@@ -138,12 +85,12 @@ export function Audit() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((a) => (
+                {auditLogs.map((a) => (
                   <tr key={a.id}>
                     <td className="audit-cell">
                       <span className="audit-text-2">{date(a.at)}</span>
                       <span className="audit-text-3">
-                        {new Date(a.at).toLocaleTimeString('vi-VN')}
+                        {a.at ? new Date(a.at).toLocaleTimeString('vi-VN') : '—'}
                       </span>
                     </td>
                     <td className="audit-cell-2">{a.actor}</td>
@@ -170,33 +117,10 @@ export function Audit() {
           />
         )}
 
-        <Pagination page={safePage} total={total} onChange={setPage} />
+        {!loading && !error && (
+          <Pagination page={page} total={data?.total || 0} onChange={setPage} />
+        )}
       </Panel>
     </>
   );
-}
-
-// Helper to safely convert any value to a renderable string
-function safeString(value, fallback = '') {
-  if (value === null || value === undefined) return fallback;
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  if (typeof value === 'object') {
-    const candidate =
-      value.name || value.title || value.label || value.displayName || value.value || fallback;
-    return safeString(candidate, fallback);
-  }
-  return fallback;
-}
-
-// Map backend audit event to frontend format
-function mapAuditFromApi(event) {
-  return {
-    id: String(event.id || event.eventId || crypto.randomUUID()),
-    at: safeString(event.timestamp || event.createdAt || event.at, new Date().toISOString()),
-    actor: safeString(event.actorName || event.actor || event.userEmail, 'Hệ thống'),
-    action: safeString(event.action || event.eventType, 'Không rõ'),
-    detail: safeString(event.details || event.detail || event.description, ''),
-    area: safeString(event.area || event.category, 'system'),
-  };
 }

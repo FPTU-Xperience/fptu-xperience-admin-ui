@@ -29,11 +29,11 @@ function floorPlanLanguages() {
 
 export default defineConfig(() => {
   return {
-  plugins: [react(), tailwindcss(), floorPlanLanguages()],
-  server: {
-    port: 5174,
-    strictPort: true,
-    watch: { ignored: ['**/.qa/**', '**/.tmp/**'] },
-  },
+    plugins: [react(), tailwindcss(), floorPlanLanguages()],
+    server: {
+      port: 5173,
+      strictPort: true,
+      watch: { ignored: ['**/.qa/**', '**/.tmp/**'] },
+    },
   };
 });

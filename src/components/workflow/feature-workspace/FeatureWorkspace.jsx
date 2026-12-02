@@ -1,10 +1,9 @@
 import './FeatureWorkspace.css';
-import { createContext, useContext } from 'react';
+import { EmbeddedPageContext } from './embedded-page.js';
+export { useEmbeddedPage } from './embedded-page.js';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useWorkspace } from '../../../context/WorkspaceContext.jsx';
 
-export const EmbeddedPageContext = createContext(false);
-export const useEmbeddedPage = () => useContext(EmbeddedPageContext);
 export function useFeatureView(tabs) {
   const [search] = useSearchParams();
   return tabs.some((tab) => tab.id === search.get('view')) ? search.get('view') : tabs[0].id;
@@ -23,7 +22,6 @@ export default function FeatureWorkspace({
     <section className="feature-workspace">
       <header className="feature-workspace-heading">
         <div>
-          <p>CÔNG VIỆC THEO QUY TRÌNH</p>
           <h1>{title}</h1>
           <span>{description}</span>
         </div>

@@ -1,3 +1,4 @@
 @import 'tailwindcss' source(none) theme(static);
 @import './styles/theme.css';
 @import './styles/base.css';
+@source './';

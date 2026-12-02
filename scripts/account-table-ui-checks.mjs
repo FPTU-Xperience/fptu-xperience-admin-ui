@@ -217,10 +217,11 @@ export async function checkAccountTable({ open, evaluate, delay, call, directory
     [],
   );
   await evaluate(
-    `data['users.create']={id:999,username:'ctsv-new',fullName:'CTSV mới',email:'ctsv-new@example.test',roles:['STUDENT_AFFAIR'],isActive:true,isLocked:false};window.__failAccountCreate=true;[...document.querySelectorAll('main button')].find(e=>e.textContent.includes('Tạo tài khoản CTSV')).click()`,
+    `data['users.create']={id:999,username:'ctsv-new',fullName:'CTSV mới',email:'ctsv-new@example.test',roles:['STUDENT_AFFAIRS_ADMIN'],campusCode:'HAN',isActive:true,isLocked:false};window.__failAccountCreate=true;[...document.querySelectorAll('main button')].find(e=>e.textContent.includes('Tạo tài khoản CTSV')).click()`,
   );
   await delay(100);
-  assert.equal(await evaluate(`document.querySelectorAll('dialog select').length`), 0);
+  assert.equal(await evaluate(`document.querySelectorAll('dialog select').length`), 1);
+  await evaluate(`(()=>{const e=document.querySelector('dialog select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,'HAN');e.dispatchEvent(new Event('change',{bubbles:true}));})()`);
   for (const [index, value] of [
     [0, 'CTSV mới'],
     [1, 'ctsv-new'],
@@ -240,8 +241,9 @@ export async function checkAccountTable({ open, evaluate, delay, call, directory
   );
   assert.deepEqual(
     await evaluate(`window.__calls.filter(c=>c.key==='users.create').at(-1).args[0].roles`),
-    ['STUDENT_AFFAIR'],
+    ['STUDENT_AFFAIRS_ADMIN'],
   );
+  assert.equal(await evaluate(`window.__calls.filter(c=>c.key==='users.create').at(-1).args[0].campusCode`), 'HAN');
   await evaluate(
     `window.__failAccountCreate=false;document.querySelector('dialog form').requestSubmit()`,
   );

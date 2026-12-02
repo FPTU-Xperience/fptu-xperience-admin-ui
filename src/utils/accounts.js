@@ -53,3 +53,14 @@ export function validateImportRows(rows, accounts) {
     return { row, ...account, errors };
   });
 }
+export function ctsvAccountPayload(input, campusCode) {
+  if (!['HAN', 'HCM', 'DAN', 'CAN', 'QNH'].includes(campusCode))
+    throw new Error('Chọn campus cho tài khoản CTSV.');
+  return {
+    username: input.username.trim(),
+    fullName: input.fullName.trim(),
+    email: input.email.trim().toLowerCase(),
+    campusCode,
+    roles: ['STUDENT_AFFAIRS_ADMIN'],
+  };
+}

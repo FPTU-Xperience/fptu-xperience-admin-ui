@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import api from '../../services/api.js';
+import { clubDirectoryParams } from '../../utils/club-scope.js';
 import { date, normalize } from '../../utils/format.js';
 import { useAction } from '../../hooks/useAction.js';
 import {
@@ -85,7 +86,7 @@ export function Clubs() {
     setError(null);
     try {
       const [clubsResponse, appsResponse, categoriesResponse] = await Promise.allSettled([
-        api.clubs.list({ page: 1, pageSize: 100 }),
+        api.clubs.list(clubDirectoryParams(user, { page: 1, pageSize: 100 })),
         api.clubs.applications.list({ page: 1, pageSize: 100 }),
         api.clubs.categories.list(),
       ]);
@@ -285,11 +286,9 @@ export function Clubs() {
           tone="blue"
         />
         <StatCard
-          label="Cần quan tâm"
-          value={clubs.some((club) => club.health !== null)
-            ? clubs.filter((club) => club.health !== null && club.health < 50).length
-            : '—'}
-          note="CLB có chỉ số gắn kết dưới 50"
+          label="Tạm dừng hoạt động"
+          value={clubs.filter((c) => c.status !== 'active').length}
+          note="Theo trạng thái hồ sơ CLB"
           icon={Activity}
           tone="purple"
         />
@@ -348,62 +347,65 @@ export function Clubs() {
               Đang tải danh sách câu lạc bộ...
             </div>
           ) : (
-            /* Club Grid */
-            <div className="clubs-content-7">
-              {filtered.slice((safePage - 1) * 8, safePage * 8).map((club) => (
-                <Link
-                  key={club.id}
-                  className="clubs-card"
-                  to={`/ctsv/clubs/${encodeURIComponent(club.id)}`}
-                  state={{ returnTo: location.pathname + location.search }}
-                  aria-label={`Quản lý ${club.name}`}
-                >
-                  <div className="clubs-content-8">
-                    <div className="clubs-content-9">
-                      <span
-                        className="clubs-text-3"
-                        style={{ background: `${club.color}15`, color: club.color }}
-                      >
-                        {club.symbol}
-                      </span>
-                      <Badge tone={club.status === 'active' ? 'green' : 'neutral'} dot>
-                        {club.status === 'active' ? 'Hoạt động' : 'Tạm dừng'}
-                      </Badge>
-                    </div>
-                    <h3 className="clubs-subheading">{club.name}</h3>
-                    <span className="clubs-text-4">
-                      {club.category}
-                      <i className="clubs-indicator" />
-                      {club.code}
-                    </span>
-                    <p className="clubs-description">{club.description}</p>
-                    <div className="clubs-content-10">
-                      <span className="clubs-text-5">
-                        <UsersRound size={15} />
-                        {club.memberCount || 0} thành viên
-                      </span>
-                      <span
-                        className={
-                          club.health !== null && club.health < 50 ? 'clubs-text-active' : 'clubs-text-inactive'
-                        }
-                      >
-                        {club.health === null ? 'Chưa có dữ liệu gắn kết' : `${club.health}/100 gắn kết`}
-                      </span>
-                    </div>
-                    {club.health !== null && (
-                      <div className="clubs-content-11">
-                        <i
-                          className="clubs-indicator-2"
-                          style={{ width: `${club.health}%`, background: club.color }}
-                        />
-                      </div>
-                    )}
-                  </div>
-                  <span className="clubs-button-2">
-                    Quản lý câu lạc bộ <ArrowRight size={15} />
-                  </span>
-                </Link>
-              ))}
+            <div className="clubs-registry-scroll">
+              <table className="clubs-registry" aria-label="Danh sách câu lạc bộ">
+                <thead>
+                  <tr>
+                    <th>Câu lạc bộ</th>
+                    <th>Lĩnh vực</th>
+                    <th>Thành viên</th>
+                    <th>Trạng thái</th>
+                    <th>
+                      <span className="sr-only">Thao tác</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.slice((safePage - 1) * 8, safePage * 8).map((club) => (
+                    <tr key={club.id}>
+                      <td>
+                        <Link
+                          className="clubs-registry-name"
+                          to={`/ctsv/clubs/${encodeURIComponent(club.id)}`}
+                          aria-label={`Quản lý ${club.name}`}
+                        >
+                          <span
+                            className="clubs-registry-symbol"
+                            style={{ background: `${club.color}15`, color: club.color }}
+                          >
+                            {club.symbol}
+                          </span>
+                          <span>
+                            <strong>{club.name}</strong>
+                            <small>{club.code}</small>
+                          </span>
+                        </Link>
+                      </td>
+                      <td>{club.category}</td>
+                      <td>
+                        <span className="clubs-registry-members">
+                          <UsersRound size={15} />
+                          {club.memberCount || 0}
+                        </span>
+                      </td>
+                      <td>
+                        <Badge tone={club.status === 'active' ? 'green' : 'neutral'} dot>
+                          {club.status === 'active' ? 'Hoạt động' : 'Tạm dừng'}
+                        </Badge>
+                      </td>
+                      <td>
+                        <Link
+                          className="clubs-registry-open"
+                          to={`/ctsv/clubs/${encodeURIComponent(club.id)}`}
+                          aria-label={`Mở ${club.name}`}
+                        >
+                          <ArrowRight size={17} />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
           {!loading && !filtered.length && <Empty />}

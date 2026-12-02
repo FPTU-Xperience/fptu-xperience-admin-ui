@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { affairsNav, adminNav, legacyRoutes, legacyDestination } from './navigation.js';
 import { canAccessPath, defaultPathFor } from '../utils/access.js';
 import AppLayout from '../layouts/app-layout/AppLayout.jsx';
@@ -45,45 +46,52 @@ function LegacyRedirect() {
 }
 export default function AppRoutes() {
   const { user } = useAuth();
+  const { season } = useWorkspace();
   if (!user) return <Login />;
   const fallback = defaultPathFor(user);
   return (
-    <AppLayout>
-      <Routes>
-        <Route
-          path="/ctsv/reports/:reportId"
-          element={
-            canAccessPath(user, '/ctsv/reports') ? (
-              <ClubReportDetail />
-            ) : (
-              <Navigate to={fallback} replace />
-            )
-          }
-        />
-        <Route
-          path="/ctsv/clubs/:clubId"
-          element={
-            canAccessPath(user, '/ctsv/clubs') ? <ClubDetail /> : <Navigate to={fallback} replace />
-          }
-        />
-        {[...affairsNav, ...adminNav].map(({ path }) => (
+    <>
+      <AppLayout>
+        <Routes key={season}>
           <Route
-            key={path}
-            path={path}
-            element={canAccessPath(user, path) ? pages[path] : <Navigate to={fallback} replace />}
-          />
-        ))}
-        {Object.keys(legacyRoutes).map((path) => (
-          <Route
-            key={path}
-            path={path}
+            path="/ctsv/reports/:reportId"
             element={
-              canAccessPath(user, path) ? <LegacyRedirect /> : <Navigate to={fallback} replace />
+              canAccessPath(user, '/ctsv/reports') ? (
+                <ClubReportDetail />
+              ) : (
+                <Navigate to={fallback} replace />
+              )
             }
           />
-        ))}
-        <Route path="*" element={<Navigate to={fallback} replace />} />
-      </Routes>
-    </AppLayout>
+          <Route
+            path="/ctsv/clubs/:clubId"
+            element={
+              canAccessPath(user, '/ctsv/clubs') ? (
+                <ClubDetail />
+              ) : (
+                <Navigate to={fallback} replace />
+              )
+            }
+          />
+          {[...affairsNav, ...adminNav].map(({ path }) => (
+            <Route
+              key={path}
+              path={path}
+              element={canAccessPath(user, path) ? pages[path] : <Navigate to={fallback} replace />}
+            />
+          ))}
+          {Object.keys(legacyRoutes).map((path) => (
+            <Route
+              key={path}
+              path={path}
+              element={
+                canAccessPath(user, path) ? <LegacyRedirect /> : <Navigate to={fallback} replace />
+              }
+            />
+          ))}
+          <Route path="*" element={<Navigate to={fallback} replace />} />
+        </Routes>
+      </AppLayout>
+    </>
   );
 }

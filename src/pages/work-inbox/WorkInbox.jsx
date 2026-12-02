@@ -15,7 +15,6 @@ import FeatureWorkspace, {
 } from '../../components/workflow/feature-workspace/FeatureWorkspace.jsx';
 import { Button, Field, Panel, Pagination } from '../../components/ui/index.js';
 import {
-  WorkflowActions,
   WorkflowBody,
   WorkflowTable,
 } from '../../components/workflow/workflow-primitives/WorkflowPrimitives.jsx';
@@ -143,13 +142,6 @@ export default function WorkInbox({ overview }) {
             </WorkflowTable>
             <Pagination page={safePage} total={items.length} pageSize={20} onChange={setPage} />
           </Panel>
-          <WorkflowActions>
-            {(live.data || []).map((s) => (
-              <Link key={s.id} to={s.path}>
-                {s.label} {s.limited ? '· xem đầy đủ' : '→'}
-              </Link>
-            ))}
-          </WorkflowActions>
         </div>
       )}
     </FeatureWorkspace>

@@ -160,8 +160,15 @@ function ClubRecord({ clubId }) {
                       </Link>
                     </WorkflowBody>
                   </Panel>
+                  <ClubContinuityPanel
+                    key={clubId}
+                    clubId={clubId}
+                    club={profile.data}
+                    onChanged={profile.retry}
+                  />
                 </>
               )}
+              {active === 'bonus' && <RawFundingPanel key={clubId} clubId={clubId} />}
               {editing && (
                 <Panel title="Cập nhật hồ sơ">
                   <OperationState {...categories} onRetry={categories.retry}>
@@ -190,11 +197,10 @@ function ClubRecord({ clubId }) {
 const descriptions = {
   members: 'Tra cứu thành viên, vai trò và trạng thái.',
   reports: 'Xét duyệt báo cáo đầu kỳ và cuối kỳ của CLB.',
-  activities: 'Xét duyệt báo cáo hoạt động của CLB.',
+  activities: 'Duyệt hồ sơ và báo cáo hoạt động.',
   requests: 'Xét duyệt đề nghị giải thể và chuyển chủ nhiệm.',
-  leadership: 'Theo dõi lãnh đạo và xét duyệt hồ sơ chuyển chủ nhiệm.',
-  'raw-funding': 'Cấp quỹ, theo dõi phân bổ và quyết toán điểm thô theo học kỳ.',
-  continuity: 'Xem trước chuyển kỳ, theo dõi tạm dừng và đề cử Chủ nhiệm khẩn cấp.',
+  leadership: 'Chuyển kỳ CLB và xử lý đề cử kế nhiệm.',
+  bonus: 'Cấp quỹ, phân bổ và quyết toán điểm thô.',
 };
 function ClubMembers({ clubId }) {
   const { user } = useAuth();
