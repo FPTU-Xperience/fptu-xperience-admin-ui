@@ -37,6 +37,7 @@ export const featureTabs = {
     { id: 'bookings', label: 'Đặt địa điểm & thiết bị' },
     { id: 'campus-maps', label: 'Sơ đồ campus' },
     { id: 'quests', label: 'Nhiệm vụ & chiến dịch' },
+    { id: 'rewards', label: 'Phần thưởng cấp trường' },
   ],
   monitoring: [
     { id: 'engagement', label: 'Gắn kết sinh viên' },

@@ -1,3 +1,4 @@
+import CampusRewards from '../campus-rewards/CampusRewards.jsx';
 import './FeatureHubs.css';
 import { useState } from 'react';
 import { Info } from 'lucide-react';
@@ -93,6 +94,7 @@ export function ActivitiesHub() {
       {active === 'bookings' && <ActivityBookingDesk />}
       {active === 'campus-maps' && <ActivityBookingDesk mapsOnly />}
       {active === 'quests' && <Quests />}
+      {active === 'rewards' && <CampusRewards />}
     </FeatureWorkspace>
   );
 }
