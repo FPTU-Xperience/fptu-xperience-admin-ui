@@ -79,7 +79,14 @@ try {
           end: '2026-12-31',
           isActive: true,
         };
-        if (path === '/api/v1/semesters') return ok([semester]);
+        const summer = {
+          semesterCode: 'SUMMER2026',
+          label: 'Summer 2026',
+          start: '2026-05-01',
+          end: '2026-08-14',
+          isActive: false,
+        };
+        if (path === '/api/v1/semesters') return ok([semester, summer]);
         if (path === '/api/v1/semesters/active') return ok(semester);
         if (path === '/api/notifications')
           return ok({ items: [], totalItems: 0, page: 1, totalPages: 0 });
@@ -115,6 +122,15 @@ try {
         assert.equal(await page.getByLabel('Campus', { exact: true }).inputValue(), 'HAN');
         assert.ok(page.url().includes('season=FALL2026'));
         assert.ok(page.url().includes('keep=yes'));
+        const semesterControl = page.getByRole('combobox', { name: 'Học kỳ đang xem' });
+        await semesterControl.selectOption('SUMMER2026');
+        await page.getByText(/Nhìn thấy cả .*Summer 2026/).waitFor();
+        assert.equal(await semesterControl.inputValue(), 'SUMMER2026');
+        assert.ok(page.url().includes('season=SUMMER2026'));
+        assert.ok(page.url().includes('keep=yes'));
+        await page.reload();
+        await page.getByText(/Nhìn thấy cả .*Summer 2026/).waitFor();
+        assert.equal(await semesterControl.inputValue(), 'SUMMER2026');
       } else
         assert.equal(
           await page.getByRole('searchbox', { name: 'Tìm tài khoản' }).inputValue(),
