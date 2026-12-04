@@ -33,6 +33,9 @@ import CampusActivities from './CampusActivities.jsx';
 import './ActivityLifecycle.css';
 import ActivityBookingDesk from './ActivityBookingDesk.jsx';
 import AcademicCalendar from '../seasons/AcademicCalendar.jsx';
+import VerificationAssignmentsPanel from '../../components/verification-assignments-panel/VerificationAssignmentsPanel.jsx';
+import ClubKpi from './ClubKpi.jsx';
+import ClubFinanceReview from './ClubFinanceReview.jsx';
 
 export function SemesterHub() {
   const tabs = featureTabs.semesters,
@@ -71,6 +74,7 @@ export function ClubsHub() {
       {active === 'requests' && <ClubRequests />}
       {active === 'leadership' && <ClubOperations mode="continuity" />}
       {active === 'bonus' && <ClubOperations mode="funding" />}
+      {active === 'finance' && <ClubFinanceReview />}
     </FeatureWorkspace>
   );
 }
@@ -111,6 +115,7 @@ export function MonitoringHub() {
       {active === 'engagement' && <Engagement />}
       {active === 'anomalies' && <Anomalies />}
       {active === 'reconciliation' && <ExperienceReconciliation />}
+      {active === 'club-kpi' && <ClubKpi />}
     </FeatureWorkspace>
   );
 }
@@ -198,7 +203,9 @@ export function ConfigurationHub() {
       tabs={tabs}
       active={active}
     >
-      {active === 'campus-maps' ? (
+      {active === 'verifiers' ? (
+        <VerificationAssignmentsPanel />
+      ) : active === 'campus-maps' ? (
         <ActivityBookingDesk mapsOnly />
       ) : (
         <SystemSettings

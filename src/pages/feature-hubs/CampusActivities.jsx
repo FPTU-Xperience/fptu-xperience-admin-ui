@@ -10,6 +10,7 @@ import { loadCampusActivities } from '../../services/campus-activities.js';
 import { Button, Field } from '../../components/ui/index.js';
 import CertificateDefinitions from './CertificateDefinitions.jsx';
 import CampusActivityOperations from './CampusActivityOperations.jsx';
+import CampusActivityResources from './CampusActivityResources.jsx';
 import ActivityFinalRoles from './ActivityFinalRoles.jsx';
 import ActivityClosingReportReview from './ActivityClosingReportReview.jsx';
 import ActivityPostponement from './ActivityPostponement.jsx';
@@ -59,7 +60,8 @@ export default function CampusActivities() {
         if (active && linked && appliedLink.current !== linkedActivity) {
           appliedLink.current = linkedActivity;
           setSelected(linked.id);
-          setSeason(canonicalSemesterCode(linked.semesterId));
+          const linkedSeason = canonicalSemesterCode(linked.semesterId);
+          if (linkedSeason && linkedSeason !== canonicalSemesterCode(season)) setSeason(linkedSeason);
         }
         if (active)
           setRows(
@@ -304,6 +306,9 @@ export default function CampusActivities() {
           activityId={row.id}
           clubId={row.clubId}
         />
+      )}
+      {row && !row.clubId && (
+        <CampusActivityResources key={`resources-${row.id}`} api={api} activityId={row.id} />
       )}
       {row && !row.clubId && (
         <CampusActivityOperations

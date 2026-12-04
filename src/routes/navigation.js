@@ -30,6 +30,7 @@ export const featureTabs = {
     { id: 'requests', label: 'Hồ sơ & yêu cầu' },
     { id: 'leadership', label: 'Lãnh đạo' },
     { id: 'bonus', label: 'Ngân sách điểm' },
+    { id: 'finance', label: 'Tài chính VND' },
   ],
   activities: [
     { id: 'club', label: 'Hoạt động CLB' },
@@ -43,6 +44,7 @@ export const featureTabs = {
     { id: 'engagement', label: 'Gắn kết sinh viên' },
     { id: 'anomalies', label: 'Bất thường' },
     { id: 'reconciliation', label: 'Đối soát đóng góp' },
+    { id: 'club-kpi', label: 'KPI câu lạc bộ' },
   ],
   policies: [
     { id: 'effective', label: 'Chính sách hiệu lực' },
@@ -54,6 +56,7 @@ export const featureTabs = {
     { id: 'identity', label: 'Định danh' },
     { id: 'timetable', label: 'Thời khóa biểu' },
     { id: 'campus-maps', label: 'Sơ đồ campus' },
+    { id: 'verifiers', label: 'Phân công xác minh' },
   ],
 };
 export const affairsNav = [

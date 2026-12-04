@@ -1,9 +1,22 @@
 import './ContextBar.css';
 import { CalendarDays } from 'lucide-react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 
 export default function ContextBar({ admin, season, onSeasonChange }) {
   const { state, semesterStatus, retrySemesters } = useWorkspace();
+  const { pathname } = useLocation();
+  const [params, setParams] = useSearchParams();
+  const changeSeason = (value) => {
+    const activity = pathname === '/ctsv/activities' && params.get('view') === 'school';
+    const engagement = pathname === '/ctsv/monitoring' && (!params.get('view') || params.get('view') === 'engagement');
+    if ((activity && params.has('activity')) || (engagement && params.has('season'))) {
+      const next = new URLSearchParams(params);
+      next.delete(activity ? 'activity' : 'season');
+      setParams(next, { replace: true });
+    }
+    onSeasonChange(value);
+  };
   if (admin) return null;
   return (
     <div className="context-bar-content">
@@ -22,7 +35,7 @@ export default function ContextBar({ admin, season, onSeasonChange }) {
             name="season"
             aria-label="Học kỳ đang xem"
             value={season}
-            onChange={(event) => onSeasonChange(event.target.value)}
+            onChange={(event) => changeSeason(event.target.value)}
             disabled={semesterStatus !== 'ready'}
             className="context-bar-select"
           >
