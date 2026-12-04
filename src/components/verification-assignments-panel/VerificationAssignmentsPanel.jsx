@@ -2,6 +2,8 @@ import './VerificationAssignmentsPanel.css';
 import { useEffect, useRef, useState } from 'react';
 import api, { workflowRequest } from '../../services/api.js';
 import { Button, Field, Panel } from '../ui/index.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { clubDirectoryParams } from '../../utils/club-scope.js';
 
 const blank = {
   userId: '',
@@ -20,6 +22,7 @@ const capabilities = {
 const utc = (value) => (value ? new Date(`${value}:00+07:00`).toISOString() : null);
 
 export default function VerificationAssignmentsPanel() {
+  const { user } = useAuth();
   const [rows, setRows] = useState(null),
     [clubs, setClubs] = useState([]),
     [users, setUsers] = useState([]);
@@ -36,7 +39,7 @@ export default function VerificationAssignmentsPanel() {
     let active = true;
     setRows(null);
     setError('');
-    Promise.all([api.get('/api/verification-assignments'), api.clubs.list()]).then(
+    Promise.all([api.get('/api/verification-assignments'), api.clubs.list(clubDirectoryParams(user, { pageSize: 100 }))]).then(
       ([grants, catalog]) => {
         if (active) {
           setRows(grants);
@@ -51,7 +54,7 @@ export default function VerificationAssignmentsPanel() {
       active = false;
       searchVersion.current++;
     };
-  }, [attempt]);
+  }, [attempt, user?.id, user?.campusCode]);
   const change = (key, value) => setDraft((current) => ({ ...current, [key]: value }));
   const run = async (path, method, body) => {
     if (lock.current) return;
