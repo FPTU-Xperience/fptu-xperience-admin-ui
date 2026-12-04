@@ -105,6 +105,29 @@ jobs:
           node "${RUNNER_TEMP}/admin-pages-deploy/node_modules/wrangler/bin/wrangler.js" pages deploy ./dist \
             --project-name="${PROJECT_NAME}" --branch="${PRODUCTION_BRANCH}" --commit-dirty=true
 
+      - name: Wait for this release on production and verify API health
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import { createHash } from 'node:crypto';
+          const base = 'https://fptux-admin-ui.pages.dev';
+          const asset = fs.readFileSync('dist/index.html','utf8').match(/src="([^"]+\.js)"/)?.[1];
+          assert.ok(asset);
+          let live;
+          for (let attempt=0; attempt<12; attempt++) {
+            const response=await fetch(base+'/?verification='+Date.now(), { headers: { 'Cache-Control': 'no-cache' } }); assert.equal(response.status,200);
+            live=await response.text(); if(live.includes(asset))break;
+            await new Promise(resolve=>setTimeout(resolve,5000));
+          }
+          assert.ok(live.includes(asset),'Production serves this build');
+          const response=await fetch(new URL(asset,base));assert.equal(response.status,200);
+          const digest=data=>createHash('sha256').update(data).digest('hex');
+          assert.equal(digest(Buffer.from(await response.arrayBuffer())),digest(fs.readFileSync('dist'+asset)));
+          assert.equal((await fetch('https://clubreporthub.duckdns.org/health')).status,200);
+          console.log('ADMIN_ONLINE_SMOKE_OK',asset,'bundle hash matches build; API health 200');
+          NODE
+
       - name: Verify deployed list state with isolated API traffic
         run: node scripts/deployed-list-state-check.mjs
 
@@ -132,26 +155,3 @@ jobs:
           name: admin-deployed-list-state
           path: TestResults/list-state-online
           if-no-files-found: ignore
-
-      - name: Verify production assets and API health
-        run: |
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          import assert from 'node:assert/strict';
-          import { createHash } from 'node:crypto';
-          const base = 'https://fptux-admin-ui.pages.dev';
-          const asset = fs.readFileSync('dist/index.html','utf8').match(/src="([^"]+\.js)"/)?.[1];
-          assert.ok(asset);
-          let live;
-          for (let attempt=0; attempt<12; attempt++) {
-            const response=await fetch(base+'/?verification='+Date.now()); assert.equal(response.status,200);
-            live=await response.text(); if(live.includes(asset))break;
-            await new Promise(resolve=>setTimeout(resolve,5000));
-          }
-          assert.ok(live.includes(asset),'Production serves this build');
-          const response=await fetch(new URL(asset,base));assert.equal(response.status,200);
-          const digest=data=>createHash('sha256').update(data).digest('hex');
-          assert.equal(digest(Buffer.from(await response.arrayBuffer())),digest(fs.readFileSync('dist'+asset)));
-          assert.equal((await fetch('https://clubreporthub.duckdns.org/health')).status,200);
-          console.log('ADMIN_ONLINE_SMOKE_OK',asset,'bundle hash matches build; API health 200');
-          NODE

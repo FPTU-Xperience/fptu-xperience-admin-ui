@@ -10,9 +10,16 @@ export default function ContextBar({ admin, season, onSeasonChange }) {
   const changeSeason = (value) => {
     const activity = pathname === '/ctsv/activities' && params.get('view') === 'school';
     const engagement = pathname === '/ctsv/monitoring' && (!params.get('view') || params.get('view') === 'engagement');
-    if ((activity && params.has('activity')) || (engagement && params.has('season'))) {
+    if (engagement && params.has('season')) {
       const next = new URLSearchParams(params);
-      next.delete(activity ? 'activity' : 'season');
+      next.set('season', value);
+      // Engagement applies the linked semester after the URL changes.
+      setParams(next, { replace: true });
+      return;
+    }
+    if (activity && params.has('activity')) {
+      const next = new URLSearchParams(params);
+      next.delete('activity');
       setParams(next, { replace: true });
     }
     onSeasonChange(value);
