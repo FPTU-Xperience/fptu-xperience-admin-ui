@@ -7,7 +7,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { clubDirectoryParams } from '../../utils/club-scope.js';
 import { activityReviewError } from '../../utils/activity-review-error.js';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Button, Field, Panel } from '../../components/ui/index.js';
 import { PageNavigation } from '../../components/operations/operation-state/OperationState.jsx';
 import ActivityRescheduleReview from './ActivityRescheduleReview.jsx';
@@ -22,6 +22,9 @@ const contracts = createImplementedContracts(api);
 export default function ActivityApplications() {
   const { user } = useAuth();
   const { season } = useWorkspace();
+  const [search] = useSearchParams();
+  const linkedId = Number(search.get('activity'));
+  const activityId = Number.isSafeInteger(linkedId) && linkedId > 0 ? linkedId : null;
   const [clubs, setClubs] = useState([]);
   const [clubsError, setClubsError] = useState('');
   const { clubId, setClubId, page, setPage } = useListQuery(
@@ -30,6 +33,7 @@ export default function ActivityApplications() {
   );
   const [status, setStatus] = useState('SUBMITTED');
   const [list, setList] = useState(null),
+    [linkedActivity, setLinkedActivity] = useState(null),
     [detail, setDetail] = useState(null),
     [history, setHistory] = useState([]);
   const [revision, setRevision] = useState(0),
@@ -59,11 +63,30 @@ export default function ActivityApplications() {
   useEffect(() => {
     const current = ++ticket.current;
     setList(null);
+    setLinkedActivity(null);
     setDetail(null);
     setHistory([]);
     setError('');
     setReason('');
     pending.current = null;
+    if (activityId) {
+      (async () => {
+        const { activity, application, applicationId } = await contracts.applications.byActivity(activityId);
+        if (Number(activity?.id) !== activityId || Number(activity.clubId) <= 0)
+          throw new Error('Không tìm thấy hoạt động CLB trong phạm vi quản lý.');
+        if (current !== ticket.current) return;
+        setLinkedActivity({ ...activity, hasApplication: Boolean(application) });
+        if (!application) return;
+        if (Number(application?.activityId) !== activityId)
+          throw new Error('Hồ sơ kế hoạch không khớp với hoạt động đang mở.');
+        setDetail(application);
+        const audit = await contracts.applications.history(applicationId);
+        if (current === ticket.current) setHistory(Array.isArray(audit) ? audit : audit.items || []);
+      })().catch((issue) => {
+        if (current === ticket.current) setError(activityReviewError(issue));
+      });
+      return () => { ticket.current++; };
+    }
     const request = clubId
       ? contracts.applications.list({ clubId, semesterId: season, ...(status && { status }), page, pageSize: 20 })
       : contracts.applications.reviewQueue({ semesterId: season, page, pageSize: 20 });
@@ -77,7 +100,7 @@ export default function ActivityApplications() {
     return () => {
       ticket.current++;
     };
-  }, [clubId, season, status, page, revision, user?.id]);
+  }, [activityId, clubId, season, status, page, revision, user?.id]);
   const open = async (id) => {
     const current = ++ticket.current;
     setError('');
@@ -123,6 +146,23 @@ export default function ActivityApplications() {
   return (
     <Panel title="Kế hoạch hoạt động CLB">
       <div className="activity-lifecycle">
+        {activityId ? (
+          <>
+            <Link to="/ctsv/activities?view=club">Về danh sách hoạt động CLB</Link>
+            {linkedActivity && Number(linkedActivity.id) === activityId && (
+              <section className="activity-lifecycle-section">
+                <h3>{linkedActivity.title}</h3>
+                <p>{linkedActivity.clubName} · {statusLabel(linkedActivity.status)} · {linkedActivity.semesterId}</p>
+                {!linkedActivity.hasApplication && <p>Hoạt động này không có hồ sơ kế hoạch liên kết.</p>}
+                {!linkedActivity.hasApplication && <>
+                  <ActivityContestPanel key={activityId} api={api} activityId={activityId} clubId={linkedActivity.clubId} />
+                  <ActivityClosingReportReview key={`closing-${activityId}`} activityId={activityId} />
+                </>}
+              </section>
+            )}
+            {!linkedActivity && !error && <p role="status">Đang mở hoạt động…</p>}
+          </>
+        ) : <>
         <Field label="Câu lạc bộ">
           <select
             value={clubId}
@@ -178,6 +218,8 @@ export default function ActivityApplications() {
             />
           </>
         )}
+        </>}
+        {activityId && error && <p role="alert">{error}</p>}
         {detail && (
           <section className="activity-lifecycle-section">
             <h3>
