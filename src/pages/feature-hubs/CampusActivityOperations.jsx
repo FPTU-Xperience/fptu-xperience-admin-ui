@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Field } from '../../components/ui/index.js';
+import CampusSessionQr from './CampusSessionQr.jsx';
 import './CampusActivityOperations.css';
 
 const utc = (value) => new Date(`${value}:00+07:00`).toISOString();
@@ -12,6 +13,7 @@ export default function CampusActivityOperations({ api, activityId, encode = JSO
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
     const [revision, setRevision] = useState(0);
+    const [mode, setMode] = useState('manual');
     const request = useRef(null);
     const lock = useRef(false);
     useEffect(() => {
@@ -77,6 +79,13 @@ export default function CampusActivityOperations({ api, activityId, encode = JSO
                 <div key={session.id}>
                     <p>{date(session.startTimeUtc)} – {date(session.endTimeUtc)} · {session.location}</p>
                     <p>{data.verified.filter((item) => item.sessionId === session.id).length} người đã xác minh</p>
+                    {session.qrConfigured ? (
+                        <>
+                            <p>{session.mode === 'ONSITE' ? 'QR trực tiếp · yêu cầu GPS' : 'QR trực tuyến'}</p>
+                            {session.status === 'SCHEDULED' && ['PUBLISHED', 'CLOSED'].includes(data.publicationStatus) &&
+                                <CampusSessionQr key={`${activityId}:${session.id}`} api={api} activityId={activityId} sessionId={session.id} />}
+                        </>
+                    ) : <p>Phiên điểm danh thủ công</p>}
                     {data.publicationStatus === 'PUBLISHED' && session.status === 'SCHEDULED' && (
                         <form onSubmit={(event) => {
                             event.preventDefault();
@@ -98,13 +107,39 @@ export default function CampusActivityOperations({ api, activityId, encode = JSO
                     event.preventDefault();
                     const form = event.currentTarget;
                     const fields = new FormData(form);
+                    const opensAt = utc(fields.get('opens'));
+                    const closesAt = utc(fields.get('closes'));
+                    const attendancePolicy = data.canConfigureQr && mode !== 'manual' ? {
+                        mode, opensAt, closesAt, qrRotationSeconds: 30, manualConfirmationEnabled: true,
+                        geofence: mode === 'ONSITE' ? {
+                            latitude: Number(fields.get('latitude')),
+                            longitude: Number(fields.get('longitude')),
+                            radiusMeters: Number(fields.get('radius')),
+                        } : null,
+                    } : null;
                     save(`${path}/sessions`, {
                         expectedVersion: data.version, location: fields.get('location'),
                         startTimeUtc: utc(fields.get('start')), endTimeUtc: utc(fields.get('end')),
-                        opensAt: utc(fields.get('opens')), closesAt: utc(fields.get('closes')),
+                        opensAt, closesAt, ...(attendancePolicy ? { attendancePolicy } : {}),
                     }, form);
                 }}>
                     <Field label="Địa điểm"><input name="location" required maxLength={200} /></Field>
+                    {data.canConfigureQr ? (
+                        <Field label="Hình thức điểm danh">
+                            <select value={mode} onChange={(event) => setMode(event.target.value)}>
+                                <option value="manual">Thủ công</option>
+                                <option value="ONSITE">QR trực tiếp (GPS)</option>
+                                <option value="ONLINE">QR trực tuyến</option>
+                            </select>
+                        </Field>
+                    ) : <p>Công bố hoạt động với chính sách XP đã duyệt để bật điểm danh QR.</p>}
+                    {data.canConfigureQr && mode === 'ONSITE' && (
+                        <>
+                            <Field label="Vĩ độ"><input name="latitude" type="number" min="-90" max="90" step="any" required /></Field>
+                            <Field label="Kinh độ"><input name="longitude" type="number" min="-180" max="180" step="any" required /></Field>
+                            <Field label="Bán kính GPS (mét)"><input name="radius" type="number" min="1" step="any" required /></Field>
+                        </>
+                    )}
                     {times.map(([name, label]) => <Field key={name} label={label + " (giờ Việt Nam)"}><input name={name} type="datetime-local" required /></Field>)}
                     <Button type="submit" disabled={busy}>Thêm phiên</Button>
                 </form>
