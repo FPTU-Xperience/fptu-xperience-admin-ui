@@ -41,7 +41,6 @@ import {
   StatCard,
   RadarChart,
   DonutChart,
-  Empty,
 } from '../../components/ui/index.js';
 
 function normalizeList(payload) {
@@ -439,19 +438,14 @@ export default function Dashboard() {
       <div className="dashboard-content-8">
         {/* Engagement Panel */}
         <Panel
-          title="Phân bố mức độ gắn kết"
+          title="Gắn kết sinh viên"
           description={`Sinh viên theo đóng góp đã xác thực · ${seasonLabel(season)}`}
           action={
-            <Link className="dashboard-link" to="/ctsv/engagement">
+            <Link className="dashboard-link" to="/ctsv/monitoring?view=engagement">
               Chi tiết <ArrowUpRight size={15} />
             </Link>
           }
-        >
-          <Empty
-            title="Chưa có phân bố gắn kết"
-            description="Các danh sách hiện tại chưa cung cấp số liệu tham gia tổng hợp cho học kỳ này."
-          />
-        </Panel>
+        />
 
         {/* Action Panel */}
         <Panel
@@ -460,7 +454,7 @@ export default function Dashboard() {
           action={<Badge tone="orange">{loading || error ? '—' : totalActions} việc</Badge>}
         >
           <div className="dashboard-content-11">
-            <Link to="/ctsv/clubs?tab=applications" className="dashboard-link-2">
+            <Link to="/ctsv/clubs?view=requests&type=formation" className="dashboard-link-2">
               <span className="dashboard-text-4">
                 <FileCheck2 size={21} />
               </span>

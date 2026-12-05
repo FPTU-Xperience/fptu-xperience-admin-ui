@@ -1,5 +1,6 @@
 import './ContextBar.css';
 import { CalendarDays } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 
@@ -7,8 +8,20 @@ export default function ContextBar({ admin, season, onSeasonChange }) {
   const { state, semesterStatus, retrySemesters } = useWorkspace();
   const { pathname } = useLocation();
   const [params, setParams] = useSearchParams();
+  const schoolActivities = pathname === '/ctsv/activities' && params.get('view') === 'school';
+  const pendingSchoolSeason = useRef(null);
+  useEffect(() => {
+    if (!schoolActivities) {
+      pendingSchoolSeason.current = null;
+      return;
+    }
+    if (params.has('activity') || !pendingSchoolSeason.current) return;
+    const nextSeason = pendingSchoolSeason.current;
+    pendingSchoolSeason.current = null;
+    // Routes remount on a semester change. Wait until the linked activity has left the URL.
+    onSeasonChange(nextSeason);
+  }, [schoolActivities, params, onSeasonChange]);
   const changeSeason = (value) => {
-    const activity = pathname === '/ctsv/activities' && params.get('view') === 'school';
     const engagement = pathname === '/ctsv/monitoring' && (!params.get('view') || params.get('view') === 'engagement');
     if (engagement && params.has('season')) {
       const next = new URLSearchParams(params);
@@ -17,10 +30,12 @@ export default function ContextBar({ admin, season, onSeasonChange }) {
       setParams(next, { replace: true });
       return;
     }
-    if (activity && params.has('activity')) {
+    if (schoolActivities && params.has('activity')) {
+      pendingSchoolSeason.current = value;
       const next = new URLSearchParams(params);
       next.delete('activity');
       setParams(next, { replace: true });
+      return;
     }
     onSeasonChange(value);
   };

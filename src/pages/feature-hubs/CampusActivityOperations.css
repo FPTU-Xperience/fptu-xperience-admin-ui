@@ -7,4 +7,8 @@
 .campus-operations form > button { justify-self: start; min-height: 44px; }
 .campus-operations section > form { margin-top: 20px; }
 .campus-operations section > div { padding: 16px 0; border-bottom: 1px solid #e2e8f0; }
+.campus-session-qr { display: grid; justify-items: start; gap: 12px; margin: 12px 0; }
+.campus-session-qr figure { margin: 0; }
+.campus-session-qr img { display: block; width: min(100%, 360px); height: auto; }
+.campus-session-qr figcaption { margin-top: 8px; }
 @media (max-width: 600px) { .campus-operations { gap: 20px; } .campus-operations > div, .campus-operations > section { padding: 16px; } }

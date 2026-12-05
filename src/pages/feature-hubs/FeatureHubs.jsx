@@ -1,4 +1,5 @@
 import CampusRewards from '../campus-rewards/CampusRewards.jsx';
+import { Link, useSearchParams } from 'react-router-dom';
 import './FeatureHubs.css';
 import { useState } from 'react';
 import { Info } from 'lucide-react';
@@ -60,6 +61,8 @@ export function SemesterHub() {
   );
 }
 export function ClubsHub() {
+  const [params] = useSearchParams();
+  const formation = params.get('type') === 'formation';
   const tabs = featureTabs.clubs,
     active = useFeatureView(tabs);
   return (
@@ -71,7 +74,15 @@ export function ClubsHub() {
     >
       {active === 'registry' && <Clubs />}
       {active === 'reports' && <ClubReports reportScope="club" />}
-      {active === 'requests' && <ClubRequests />}
+      {active === 'requests' && (
+        <>
+          <nav className="feature-workspace-tabs" aria-label="Nhóm hồ sơ câu lạc bộ">
+            <Link to="?view=requests&type=formation" aria-current={formation ? 'page' : undefined}>Hồ sơ thành lập</Link>
+            <Link to="?view=requests&type=disband" aria-current={!formation ? 'page' : undefined}>Yêu cầu quản trị</Link>
+          </nav>
+          {formation ? <Clubs formationOnly /> : <ClubRequests />}
+        </>
+      )}
       {active === 'leadership' && <ClubOperations mode="continuity" />}
       {active === 'bonus' && <ClubOperations mode="funding" />}
       {active === 'finance' && <ClubFinanceReview />}

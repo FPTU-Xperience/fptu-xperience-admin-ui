@@ -40,7 +40,7 @@ import {
 
 // Default club types from backend
 
-export function Clubs() {
+export function Clubs({ formationOnly = false }) {
   const { user } = useAuth();
   const actorRef = useRef(user?.id);
   actorRef.current = user?.id;
@@ -67,12 +67,13 @@ export function Clubs() {
   const applications = localApplications;
 
   // UI State
-  const { tab, setTab, query, setQuery, category, setCategory, page, setPage } = useListQuery({
+  const { tab: selectedTab, setTab, query, setQuery, category, setCategory, page, setPage } = useListQuery({
     tab: 'registry',
     query: '',
     category: 'all',
     page: 1,
   });
+  const tab = formationOnly ? 'applications' : selectedTab;
   const [edit, setEdit] = useState(null);
   const [review, setReview] = useState(null);
   const [note, setNote] = useState('');
@@ -257,7 +258,7 @@ export function Clubs() {
 
   return (
     <>
-      <PageHeader
+      {formationOnly ? <PageHeader title="Hồ sơ thành lập câu lạc bộ" /> : <><PageHeader
         eyebrow="CÔNG TÁC SINH VIÊN"
         title="Quản lý câu lạc bộ"
         description="Nuôi dưỡng những cộng đồng tạo nên bản sắc FPTU."
@@ -305,6 +306,7 @@ export function Clubs() {
           ]}
         />
       </div>
+      </>}
 
       {error && (
         <div className="clubs-content-3">
