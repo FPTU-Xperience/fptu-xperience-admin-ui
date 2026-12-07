@@ -34,7 +34,9 @@ function getRefreshToken() {
 
 function buildUrl(path, params = {}) {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const url = new URL(`${BASE_URL}${normalizedPath}`);
+  const suffix = BASE_URL.endsWith('/api') && normalizedPath.startsWith('/api/')
+    ? normalizedPath.slice(4) : normalizedPath;
+  const url = new URL(`${BASE_URL}${suffix}`);
 
   Object.entries(params).forEach(([key, value]) => {
     if (value === undefined || value === null || value === '') return;
@@ -542,6 +544,19 @@ export const api = {
   // Notifications
   // ---------------------------------------------------------------------------
   notifications: {
+    async inbox(userId) {
+      try {
+        return await request('/api/notifications/inbox');
+      } catch (error) {
+        if (![404, 405].includes(error?.status) || !/^[1-9]\d*$/.test(String(userId))) throw error;
+        const items = await request('/api/notifications', { params: { recipientUserId: userId } });
+        return { items, legacy: true };
+      }
+    },
+    stream: (signal) => session.authFetch(buildUrl('/api/notifications/inbox/stream'), {
+      headers: { Accept: 'text/event-stream' }, cache: 'no-store', signal,
+    }),
+    markInboxRead: (id) => request(`/api/notifications/inbox/${id == null ? 'read-all' : `${encodeURIComponent(id)}/read`}`, { method: 'PUT' }),
     list: (params) => api.get('/api/notifications', params),
     getById: (id) => api.get(`/api/notifications/${id}`),
     markRead: (id) => api.put(`/api/notifications/${id}/read`),
