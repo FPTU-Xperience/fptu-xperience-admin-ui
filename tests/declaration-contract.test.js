@@ -21,9 +21,11 @@ test('club referrals show their actual stage and cannot be finalized before forw
     ctsvSubmittedBy: 11,
   });
   assert.equal(forwarded.canFinalReview, true);
+  assert.equal(forwarded.reviewBlocker, '');
   assert.match(forwarded.referenceLabel, /#7/);
   assert.equal(forwarded.clubReviewReason, 'Verified at club');
   assert.match(forwarded.referenceStateLabel, /chuyển CTSV/);
+  assert.equal(mapDeclaration({ ...source, capabilities: { canFinalReview: true } }).canFinalReview, false);
   assert.equal(
     mapDeclaration({ ...source, capabilities: { canFinalReview: false } }).canFinalReview,
     false,
@@ -33,8 +35,17 @@ test('club referrals show their actual stage and cannot be finalized before forw
 test('historical declarations cannot receive decisions or display a preview as ledger XP', () => {
   const pending = mapDeclaration({ status: 'Submitted', sourceNamespace: 'LEGACY_DECLARATION', isAuthoritative: false, canUpgradeLegacy: true });
   assert.equal(pending.canFinalReview, false);
+  assert.match(pending.reviewBlocker, /bổ sung học kỳ và minh chứng/);
   assert.throws(() => declarationReview(pending, 'APPROVED', 'Historical record'));
   assert.equal(mapDeclaration({ status: 'Approved', isAuthoritative: false, rawPoints: 42 }).awardedScore, null);
+});
+
+test('a current direct submission can be reviewed and an explicit denial remains read-only', () => {
+  const submitted = { status: 'SUBMITTED', version: 'current-server-version' };
+  assert.equal(mapDeclaration(submitted).canFinalReview, true);
+  const denied = mapDeclaration({ ...submitted, capabilities: { canFinalReview: false } });
+  assert.equal(denied.canFinalReview, false);
+  assert.match(denied.reviewBlocker, /chưa được phép quyết định/);
 });
 
 test('versioned canonical declaration is displayed without fabricating a score or public evidence URL', () => {
