@@ -12,6 +12,10 @@ import Topbar from '../topbar/Topbar.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import GuidedHelp from '../../components/guided-help/GuidedHelp.jsx';
 import { adminGuidePlan } from '../../components/guided-help/guide-plans.js';
+import api from '../../services/api.js';
+import { useNotificationInbox } from '../../services/notification-inbox.js';
+
+const notificationsApi = api.notifications;
 
 export default function AppLayout({ children }) {
   const { user } = useAuth();
@@ -22,6 +26,7 @@ export default function AppLayout({ children }) {
   const [mobile, setMobile] = useState(false);
   const [search, setSearch] = useState(false);
   const [notifications, setNotifications] = useState(false);
+  const inbox = useNotificationInbox(notificationsApi, user?.id);
   const current = navigationItemFor(location.pathname, location.state) || nav[0];
 
   useEffect(() => {
@@ -100,6 +105,7 @@ export default function AppLayout({ children }) {
             setSearch(true);
           }}
           onOpenNotifications={() => setNotifications(true)}
+          unreadNotifications={inbox.unreadCount}
         />
 
         <main id="main-content" tabIndex={-1} className="app-layout-main">
@@ -137,7 +143,7 @@ export default function AppLayout({ children }) {
 
       {/* Modals */}
       {search && <SearchModal nav={searchNavigationFor(admin)} onClose={() => setSearch(false)} />}
-      {notifications && <NotificationsModal onClose={() => setNotifications(false)} />}
+      {notifications && <NotificationsModal inbox={inbox} campusWorkspace={!admin} onClose={() => setNotifications(false)} />}
       <GuidedHelp
         plan={adminGuidePlan(location.pathname, role)}
         routeKey={location.pathname + location.search}

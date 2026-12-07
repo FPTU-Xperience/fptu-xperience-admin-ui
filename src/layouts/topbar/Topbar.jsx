@@ -12,6 +12,7 @@ export default function Topbar({
   onOpenMenu,
   onOpenSearch,
   onOpenNotifications,
+  unreadNotifications = 0,
 }) {
   const { user } = useAuth();
   const campus = CAMPUS_OPTIONS.find((item) => item.code === user?.campusCode);
@@ -44,10 +45,13 @@ export default function Topbar({
         {/* Notifications */}
         <button
           className="topbar-button-2"
-          aria-label="Thông báo cần xử lý"
+          aria-label={unreadNotifications ? `Thông báo, ${unreadNotifications} chưa đọc` : 'Thông báo'}
           onClick={onOpenNotifications}
         >
           <Bell size={19} />
+          {unreadNotifications > 0 && <span className="topbar-notification-count" aria-hidden="true">
+            {unreadNotifications > 99 ? '99+' : unreadNotifications}
+          </span>}
         </button>
 
         {/* Campus */}
