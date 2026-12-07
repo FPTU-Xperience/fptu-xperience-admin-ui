@@ -26,6 +26,7 @@ export async function checkDeclarationReferrals({ open, evaluate, delay, call, d
     `[...document.querySelectorAll('main button')].find(e=>e.textContent.trim()==='Tất cả').click()`,
   );
   await wait(`document.querySelector('main').textContent.includes('Chứng chỉ qua CLB')`);
+  assert.equal(await evaluate(`document.querySelector('main tbody tr td:first-child button').textContent.trim()`), 'Xét duyệt');
   await evaluate(
     `(()=>{const e=document.querySelector('select[aria-label="Hình thức gửi hồ sơ"]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,'CLUB');e.dispatchEvent(new Event('change',{bubbles:true}));})()`,
   );
@@ -37,7 +38,7 @@ export async function checkDeclarationReferrals({ open, evaluate, delay, call, d
   );
   await wait(`document.body.textContent.includes('Lỗi tải hồ sơ kiểm thử')`);
   assert.equal(
-    await evaluate(`document.querySelector('dialog button[type="submit"]').disabled`),
+    await evaluate(`document.querySelector('dialog button[type="submit"]') === null`),
     true,
   );
   await evaluate(
@@ -45,11 +46,11 @@ export async function checkDeclarationReferrals({ open, evaluate, delay, call, d
   );
   await wait(`typeof window.__resolveDetail==='function'`);
   assert.equal(
-    await evaluate(`document.querySelector('dialog button[type="submit"]').disabled`),
+    await evaluate(`document.querySelector('dialog button[type="submit"]') === null`),
     true,
   );
   await evaluate(`window.__resolveDetail()`);
-  await wait(`document.querySelector('dialog').textContent.includes('CLB đã kiểm tra bản gốc')`);
+  await wait(`!!document.querySelector('dialog textarea') && document.querySelector('dialog').textContent.includes('CLB đã kiểm tra bản gốc')`);
   await evaluate(
     `(()=>{const e=document.querySelector('dialog textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,'CTSV kiểm tra độc lập, minh chứng và kết quả phù hợp.');e.dispatchEvent(new Event('input',{bubbles:true}));})()`,
   );
