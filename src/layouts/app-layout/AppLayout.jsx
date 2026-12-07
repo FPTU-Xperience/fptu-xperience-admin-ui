@@ -15,6 +15,8 @@ import { adminGuidePlan } from '../../components/guided-help/guide-plans.js';
 import api from '../../services/api.js';
 import { useNotificationInbox } from '../../services/notification-inbox.js';
 
+const notificationsApi = api.notifications;
+
 export default function AppLayout({ children }) {
   const { user } = useAuth();
   const { role, season, setSeason, toast, dismissToast } = useWorkspace();
@@ -24,7 +26,7 @@ export default function AppLayout({ children }) {
   const [mobile, setMobile] = useState(false);
   const [search, setSearch] = useState(false);
   const [notifications, setNotifications] = useState(false);
-  const inbox = useNotificationInbox(api.notifications, user?.id);
+  const inbox = useNotificationInbox(notificationsApi, user?.id);
   const current = navigationItemFor(location.pathname, location.state) || nav[0];
 
   useEffect(() => {
