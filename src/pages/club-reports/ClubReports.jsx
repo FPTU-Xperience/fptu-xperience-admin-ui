@@ -41,7 +41,14 @@ export function ClubReports({
     `${user?.id}:report-clubs:${fixedClubId || 'all'}`,
   );
   const page = Math.max(1, parseInt(search.get('page'), 10) || 1);
-  const status = search.get('status') ?? 'Under Review';
+  const requestedStatus = search.get('status');
+  const status = requestedStatus === '' || Object.hasOwn(REPORT_STATUSES, requestedStatus)
+    ? requestedStatus
+    : 'Under Review';
+  const requestedClubId = search.get('clubId');
+  const clubId = fixedClubId || (/^[1-9]\d*$/.test(requestedClubId || '') && Number(requestedClubId) <= 2147483647
+    ? requestedClubId
+    : '');
   const types =
     reportScope === 'club'
       ? ['CLUB_TERM_START', 'CLUB_TERM_END']
@@ -51,7 +58,7 @@ export function ClubReports({
   const requestedType = search.get('type') || '';
   const type = activitiesOnly
     ? 'FUTURE_EVENT'
-    : !types || types.includes(requestedType)
+    : Object.hasOwn(REPORT_TYPES, requestedType) && (!types || types.includes(requestedType))
       ? requestedType
       : '';
   const period = search.get('periodScope') === 'all' ? '' : season;
@@ -60,7 +67,7 @@ export function ClubReports({
     pageSize: 20,
     status,
     period,
-    clubId: fixedClubId || search.get('clubId'),
+    clubId,
     type,
     ...(types ? { types } : {}),
   };
@@ -189,7 +196,7 @@ export function ClubReports({
           <div className="club-reports-content-2">
             <Field label="Câu lạc bộ">
               <select
-                value={fixedClubId || search.get('clubId') || ''}
+                value={clubId}
                 onChange={(event) => update('clubId', event.target.value)}
                 disabled={!!fixedClubId || clubs.loading || Boolean(clubs.error)}
               >
@@ -197,10 +204,9 @@ export function ClubReports({
                 {fixedClubId && (
                   <option value={fixedClubId}>{clubName || `CLB #${fixedClubId}`}</option>
                 )}
-                {!fixedClubId &&
-                  search.get('clubId') &&
-                  !clubs.data?.some((club) => String(club.id) === search.get('clubId')) && (
-                    <option value={search.get('clubId')}>CLB #{search.get('clubId')}</option>
+                {!fixedClubId && clubId &&
+                  !clubs.data?.some((club) => String(club.id) === clubId) && (
+                    <option value={clubId}>CLB #{clubId}</option>
                   )}
                 {clubs.data
                   ?.filter((club) => String(club.id) !== fixedClubId)

@@ -176,6 +176,7 @@ export function DeclarationsQueue() {
       const detail = data.contribution || data;
       const current = mapDeclaration({
         ...detail,
+        calculationBreakdown: detail.calculationBreakdown ?? data.calculationBreakdown,
         studentName: detail.studentName || d.studentName,
         studentCode: detail.studentCode || d.studentCode,
       });
@@ -459,10 +460,25 @@ export function DeclarationsQueue() {
                 <div className="declarations-queue-content-12">
                   <p className="declarations-queue-description-3">CÔNG THỨC</p>
                   <p className="declarations-queue-description-4">
-                    {review.proposedFormula || 'Chưa có bảng tính'}
+                    {review.calculation
+                      ? `${review.calculation.tierBase} × ${review.calculation.cappedRoleScale} × (1 + ${review.calculation.resultBonus}) = ${review.calculation.rawPoints} XP`
+                      : review.status === 'APPROVED' ? 'Chưa có bảng tính đã xác minh' : review.proposedFormula || 'Chưa có bảng tính'}
                   </p>
                 </div>
               </div>
+              {review.reviewedWeights.length > 0 && (
+                <dl>
+                  {review.reviewedWeights.map(({ pillar, weight }) => {
+                    const points = review.calculation?.allocatedPoints?.[pillar];
+                    return (
+                      <div key={pillar}>
+                        <dt>{capabilityLabel(pillar)}</dt>
+                        <dd>Tỷ trọng {weight}{typeof points === 'number' ? ` · ${points} XP` : ''}</dd>
+                      </div>
+                    );
+                  })}
+                </dl>
+              )}
 
               {/* Evidence */}
               <p className="declarations-queue-description-5">

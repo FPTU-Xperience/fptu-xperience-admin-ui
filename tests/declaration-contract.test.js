@@ -48,6 +48,23 @@ test('a current direct submission can be reviewed and an explicit denial remains
   assert.match(denied.reviewBlocker, /chưa được phép quyết định/);
 });
 
+test('approved declarations show awarded points and reviewed weights', () => {
+  const row = {
+    status: 'Approved',
+    version: 'v2',
+    rawPoints: 24,
+    proposedAttributes: { pillarWeights: [{ pillar: 'Research', weight: 1 }] },
+  };
+  const pillarWeights = [{ pillar: 'Academic', weight: 0.75 }, { pillar: 'Community', weight: 0.25 }];
+  const calculationBreakdown = { tierBase: 30, cappedRoleScale: 0.8, resultBonus: 0, pillarWeights };
+  const approved = mapDeclaration({ ...row, calculationBreakdown });
+  assert.equal(approved.awardedScore, 24);
+  assert.equal(approved.capability, 'Academic, Community');
+  assert.deepEqual(approved.reviewedWeights, pillarWeights);
+  assert.equal(mapDeclaration(row).capability, undefined);
+  assert.equal(mapDeclaration({ ...row, status: 'Submitted', calculationBreakdown }).calculation, null);
+});
+
 test('versioned canonical declaration is displayed without fabricating a score or public evidence URL', () => {
   const mapped = mapDeclaration({
     id: 'c1',

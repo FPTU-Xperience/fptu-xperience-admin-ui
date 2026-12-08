@@ -59,7 +59,10 @@ export function Clubs({ formationOnly = false }) {
   // Server-backed list state.
   const [clubs, setClubs] = useState([]);
   const [localApplications, setLocalApplications] = useState([]);
-  const [types, setTypes] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const types = categories.map((item) => item.name || item.code);
+  const categoryName = (value) =>
+    categories.find((item) => item.code === value)?.name || value;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -115,7 +118,7 @@ export function Clubs({ formationOnly = false }) {
 
       if (categoriesResponse.status === 'fulfilled') {
         const catList = Array.isArray(categoriesResponse.value) ? categoriesResponse.value : [];
-        setTypes(catList.map((c) => c.name || c.code));
+        setCategories(catList);
       }
     } catch (err) {
       if (sequence.current !== ticket) return;
@@ -170,7 +173,7 @@ export function Clubs({ formationOnly = false }) {
   const filtered = clubs.filter(
     (club) =>
       normalize(`${club.name} ${club.code}`).includes(normalize(query)) &&
-      (category === 'all' || club.category === category),
+      (category === 'all' || club.category === category || categoryName(club.category) === category),
   );
   const pending = applications.filter((a) => a.status === 'pending');
   const safePage = Math.min(
@@ -246,12 +249,8 @@ export function Clubs({ formationOnly = false }) {
       return;
     }
     const ok = await run(async () => {
-      try {
-        await api.clubs.categories.create({ name });
-      } catch (err) {
-        console.warn('Failed to save category to backend:', err);
-      }
-      setTypes((prev) => [...prev, name]);
+      await api.clubs.categories.create({ name });
+      await fetchData();
     }, 'Đã thêm loại CLB mới.');
     if (ok) setTypeName('');
   }
@@ -383,7 +382,7 @@ export function Clubs({ formationOnly = false }) {
                           </span>
                         </Link>
                       </td>
-                      <td>{club.category}</td>
+                      <td>{categoryName(club.category)}</td>
                       <td>
                         <span className="clubs-registry-members">
                           <UsersRound size={15} />
@@ -611,7 +610,7 @@ export function Clubs({ formationOnly = false }) {
               {types.map((type) => (
                 <div key={type} className="clubs-content-19">
                   <span>{type}</span>
-                  <Badge>{clubs.filter((c) => c.category === type).length} CLB</Badge>
+                  <Badge>{clubs.filter((c) => categoryName(c.category) === type).length} CLB</Badge>
                 </div>
               ))}
             </div>

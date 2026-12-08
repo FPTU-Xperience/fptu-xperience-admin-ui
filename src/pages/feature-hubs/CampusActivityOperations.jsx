@@ -34,7 +34,9 @@ export default function CampusActivityOperations({ api, activityId, encode = JSO
             form?.reset();
             setRevision((value) => value + 1);
         } catch (issue) {
-            setError(issue.message);
+            setError(issue.code === 'ATTENDANCE_CLOSED'
+                ? 'Chỉ có thể ghi nhận có mặt trong khung giờ điểm danh của phiên.'
+                : issue.message);
             if (issue.status === 409) setRevision((value) => value + 1);
         } finally {
             lock.current = false;
@@ -102,7 +104,10 @@ export default function CampusActivityOperations({ api, activityId, encode = JSO
                     )}
                 </div>
             ))}
-            {data?.status === 'Scheduled' && (
+            {data?.status === 'Scheduled' && data.publicationStatus === 'DRAFT' && (
+                <p>Công khai hoạt động trước khi thêm phiên điểm danh.</p>
+            )}
+            {data?.status === 'Scheduled' && data.publicationStatus === 'PUBLISHED' && (
                 <form onSubmit={(event) => {
                     event.preventDefault();
                     const form = event.currentTarget;

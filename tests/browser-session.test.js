@@ -30,8 +30,24 @@ function app(jar) {
     };
     const session = createSessionClient({ baseUrl: 'https://auth.example.edu', storage, target });
     const browser = createBrowserSession({ session, fetcher, target, document });
-    return { session, browser, calls, target, document, fetcher, poll: () => poll?.() };
+    return { session, browser, calls, target, document, fetcher, storage, poll: () => poll?.() };
 }
+
+test('acknowledging expiry requires explicit login even after reloading with a stale Auth cookie', async () => {
+    const local = app({ id: 'staff' });
+    await local.browser.bootstrap();
+    local.session.expire(local.session.read().id);
+    local.session.acknowledgeExpiry();
+    const session = createSessionClient({ baseUrl: 'https://auth.example.edu', storage: local.storage });
+    const browser = createBrowserSession({ session, fetcher: local.fetcher });
+    assert.equal(await browser.bootstrap(), false);
+    assert.deepEqual(local.calls, ['GET', 'POST']);
+    assert.equal(session.read(), null);
+
+    session.acceptLogin({ accessToken: 'new-login', user: { id: 'staff' } }, session.version());
+    assert.equal(session.requiresExplicitLogin(), false);
+    assert.equal(await browser.bootstrap(), true);
+});
 
 test('both sites restore one Auth cookie despite having completely separate local storage', async () => {
     const jar = { id: 'staff' };

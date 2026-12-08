@@ -8,6 +8,7 @@ export function SearchBox({
   value,
   onChange,
   placeholder = 'Tìm kiếm…',
+  maxLength,
   label = 'Tìm kiếm',
   className = '',
 }) {
@@ -24,6 +25,7 @@ export function SearchBox({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
+        maxLength={maxLength}
         aria-label={label}
       />
     </label>

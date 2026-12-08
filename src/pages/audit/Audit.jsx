@@ -38,6 +38,7 @@ export function Audit() {
               setPage(1);
             }}
             placeholder="Tìm hoạt động, người thực hiện…"
+            maxLength={256}
             className="audit-search-box"
           />
           <select

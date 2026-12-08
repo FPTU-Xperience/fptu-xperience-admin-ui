@@ -1,6 +1,7 @@
 // Kept identical in Admin and ClubHub: each app is built and deployed independently.
 export const SESSION_KEY = 'fptux:session:v1';
 const GENERATION_KEY = 'fptux:session:generation';
+const EXPLICIT_LOGIN_KEY = 'fptux:session:explicit-login';
 const SESSION_EVENT = 'fptux:session-changed';
 
 export function createSessionClient({ baseUrl, storage = globalThis.localStorage, target = globalThis.window,
@@ -68,6 +69,7 @@ export function createSessionClient({ baseUrl, storage = globalThis.localStorage
     if (record.refreshToken) storage.setItem('refreshToken', record.refreshToken);
     else storage.removeItem('refreshToken');
     storage.setItem(SESSION_KEY, JSON.stringify(record));
+    storage.removeItem(EXPLICIT_LOGIN_KEY);
     notify();
     return record;
   }
@@ -85,6 +87,7 @@ export function createSessionClient({ baseUrl, storage = globalThis.localStorage
     const current = read();
     if (!current || expectedId && current.id !== expectedId || expired) return;
     expired = true;
+    storage.setItem(EXPLICIT_LOGIN_KEY, '1');
     clear(current.id);
   }
   function acknowledgeExpiry() {
@@ -204,7 +207,9 @@ export function createSessionClient({ baseUrl, storage = globalThis.localStorage
     if (version() !== expectedVersion) throw error(409);
     return save(data);
   };
-  return { read, save, clear, expire, acknowledgeExpiry, isExpired: () => expired, subscribe, refresh, authFetch, logout, url, version, acceptLogin, authenticate, beginAuthentication,
+  return { read, save, clear, expire, acknowledgeExpiry, isExpired: () => expired,
+    requiresExplicitLogin: () => storage.getItem(EXPLICIT_LOGIN_KEY) === '1',
+    subscribe, refresh, authFetch, logout, url, version, acceptLogin, authenticate, beginAuthentication,
     isAuthenticating: () => authenticating > 0, isLoggingOut: () => loggingOut };
 }
 

@@ -103,6 +103,10 @@ export default function Login() {
       setLocalError('Vui lòng nhập email và mật khẩu.');
       return;
     }
+    if (e.currentTarget.elements.email.validity.typeMismatch) {
+      setLocalError('Vui lòng nhập một địa chỉ email hợp lệ.');
+      return;
+    }
 
     try {
       const userData = await emailLogin(email.trim(), password);
@@ -200,7 +204,7 @@ export default function Login() {
                   </Button>
                 </div>
               ) : (
-                <form onSubmit={handleEmailSubmit} className="login-content-5">
+                <form noValidate onSubmit={handleEmailSubmit} className="login-content-5">
                   <p className="login-description-6">
                     Dùng email và mật khẩu của tài khoản được cấp quyền.
                   </p>

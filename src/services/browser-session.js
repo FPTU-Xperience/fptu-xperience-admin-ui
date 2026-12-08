@@ -24,13 +24,13 @@ export async function verifyBrowserLogin(session, data) {
 export function createBrowserSession({ session, fetcher = (...args) => fetch(...args),
     isCurrent = () => true }) {
     let checking;
+    const canDiscover = () => isCurrent() && !session.isAuthenticating() && !session.isLoggingOut()
+        && !session.isExpired?.() && !session.requiresExplicitLogin?.();
     async function sync() {
-        if (!isCurrent() || session.isAuthenticating() || session.isLoggingOut() || session.isExpired?.())
-            return Boolean(session.read());
+        if (!canDiscover()) return Boolean(session.read());
         if (checking) return checking;
         const version = session.version();
-        const current = () => isCurrent() && version === session.version()
-            && !session.isAuthenticating() && !session.isLoggingOut() && !session.isExpired?.();
+        const current = () => canDiscover() && version === session.version();
         checking = (async () => {
             const status = await request(session, 'GET', fetcher);
             if (!current()) return Boolean(session.read());
