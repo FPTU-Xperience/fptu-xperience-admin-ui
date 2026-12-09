@@ -115,7 +115,16 @@ function ClubReportView({ reportId }) {
     event.preventDefault();
     if (!canDecideReport(user, report)) return;
     await act(async () => {
-      await reportWorkflows.decide(report, decision, feedback);
+      try {
+        await reportWorkflows.decide(report, decision, feedback);
+      } catch (issue) {
+        if (alive.current && issue?.status === 409) {
+          setDecision('');
+          setFeedback('');
+          result.retry();
+        }
+        throw issue;
+      }
       if (!alive.current) return;
       setDecision('');
       setFeedback('');

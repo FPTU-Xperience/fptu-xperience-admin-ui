@@ -85,7 +85,7 @@ export default function CampusActivityOperations({ api, activityId, encode = JSO
                         <>
                             <p>{session.mode === 'ONSITE' ? 'QR trực tiếp · yêu cầu GPS' : 'QR trực tuyến'}</p>
                             {session.status === 'SCHEDULED' && ['PUBLISHED', 'CLOSED'].includes(data.publicationStatus) &&
-                                <CampusSessionQr key={`${activityId}:${session.id}`} api={api} activityId={activityId} sessionId={session.id} />}
+                                <CampusSessionQr key={`${activityId}:${session.id}`} activityId={activityId} session={session} />}
                         </>
                     ) : <p>Phiên điểm danh thủ công</p>}
                     {data.publicationStatus === 'PUBLISHED' && session.status === 'SCHEDULED' && (
@@ -115,7 +115,7 @@ export default function CampusActivityOperations({ api, activityId, encode = JSO
                     const opensAt = utc(fields.get('opens'));
                     const closesAt = utc(fields.get('closes'));
                     const attendancePolicy = data.canConfigureQr && mode !== 'manual' ? {
-                        mode, opensAt, closesAt, qrRotationSeconds: 30, manualConfirmationEnabled: true,
+                        mode, opensAt, closesAt, qrRotationSeconds: 300, manualConfirmationEnabled: true,
                         geofence: mode === 'ONSITE' ? {
                             latitude: Number(fields.get('latitude')),
                             longitude: Number(fields.get('longitude')),

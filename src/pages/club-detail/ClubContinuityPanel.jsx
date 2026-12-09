@@ -50,6 +50,9 @@ export default function ClubContinuityPanel({ clubId, club, onChanged }) {
     [to, setTo] = useState('');
   const [preview, setPreview] = useState(null),
     [reason, setReason] = useState('');
+  const [expiredPreview, setExpiredPreview] = useState(null);
+  const previewDeadline = Date.parse(preview?.expiresAtUtc);
+  const previewExpired = Boolean(preview && (expiredPreview === preview || !(previewDeadline > Date.now())));
   const [error, setError] = useState(''),
     [notice, setNotice] = useState(''),
     [busy, setBusy] = useState(false);
@@ -64,6 +67,11 @@ export default function ClubContinuityPanel({ clubId, club, onChanged }) {
     alive = useRef(true),
     searchVersion = useRef(0);
   const base = `/api/clubs/${clubId}`;
+  useEffect(() => {
+    if (!preview || previewExpired) return;
+    const timeout = setTimeout(() => setExpiredPreview(preview), Math.max(0, previewDeadline - Date.now()));
+    return () => clearTimeout(timeout);
+  }, [preview, previewDeadline, previewExpired]);
   useEffect(() => {
     setFrom(season);
     setPreview(null);
@@ -262,6 +270,7 @@ export default function ClubContinuityPanel({ clubId, club, onChanged }) {
           <p>
             Bản xem trước có hiệu lực đến {new Date(preview.expiresAtUtc).toLocaleString('vi-VN')}.
           </p>
+          {previewExpired && <p role="alert">Bản xem trước đã hết hạn. Hãy xem trước tác động lần nữa.</p>}
           <label>
             Lý do áp dụng
             <textarea
@@ -273,8 +282,12 @@ export default function ClubContinuityPanel({ clubId, club, onChanged }) {
           </label>
           <button
             type="button"
-            disabled={busy || reason.trim().length < 5}
-            onClick={() =>
+            disabled={busy || previewExpired || reason.trim().length < 5}
+            onClick={() => {
+              if (!(previewDeadline > Date.now())) {
+                setExpiredPreview(preview);
+                return;
+              }
               write(
                 `${base}/rollovers/${preview.previewId}/commit`,
                 {
@@ -294,8 +307,8 @@ export default function ClubContinuityPanel({ clubId, club, onChanged }) {
                       : 'Đã chuyển kỳ và cập nhật thành viên, lãnh đạo.',
                   );
                 },
-              )
-            }
+              );
+            }}
           >
             Áp dụng chuyển kỳ
           </button>

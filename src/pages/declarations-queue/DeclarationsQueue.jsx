@@ -142,13 +142,21 @@ export function DeclarationsQueue() {
     }
     reviewLock.current = true;
     setSubmitting(true);
+    const currentDetail = detailVersion.current;
     try {
       const ok = await run(
         async () => {
-          await api.studentAffairs.declarations.review(
-            review.id,
-            declarationReview(review, reviewDecision, reviewNote.trim(), reviewAttributes),
-          );
+          try {
+            await api.studentAffairs.declarations.review(
+              review.id,
+              declarationReview(review, reviewDecision, reviewNote.trim(), reviewAttributes),
+            );
+          } catch (issue) {
+            if (issue.status === 409 && currentDetail === detailVersion.current) {
+              await openReview(review);
+            }
+            throw issue;
+          }
           setReview(null);
           setReviewNote('');
           setReviewDecision('APPROVED');

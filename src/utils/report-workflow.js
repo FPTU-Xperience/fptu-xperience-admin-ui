@@ -49,7 +49,7 @@ export function reportDecision(report, decision, feedback) {
   if (decision === 'reject' && !feedback.trim())
     throw new Error('Nhập lý do để CLB chỉnh sửa và gửi lại.');
   if (feedback.length > 2000) throw new Error('Nhận xét tối đa 2.000 ký tự.');
-  return { feedback: feedback.trim() };
+  return { feedback: feedback.trim(), expectedVersion: report.version };
 }
 
 export function safeEvidenceUrl(value) {
