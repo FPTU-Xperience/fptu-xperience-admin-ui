@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import api from '../../services/api.js';
 import { number, seasonLabel } from '../../utils/format.js';
+import { clubDirectoryParams } from '../../utils/club-scope.js';
 import { useAction } from '../../hooks/useAction.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import {
@@ -124,7 +125,7 @@ export default function Dashboard() {
       const [usersResponse, clubsResponse, appsResponse, reportsResponse, anomaliesResponse] =
         await Promise.all([
           api.users.list({ page: 1, pageSize: 500 }),
-          api.clubs.list({ page: 1, pageSize: 100 }),
+          api.clubs.list(clubDirectoryParams(user, { page: 1, pageSize: 100 })),
           api.clubs.applications.list({ page: 1, pageSize: 50 }),
           api.studentAffairs.quests.list({ semesterCode: season }),
           api.studentAffairs.anomalies.list(),
@@ -189,7 +190,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     fetchDashboardData();
-  }, [season]);
+  }, [season, user]);
 
   // Fetch radar data when filters change
   useEffect(() => {

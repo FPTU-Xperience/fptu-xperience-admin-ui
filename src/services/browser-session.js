@@ -24,22 +24,22 @@ export async function verifyBrowserLogin(session, data) {
 export function createBrowserSession({ session, fetcher = (...args) => fetch(...args),
     isCurrent = () => true }) {
     let checking;
+    const canDiscover = () => isCurrent() && !session.isAuthenticating() && !session.isLoggingOut()
+        && !session.isExpired?.() && !session.isExpiredBrowserSession?.();
     async function sync() {
-        if (!isCurrent() || session.isAuthenticating() || session.isLoggingOut() || session.isExpired?.())
-            return Boolean(session.read());
+        if (!canDiscover()) return Boolean(session.read());
         if (checking) return checking;
         const version = session.version();
-        const current = () => isCurrent() && version === session.version()
-            && !session.isAuthenticating() && !session.isLoggingOut() && !session.isExpired?.();
+        const current = () => canDiscover() && version === session.version();
         checking = (async () => {
             const status = await request(session, 'GET', fetcher);
             if (!current()) return Boolean(session.read());
+            const existing = session.read();
             if (!status) {
-                const existing = session.read();
                 if (existing) session.clear(existing.id);
                 return false;
             }
-            const existing = session.read();
+            if (session.isExpiredBrowserSession?.(status.browserSessionId)) return Boolean(existing);
             if (existing?.browserSessionId === status.browserSessionId
                 && String(existing.user?.id) === String(status.user.id)) return true;
             const restored = await request(session, 'POST', fetcher);
@@ -48,6 +48,7 @@ export function createBrowserSession({ session, fetcher = (...args) => fetch(...
                 if (existing) session.clear(existing.id);
                 return false;
             }
+            if (session.isExpiredBrowserSession?.(restored.browserSessionId)) return Boolean(existing);
             session.acceptLogin({ ...restored.session, browserSessionId: restored.browserSessionId }, version);
             return true;
         })().finally(() => { checking = null; });

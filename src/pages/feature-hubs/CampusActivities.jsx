@@ -171,6 +171,12 @@ export default function CampusActivities() {
           onSubmit={(event) => {
             event.preventDefault();
             const f = new FormData(event.currentTarget);
+            const start = f.get('start');
+            const end = f.get('end');
+            if (!(end > start)) {
+              setError('Thời gian kết thúc phải sau thời gian bắt đầu.');
+              return;
+            }
             const tagSelection = readTagSelection(f);
             if (!tagSelection) return;
             save(
@@ -181,8 +187,8 @@ export default function CampusActivities() {
                 description: f.get('description'),
                 location: f.get('location'),
                 semesterId: f.get('semester'),
-                startTimeUtc: utc(f.get('start')),
-                endTimeUtc: utc(f.get('end')),
+                startTimeUtc: utc(start),
+                endTimeUtc: utc(end),
                 capacity: f.get('capacity') ? Number(f.get('capacity')) : null,
                 expectedVersion: row?.version,
                 rawBudget: f.get('rawBudget') ? Number(f.get('rawBudget')) : null,
@@ -314,7 +320,7 @@ export default function CampusActivities() {
       )}
       {row && !row.clubId && (
         <CampusActivityOperations
-          key={`operations-${row.id}`}
+          key={`operations-${row.id}-${row.version}`}
           api={api}
           activityId={row.id}
           encode={(value) => value}

@@ -34,7 +34,9 @@ export default function CampusActivityOperations({ api, activityId, encode = JSO
             form?.reset();
             setRevision((value) => value + 1);
         } catch (issue) {
-            setError(issue.message);
+            setError(issue.code === 'ATTENDANCE_CLOSED'
+                ? 'Chỉ có thể ghi nhận có mặt trong khung giờ điểm danh của phiên.'
+                : issue.message);
             if (issue.status === 409) setRevision((value) => value + 1);
         } finally {
             lock.current = false;
@@ -42,6 +44,7 @@ export default function CampusActivityOperations({ api, activityId, encode = JSO
         }
     };
     if (!data && !error) return null;
+    const canConfigureQr = data?.publicationStatus === 'PUBLISHED' && data.canConfigureQr;
     return (
         <section className="activity-lifecycle-section campus-operations">
             <h4>Phiên hoạt động và điểm danh</h4>
@@ -102,14 +105,14 @@ export default function CampusActivityOperations({ api, activityId, encode = JSO
                     )}
                 </div>
             ))}
-            {data?.status === 'Scheduled' && (
+            {data?.status === 'Scheduled' && ['DRAFT', 'PUBLISHED'].includes(data.publicationStatus) && (
                 <form onSubmit={(event) => {
                     event.preventDefault();
                     const form = event.currentTarget;
                     const fields = new FormData(form);
                     const opensAt = utc(fields.get('opens'));
                     const closesAt = utc(fields.get('closes'));
-                    const attendancePolicy = data.canConfigureQr && mode !== 'manual' ? {
+                    const attendancePolicy = canConfigureQr && mode !== 'manual' ? {
                         mode, opensAt, closesAt, qrRotationSeconds: 300, manualConfirmationEnabled: true,
                         geofence: mode === 'ONSITE' ? {
                             latitude: Number(fields.get('latitude')),
@@ -124,7 +127,7 @@ export default function CampusActivityOperations({ api, activityId, encode = JSO
                     }, form);
                 }}>
                     <Field label="Địa điểm"><input name="location" required maxLength={200} /></Field>
-                    {data.canConfigureQr ? (
+                    {canConfigureQr ? (
                         <Field label="Hình thức điểm danh">
                             <select value={mode} onChange={(event) => setMode(event.target.value)}>
                                 <option value="manual">Thủ công</option>
@@ -133,7 +136,7 @@ export default function CampusActivityOperations({ api, activityId, encode = JSO
                             </select>
                         </Field>
                     ) : <p>Công bố hoạt động với chính sách XP đã duyệt để bật điểm danh QR.</p>}
-                    {data.canConfigureQr && mode === 'ONSITE' && (
+                    {canConfigureQr && mode === 'ONSITE' && (
                         <>
                             <Field label="Vĩ độ"><input name="latitude" type="number" min="-90" max="90" step="any" required /></Field>
                             <Field label="Kinh độ"><input name="longitude" type="number" min="-180" max="180" step="any" required /></Field>

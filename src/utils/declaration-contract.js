@@ -3,6 +3,11 @@ export function mapDeclaration(row) {
     .replaceAll('_', '')
     .toUpperCase();
   const legacy = row.isAuthoritative === false || row.sourceNamespace === 'LEGACY_DECLARATION';
+  const approved = status === 'APPROVED' && !legacy && Boolean(row.version);
+  const calculation = approved ? row.calculationBreakdown : null;
+  const reviewedWeights = approved
+    ? calculation?.pillarWeights || row.verifiedAttributes?.pillarWeights || []
+    : [];
   const forwarded = row.clubReviewStatus === 'APPROVED' && row.ctsvSubmissionStatus === 'SUBMITTED';
   const canFinalReview = status === 'SUBMITTED' && !legacy && Boolean(row.version) && (
     row.referringClubId ? forwarded && row.capabilities?.canFinalReview === true : row.capabilities?.canFinalReview !== false
@@ -28,16 +33,17 @@ export function mapDeclaration(row) {
     status: { REVISIONREQUESTED: 'NEED_CLARIFICATION' }[status] || status,
     activityName: row.title || row.activityName,
     studentName: row.studentName || (row.userId ? `Sinh viên #${row.userId}` : ''),
-    awardedScore: status === 'APPROVED' && !legacy && row.version ? row.rawPoints : null,
+    awardedScore: approved ? row.rawPoints : null,
+    calculation,
+    reviewedWeights,
     referenceLabel: row.referringClubId
       ? `Tham chiếu CLB #${row.referringClubId}`
       : row.isOutsideClub === true || ['EXTERNAL', 'REAL_WORLD'].includes(row.sourceType)
         ? 'Gửi trực tiếp, không qua CLB'
         : 'Chưa có thông tin tham chiếu',
-    capability:
-      row.finalCategory ||
-      row.category ||
-      row.proposedAttributes?.pillarWeights?.map((item) => item.pillar).join(', '),
+    capability: approved
+      ? reviewedWeights.map((item) => item.pillar).join(', ') || row.finalCategory
+      : row.finalCategory || row.category || row.proposedAttributes?.pillarWeights?.map((item) => item.pillar).join(', '),
     evidenceUrls: row.evidenceUrl && /^https:\/\//i.test(row.evidenceUrl) ? [row.evidenceUrl] : [],
   };
 }

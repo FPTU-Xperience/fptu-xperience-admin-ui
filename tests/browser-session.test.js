@@ -4,7 +4,7 @@ import { createBrowserSession, verifyBrowserLogin } from '../src/services/browse
 import { createSessionClient } from '../src/services/session-client.js';
 
 const reply = (data) => new Response(data ? JSON.stringify(data) : null, { status: data ? 200 : 204 });
-const identity = (id) => ({ user: { id, roles: ['ADMIN'] }, browserSessionId: `browser-${id}` });
+const identity = (id, browserSessionId = `browser-${id}`) => ({ user: { id, roles: ['ADMIN'] }, browserSessionId });
 function app(jar) {
     const map = new Map();
     const target = new EventTarget();
@@ -23,15 +23,56 @@ function app(jar) {
         assert.equal(options.cache, 'no-store');
         if (jar.error) return new Response(null, { status: 503 });
         if (!jar.id) return reply(null);
-        if (options.method === 'GET') return reply(identity(jar.id));
-        return reply({ browserSessionId: `browser-${jar.id}`, session: {
-            accessToken: `access-${jar.id}`, refreshToken: `refresh-${jar.id}`, user: identity(jar.id).user,
+        const browserIdentity = identity(jar.id, jar.browserSessionId);
+        if (options.method === 'GET') return reply(browserIdentity);
+        return reply({ browserSessionId: jar.restoreSessionId || browserIdentity.browserSessionId, session: {
+            accessToken: `access-${jar.id}`, refreshToken: `refresh-${jar.id}`, user: browserIdentity.user,
         } });
     };
     const session = createSessionClient({ baseUrl: 'https://auth.example.edu', storage, target });
     const browser = createBrowserSession({ session, fetcher, target, document });
-    return { session, browser, calls, target, document, fetcher, poll: () => poll?.() };
+    return { session, browser, calls, target, document, fetcher, storage, poll: () => poll?.() };
 }
+
+test('expiry blocks the same Auth cookie across reloads and allows a fresh peer cookie for the same account', async () => {
+    const jar = { id: 'staff' };
+    const local = app(jar);
+    await local.browser.bootstrap();
+    local.session.expire(local.session.read().id);
+    assert.equal(await local.browser.sync(), false);
+    assert.deepEqual(local.calls, ['GET', 'POST']);
+    local.session.acknowledgeExpiry();
+    const session = createSessionClient({ baseUrl: 'https://auth.example.edu', storage: local.storage });
+    const browser = createBrowserSession({ session, fetcher: local.fetcher });
+    assert.equal(await browser.bootstrap(), false);
+    assert.deepEqual(local.calls, ['GET', 'POST', 'GET']);
+    assert.equal(session.read(), null);
+
+    jar.browserSessionId = 'browser-new-staff';
+    jar.restoreSessionId = 'browser-staff';
+    assert.equal(await browser.bootstrap(), false, 'POST must also reject the expired cookie if it changed after GET');
+    assert.equal(session.read(), null);
+
+    delete jar.restoreSessionId;
+    assert.equal(await browser.bootstrap(), true);
+    assert.equal(session.read().browserSessionId, 'browser-new-staff');
+    assert.equal(local.storage.getItem('fptux:session:explicit-login'), null);
+});
+
+test('a token-only expired session requires explicit login when there is no cookie ID to compare', async () => {
+    const local = app({ id: 'staff' });
+    local.session.save({ accessToken: 'old-token', user: { id: 'staff' } });
+    local.session.expire(local.session.read().id);
+    const session = createSessionClient({ baseUrl: 'https://auth.example.edu', storage: local.storage });
+    const browser = createBrowserSession({ session, fetcher: local.fetcher });
+    assert.equal(await browser.bootstrap(), false);
+    assert.deepEqual(local.calls, []);
+    assert.equal(session.read(), null);
+
+    session.acceptLogin({ accessToken: 'new-login', user: { id: 'staff' } }, session.version());
+    assert.equal(session.isExpiredBrowserSession(), false);
+    assert.equal(await browser.bootstrap(), true);
+});
 
 test('both sites restore one Auth cookie despite having completely separate local storage', async () => {
     const jar = { id: 'staff' };
