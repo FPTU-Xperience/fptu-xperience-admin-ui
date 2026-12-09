@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../../services/api.js';
 import { Button, Field } from '../../components/ui/index.js';
+import { useOperationQuery } from '../../hooks/useOperationQuery.js';
 import ClosingDutyXpReview from './ClosingDutyXpReview.jsx';
 
 const date = (value) => new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
@@ -71,14 +73,44 @@ export function ActivityClosingPolicy({ clubId }) {
   );
 }
 
-export default function ActivityClosingReportReview({ activityId, funded = false }) {
+function ClosingFundingStatus({ reservationId, clubId, fundingRevision }) {
+  const { data, loading, error, retry } = useOperationQuery(
+    () => reservationId ? api.request(`/api/v1/raw-funding/reservations/${encodeURIComponent(reservationId)}`) : null,
+    `${reservationId ?? ''}:${fundingRevision}`,
+  );
+  const message = data?.status === 'SETTLED' ? 'Đã quyết toán và ghi điểm được duyệt.'
+    : data?.status === 'REFUNDED' ? 'Khoản giữ quỹ đã được hoàn.'
+    : data?.pendingCandidateMessages > 0 ? `Đang đồng bộ ${data.pendingCandidateMessages} kết quả trước khi quyết toán.`
+    : data?.status === 'RESERVED' && data.closingApproved ? 'Chờ quyết toán XP.'
+    : 'Xem hồ sơ quỹ để xác nhận tình trạng quyết toán.';
+  return (
+    <section className="activity-lifecycle-section closing-funding-status" aria-label="Quyết toán XP">
+      <h4>Quyết toán XP</h4>
+      {reservationId && loading ? <p role="status">Đang tải tình trạng quyết toán…</p>
+        : error ? <><p role="alert">Chưa tải được tình trạng quyết toán.</p><Button onClick={retry}>Thử lại</Button></>
+        : <p role="status">{message}</p>}
+      {clubId === 0 ? (
+        <Button variant="secondary" onClick={() => {
+          const panel = document.getElementById('campus-raw-funding');
+          if (!panel) return;
+          panel.open = true;
+          panel.querySelector('summary')?.focus();
+        }}>Mở quỹ điểm thô</Button>
+      ) : <Link to="/ctsv/clubs?view=bonus">Mở quỹ điểm thô</Link>}
+    </section>
+  );
+}
+
+export default function ActivityClosingReportReview({ activityId, clubId, funded = false, fundingRevision = 0 }) {
   const path = `/api/activities/${activityId}/closing-report`;
   const { data, busy, error, save } = useClosingRequest(path);
   const report = data?.report;
+  const requiresSettlement = data?.fundingReservationId === undefined ? funded : Boolean(data.fundingReservationId);
   return (
     <section className="activity-lifecycle-section">
       <h4>Báo cáo kết thúc</h4>
       {error && <p role="alert">{error}</p>}
+      {!data && !error && <p role="status">Đang tải báo cáo kết thúc…</p>}
       {data && !data.available && <p>Báo cáo mở sau khi hoạt động hoàn thành.</p>}
       {data?.available && (
         <>
@@ -86,7 +118,11 @@ export default function ActivityClosingReportReview({ activityId, funded = false
           <p>{data.totals.registrations} đăng ký · {data.totals.verifiedParticipants} người đã xác minh điểm danh · {data.totals.verifiedCompletions} lượt hoàn thành nhiệm vụ</p>
           {!report && <p>CLB chưa nộp báo cáo.</p>}
           <ConfirmedRoles key={report?.version || 'pending'} activityId={activityId} />
-          {report?.status === 'APPROVED' && (funded ? <p>Báo cáo đã duyệt. Mở Quỹ điểm thô để quyết toán toàn bộ kết quả.</p> : <ClosingDutyXpReview activityId={activityId} />)}
+          {report?.status === 'APPROVED' && (
+            requiresSettlement
+              ? <ClosingFundingStatus reservationId={data.fundingReservationId} clubId={clubId} fundingRevision={fundingRevision} />
+              : <ClosingDutyXpReview activityId={activityId} />
+          )}
           {data.canSubmit && <form key={`submit-${report?.version || 'new'}`} onSubmit={event => {
             event.preventDefault(); const fields = new FormData(event.currentTarget);
             save(path, 'POST', { summary: String(fields.get('summary')).trim(), improvements: String(fields.get('improvements') || '').trim(), expectedVersion: report?.version ?? null },

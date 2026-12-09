@@ -30,7 +30,7 @@ const kinds = {
   BUDGET_INCREASE: 'Bổ sung phân bổ',
 };
 
-export default function RawFundingPanel({ clubId, campus }) {
+export default function RawFundingPanel({ clubId, campus, onChanged }) {
   const { state, season: semester, setSeason: setSemester } = useWorkspace();
   const semesters = state.seasons;
   const [page, setPage] = useState(1);
@@ -40,10 +40,17 @@ export default function RawFundingPanel({ clubId, campus }) {
   const [decisions, setDecisions] = useState({});
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
+  const [writeError, setWriteError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const lock = useRef(false);
   const pending = useRef(null);
+  const scope = JSON.stringify([clubId, campus, semester, page, selected]);
+  const visibleError = writeError?.scope === scope ? writeError.message : error;
+  const reloadFunding = () => {
+    setRevision((value) => value + 1);
+    onChanged?.();
+  };
   useEffect(() => {
     let active = true;
     setData(null);
@@ -97,6 +104,7 @@ export default function RawFundingPanel({ clubId, campus }) {
     lock.current = true;
     setBusy(true);
     setError('');
+    setWriteError(null);
     try {
       await api.request(path, {
         method: 'POST',
@@ -104,10 +112,10 @@ export default function RawFundingPanel({ clubId, campus }) {
         headers: { 'Idempotency-Key': pending.current.key },
       });
       pending.current = null;
-      setRevision((x) => x + 1);
+      reloadFunding();
     } catch (e) {
-      setError(e.message);
-      if (e.status === 409) setRevision((x) => x + 1);
+      setWriteError({ scope, message: e.message });
+      if (e.status === 409) reloadFunding();
     } finally {
       lock.current = false;
       setBusy(false);
@@ -151,10 +159,13 @@ export default function RawFundingPanel({ clubId, campus }) {
           ))}
         </select>
       </label>
-      {error && (
+      {visibleError && (
         <p role="alert">
-          {error}{' '}
-          <button type="button" disabled={busy} onClick={() => setRevision((x) => x + 1)}>
+          {visibleError}{' '}
+          <button type="button" disabled={busy} onClick={() => {
+            setWriteError(null);
+            reloadFunding();
+          }}>
             Tải lại
           </button>
         </p>
