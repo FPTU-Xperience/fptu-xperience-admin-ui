@@ -1,0 +1,151 @@
+.logout-page {
+    min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    padding: 24px 16px;
+    background: radial-gradient(ellipse at 12% 10%, #ffe4b8, transparent 60%),
+        radial-gradient(ellipse at 90% 92%, #ffd7ca, transparent 58%), #fffbf7;
+    color: #211915;
+    font-family: "Be Vietnam Pro", "Inter", system-ui, sans-serif;
+}
+
+.logout-card {
+    width: min(100%, 460px);
+    padding: clamp(24px, 6vw, 40px);
+    border: 1px solid #f0ded4;
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: 0 22px 70px #6d301719;
+}
+
+.logout-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #36231a;
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.logout-brand img {
+    display: block;
+    width: 38px;
+    height: 38px;
+    object-fit: contain;
+}
+
+.logout-body {
+    margin-top: 28px;
+}
+
+.logout-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.logout-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 50px;
+    height: 50px;
+    border-radius: 16px;
+    color: #a6370d;
+    background: #fff0e4;
+}
+
+.logout-icon--done {
+    color: #166247;
+    background: #e7f6ee;
+}
+
+.logout-icon--error {
+    color: #a02626;
+    background: #fff0ee;
+}
+
+.logout-icon--loading svg {
+    animation: logout-spin 950ms linear infinite;
+}
+
+@keyframes logout-spin {
+    to { transform: rotate(1turn); }
+}
+
+.logout-card h1 {
+    margin: 0;
+    font-size: clamp(1.55rem, 5vw, 2rem);
+    line-height: 1.25;
+    font-weight: 700;
+    text-transform: none;
+}
+
+.logout-card p {
+    margin: 0 0 8px;
+    color: #65524a;
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+.logout-heading + p {
+    margin-top: 12px;
+}
+
+.logout-actions {
+    display: grid;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.logout-actions .logout-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 10px;
+    background: #a73912;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.logout-actions .logout-action:hover {
+    background: #872a0a;
+    color: #fff;
+}
+
+.logout-action:focus-visible {
+    outline: 3px solid #a73912;
+    outline-offset: 3px;
+}
+
+.logout-actions p {
+    margin: 0;
+    text-align: center;
+}
+
+.logout-actions progress {
+    display: block;
+    width: 100%;
+    height: 0.4rem;
+    border: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    appearance: none;
+    background: #f4e7df;
+}
+
+.logout-actions progress::-webkit-progress-bar { background: #f4e7df; }
+.logout-actions progress::-webkit-progress-value { background: #a73912; }
+.logout-actions progress::-moz-progress-bar { background: #a73912; }
+
+@media (prefers-reduced-motion: reduce) {
+    .logout-icon--loading svg { animation: none; }
+}

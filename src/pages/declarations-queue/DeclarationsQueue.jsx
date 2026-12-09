@@ -76,6 +76,7 @@ export function DeclarationsQueue() {
   const [totalPages, setTotalPages] = useState(1);
   usePageBound(page, totalPages, !loading && !error, setPage);
   const requestVersion = useRef(0);
+  const canReview = !reviewLoading && !reviewError && review?.canFinalReview;
 
   async function fetchData() {
     const ticket = ++requestVersion.current;
@@ -113,7 +114,7 @@ export function DeclarationsQueue() {
   }, [tab, page, reference]);
 
   // Stats
-  const pendingCount = declarations.filter((d) => d.status === 'SUBMITTED').length;
+  const pendingCount = declarations.filter((d) => d.canFinalReview).length;
   const approvedCount = declarations.filter((d) => d.status === 'APPROVED').length;
   const rejectedCount = declarations.filter((d) => d.status === 'REJECTED').length;
   const clarificationCount = declarations.filter((d) => d.status === 'NEED_CLARIFICATION').length;
@@ -131,7 +132,7 @@ export function DeclarationsQueue() {
 
   async function submitDecision(e) {
     e.preventDefault();
-    if (reviewLock.current || submitting || reviewLoading || reviewError || !review?.canFinalReview)
+    if (reviewLock.current || submitting || !canReview || (reviewDecision === 'APPROVED' && !reviewAttributes))
       return;
     if (reviewNote.trim().length < 10) {
       run(() => {
@@ -141,13 +142,21 @@ export function DeclarationsQueue() {
     }
     reviewLock.current = true;
     setSubmitting(true);
+    const currentDetail = detailVersion.current;
     try {
       const ok = await run(
         async () => {
-          await api.studentAffairs.declarations.review(
-            review.id,
-            declarationReview(review, reviewDecision, reviewNote.trim(), reviewAttributes),
-          );
+          try {
+            await api.studentAffairs.declarations.review(
+              review.id,
+              declarationReview(review, reviewDecision, reviewNote.trim(), reviewAttributes),
+            );
+          } catch (issue) {
+            if (issue.status === 409 && currentDetail === detailVersion.current) {
+              await openReview(review);
+            }
+            throw issue;
+          }
           setReview(null);
           setReviewNote('');
           setReviewDecision('APPROVED');
@@ -172,13 +181,18 @@ export function DeclarationsQueue() {
     setReviewDecision('APPROVED');
     try {
       const data = await api.studentAffairs.declarations.get(d.id);
-      const current = mapDeclaration(data.contribution || data);
+      const detail = data.contribution || data;
+      const current = mapDeclaration({
+        ...detail,
+        studentName: detail.studentName || d.studentName,
+        studentCode: detail.studentCode || d.studentCode,
+      });
       if (String(current.id) !== String(d.id))
         throw new Error('Không xác nhận được hồ sơ đang mở.');
       if (ticket !== detailVersion.current) return;
       setReview(current);
       setReviewAttributes(
-        current.proposedAttributes ? structuredClone(current.proposedAttributes) : null,
+        Array.isArray(current.proposedAttributes?.pillarWeights) ? structuredClone(current.proposedAttributes) : null,
       );
     } catch (error) {
       if (ticket === detailVersion.current)
@@ -209,7 +223,7 @@ export function DeclarationsQueue() {
       {/* Stats */}
       <div className="declarations-queue-content">
         <StatCard
-          label="Chờ duyệt (trang này)"
+          label="Có thể duyệt (trang này)"
           value={pendingCount}
           icon={ShieldAlert}
           note="Trải nghiệm tự khai có minh chứng"
@@ -257,7 +271,7 @@ export function DeclarationsQueue() {
                 setPage(1);
               }}
               items={[
-                { id: 'SUBMITTED', label: 'Chờ duyệt', count: pendingCount },
+                { id: 'SUBMITTED', label: 'Đã nộp' },
                 { id: 'APPROVED', label: 'Đã duyệt', count: approvedCount },
                 { id: 'REJECTED', label: 'Từ chối', count: rejectedCount },
                 { id: 'NEED_CLARIFICATION', label: 'Cần làm rõ' },
@@ -299,6 +313,7 @@ export function DeclarationsQueue() {
               <table className="declarations-queue-table">
                 <thead>
                   <tr>
+                    <th className="declarations-queue-column">XỬ LÝ</th>
                     <th className="declarations-queue-column">SINH VIÊN</th>
                     <th className="declarations-queue-column">TRẢI NGHIỆM</th>
                     <th className="declarations-queue-column">CHIỀU NL</th>
@@ -306,12 +321,16 @@ export function DeclarationsQueue() {
                     <th className="declarations-queue-column">MINH CHỨNG</th>
                     <th className="declarations-queue-column">TRẠNG THÁI</th>
                     <th className="declarations-queue-column">NGÀY NỘP</th>
-                    <th className="declarations-queue-column" />
                   </tr>
                 </thead>
                 <tbody>
                   {filtered.map((d) => (
                     <tr key={d.id} className="declarations-queue-row">
+                      <td className="declarations-queue-cell">
+                        <Button size="sm" variant={d.canFinalReview ? 'primary' : 'secondary'} onClick={() => openReview(d)}>
+                          {d.canFinalReview ? 'Xét duyệt' : 'Chi tiết'}
+                        </Button>
+                      </td>
                       <td className="declarations-queue-cell">
                         <strong className="declarations-queue-value">{d.studentName || '—'}</strong>
                         <small className="declarations-queue-caption">{d.studentCode || '—'}</small>
@@ -371,16 +390,12 @@ export function DeclarationsQueue() {
                       </td>
                       <td className="declarations-queue-cell">
                         <Badge tone={STATUS_TONES[d.status] || 'neutral'}>
-                          {STATUS_LABELS[d.status] || d.status}
+                          {d.status === 'SUBMITTED' && !d.canFinalReview ? 'Đã nộp' : STATUS_LABELS[d.status] || d.status}
                         </Badge>
+                        {d.reviewBlocker && <small className="declarations-queue-review-note">{d.reviewBlocker}</small>}
                       </td>
                       <td className="declarations-queue-cell-2">
                         {date(d.submittedAt || d.createdAt)}
-                      </td>
-                      <td className="declarations-queue-cell">
-                        <Button size="sm" onClick={() => openReview(d)}>
-                          {d.status === 'SUBMITTED' ? 'Xem xét' : 'Chi tiết'}
-                        </Button>
                       </td>
                     </tr>
                   ))}
@@ -427,6 +442,9 @@ export function DeclarationsQueue() {
               </p>
             )}
             <div className="declarations-queue-content-9">
+              {!reviewLoading && !reviewError && review.reviewBlocker && (
+                <p role="status" className="declarations-queue-content-16">{review.reviewBlocker}</p>
+              )}
               {/* Score details */}
               <div className="declarations-queue-content-10">
                 <div className="declarations-queue-content-11">
@@ -497,10 +515,6 @@ export function DeclarationsQueue() {
                 </p>
               )}
 
-              {/* Review form — only for SUBMITTED */}
-              {review.sourceNamespace === 'LEGACY_DECLARATION' && <p className="declarations-queue-description-5">
-                {review.canUpgradeLegacy ? 'Hồ sơ cũ đang chờ sinh viên bổ sung học kỳ và minh chứng riêng tư trên ClubHub. Chưa thể duyệt hoặc ghi điểm.' : 'Hồ sơ lịch sử chỉ đọc. Không tính lại kết quả cũ vào sổ điểm hiện tại.'}
-              </p>}
               {review.evidenceRefs?.map((id, index) => (
                 <Button
                   type="button"
@@ -517,10 +531,10 @@ export function DeclarationsQueue() {
                   Tải minh chứng riêng tư {index + 1}
                 </Button>
               ))}
-              {review.version && reviewAttributes && (
+              {canReview && reviewAttributes && (
                 <fieldset
                   className="declarations-queue-fieldset"
-                  disabled={submitting || review.status !== 'SUBMITTED'}
+                  disabled={submitting}
                 >
                   <legend>Thuộc tính xác minh</legend>
                   {Object.entries({
@@ -609,8 +623,9 @@ export function DeclarationsQueue() {
                   <p>Kiểm tra thuộc tính và minh chứng; tổng tỷ trọng phải bằng 1.</p>
                 </fieldset>
               )}
-              {review.status === 'SUBMITTED' ? (
+              {canReview ? (
                 <>
+                  {!reviewAttributes && <p role="status">Hồ sơ thiếu thuộc tính để ghi nhận điểm. Có thể yêu cầu bổ sung hoặc từ chối.</p>}
                   <Field label="Quyết định" className="declarations-queue-field">
                     <select
                       className="declarations-queue-select"
@@ -649,7 +664,7 @@ export function DeclarationsQueue() {
                         : 'Sinh viên sẽ nhận được thông báo yêu cầu làm rõ cùng nhận xét của bạn.'}
                   </div>
                 </>
-              ) : (
+              ) : review.status !== 'SUBMITTED' && (
                 <div className="declarations-queue-content-16">
                   <b className="declarations-queue-b">
                     {STATUS_LABELS[review.status] || review.status}
@@ -666,7 +681,7 @@ export function DeclarationsQueue() {
               <Button type="button" onClick={() => setReview(null)}>
                 Đóng
               </Button>
-              {review.status === 'SUBMITTED' && (
+              {canReview && (
                 <>
                   <Button
                     type="button"
@@ -696,9 +711,7 @@ export function DeclarationsQueue() {
                     busy={submitting}
                     disabled={
                       submitting ||
-                      reviewLoading ||
-                      Boolean(reviewError) ||
-                      !review.canFinalReview ||
+                      (reviewDecision === 'APPROVED' && !reviewAttributes) ||
                       reviewNote.trim().length < 10
                     }
                   >

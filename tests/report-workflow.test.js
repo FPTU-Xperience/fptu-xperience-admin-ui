@@ -22,13 +22,14 @@ test('only independent CTSV can decide forwarded reports, not admin-only, self, 
     assert.equal(canDecideReport(staff, { ...report, status }), false);
 });
 
-test('rejection requires feedback; current API receives feedback, not invented revision or raw-XP fields', () => {
+test('report decisions carry the reviewed version and a rejection requires feedback', () => {
   assert.throws(() => reportDecision(report, 'reject', '  '));
   assert.throws(() => reportDecision(report, 'request-revision', 'Sửa hồ sơ'));
   assert.deepEqual(reportDecision(report, 'reject', ' Sửa nội dung '), {
     feedback: 'Sửa nội dung',
+    expectedVersion: 4,
   });
-  assert.deepEqual(reportDecision(report, 'approve', ''), { feedback: '' });
+  assert.deepEqual(reportDecision(report, 'approve', ''), { feedback: '', expectedVersion: 4 });
   assert.throws(() => reportDecision({ ...report, status: 'Submitted' }, 'approve', ''));
 });
 
@@ -55,7 +56,7 @@ test('decision uses the inspected endpoint and validates committed identity/stat
     return { ...report, status: 'Approved', version: 5 };
   });
   assert.equal((await workflows.decide(report, 'approve', ' Đồng ý ')).status, 'Approved');
-  assert.deepEqual(sent, ['/api/reports/12/approve', 'POST', { feedback: 'Đồng ý' }]);
+  assert.deepEqual(sent, ['/api/reports/12/approve', 'POST', { feedback: 'Đồng ý', expectedVersion: 4 }]);
   const invalid = createReportWorkflows(client, async () => ({ id: 99, status: 'Approved' }));
   await assert.rejects(invalid.decide(report, 'approve', ''));
 });

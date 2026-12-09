@@ -28,6 +28,9 @@ export function StudentRoster() {
   const context = `${user?.id}:${season}:${campus}:${page}`;
   const [result, setResult] = useState(null),
     [preview, setPreview] = useState(null);
+  const [expiredPreview, setExpiredPreview] = useState(null);
+  const previewDeadline = Date.parse(preview?.expiresAt);
+  const previewExpired = Boolean(preview && (expiredPreview === preview || !(previewDeadline > Date.now())));
   const [revision, setRevision] = useState(0);
   usePageBound(page, result?.totalPages, Boolean(result), setPage);
   const [busy, setBusy] = useState(false),
@@ -38,6 +41,11 @@ export function StudentRoster() {
     commitKey = useRef(null),
     input = useRef(null);
   const previousSeason = useRef(season);
+  useEffect(() => {
+    if (!preview || previewExpired) return;
+    const timeout = setTimeout(() => setExpiredPreview(preview), Math.max(0, previewDeadline - Date.now()));
+    return () => clearTimeout(timeout);
+  }, [preview, previewDeadline, previewExpired]);
   useEffect(() => {
     if (previousSeason.current && previousSeason.current !== season) setPage(1);
     previousSeason.current = season;
@@ -77,7 +85,7 @@ export function StudentRoster() {
     try {
       const value = await contracts.roster.preview(season, file, result.version, campus);
       if (ticket.current === current) {
-        setPreview({ ...value, context });
+        setPreview({ ...value, context, fileName: file.name });
         commitKey.current = crypto.randomUUID();
       }
     } catch (issue) {
@@ -88,7 +96,11 @@ export function StudentRoster() {
     }
   };
   const commit = async () => {
-    if (preview?.context !== context || !preview?.canCommit || lock.current || Date.parse(preview.expiresAt) <= Date.now()) return;
+    if (preview?.context !== context || !preview.canCommit || !(preview.rowCount > 0) || lock.current) return;
+    if (previewExpired || previewDeadline <= Date.now()) {
+      setExpiredPreview(preview);
+      return;
+    }
     lock.current = true;
     setBusy(true);
     setError('');
@@ -128,100 +140,109 @@ export function StudentRoster() {
         <Button onClick={template}>Tải mẫu CSV</Button>
       </PageHeader>
       <Panel title={`Danh sách chính thức · ${season || 'Chưa chọn học kỳ'}`}>
-        <CampusField scope={campusAuthority} value={campus} onChange={setCampus} busy={busy} />
-        {error && <p role="alert">{error}</p>}
-        {notice && <p role="status">{notice}</p>}
-        {!season || !campus ? (
-          <p>Chọn học kỳ ở header và campus để tải roster.</p>
-        ) : !result && !error ? (
-          <p role="status">Đang tải roster…</p>
-        ) : null}
-        {result?.context === context && (
-          <>
-            <p role="status">
-              {result.availability === 'AVAILABLE'
-                ? `${result.totalItems} sinh viên · Nguồn ${result.source || 'IMPORT'}`
-                : 'Học kỳ chưa có roster được nhập.'}
-            </p>
-            <div className="student-roster-content-3">
-              <table className="operation-table">
-                <thead>
-                  <tr>
-                    <th>Mã sinh viên</th>
-                    <th>Họ tên</th>
-                    <th>Email</th>
-                    <th>Trạng thái</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.items.map((row) => (
-                    <tr key={row.userId}>
-                      <td>{row.studentCode}</td>
-                      <td>{row.fullName || '—'}</td>
-                      <td>{row.email}</td>
-                      <td>
-                        {row.active ? 'Đang học' : 'Không hoạt động'}
-                        {!row.accountAvailable && ' · Tài khoản không khả dụng'}
-                      </td>
+        <div className="student-roster-content-2">
+          <CampusField scope={campusAuthority} value={campus} onChange={setCampus} busy={busy} />
+          {error && <p role="alert">{error}</p>}
+          {notice && <p role="status">{notice}</p>}
+          {!season || !campus ? (
+            <p>Chọn học kỳ ở header và campus để tải roster.</p>
+          ) : !result && !error ? (
+            <p role="status">Đang tải roster…</p>
+          ) : null}
+          {result?.context === context && (
+            <>
+              <p role="status">
+                {result.availability === 'AVAILABLE'
+                  ? `${result.totalItems} sinh viên · Nguồn ${result.source || 'IMPORT'}`
+                  : 'Học kỳ chưa có roster được nhập.'}
+              </p>
+              <div className="student-roster-content-3" role="region" aria-label="Bảng sinh viên trong roster" tabIndex={0}>
+                <table className="operation-table">
+                  <thead>
+                    <tr>
+                      <th>Mã sinh viên</th>
+                      <th>Họ tên</th>
+                      <th>Email</th>
+                      <th>Trạng thái</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <PageNavigation
-              page={page}
-              totalPages={Math.max(1, result.totalPages)}
-              total={result.totalItems}
-              onChange={setPage}
-            />
-            <Field
-              label="Nhập CSV UTF-8"
-              hint="Cột email,studentCode,campusCode,status. ACTIVE/INACTIVE; không tạo tài khoản. Xem trước chưa thay roster."
-            >
-              <input
-                ref={input}
-                type="file"
-                accept=".csv"
-                disabled={busy}
-                onChange={(e) => upload(e.target.files[0])}
+                  </thead>
+                  <tbody>
+                    {result.items.map((row) => (
+                      <tr key={row.userId}>
+                        <td>{row.studentCode}</td>
+                        <td>{row.fullName || '—'}</td>
+                        <td>{row.email}</td>
+                        <td>
+                          {row.active ? 'Đang học' : 'Không hoạt động'}
+                          {!row.accountAvailable && ' · Tài khoản không khả dụng'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <PageNavigation
+                page={page}
+                totalPages={Math.max(1, result.totalPages)}
+                total={result.totalItems}
+                onChange={setPage}
               />
-            </Field>
-          </>
-        )}
-        {preview?.context === context && (
-          <section>
-            <h3>Xem trước thay thế toàn bộ roster</h3>
-            <p>
-              {preview.rowCount} dòng · thêm {preview.additions} · cập nhật {preview.updates} · bỏ
-              khỏi danh sách {preview.omissions}.
-            </p>
-            <p>Hết hạn: {new Date(preview.expiresAt).toLocaleString('vi-VN')}.</p>
-            {preview.errors?.length > 0 && (
-              <ul>
-                {preview.errors.map((issue, index) => (
-                  <li key={index}>
-                    Dòng {issue.row} · {issue.field}: {issue.message}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <Button
-              disabled={busy || !preview.canCommit || Date.parse(preview.expiresAt) <= Date.now()}
-              onClick={commit}
-            >
-              Xác nhận thay roster bằng bản xem trước
-            </Button>
-          </section>
-        )}
-        <Button
-          disabled={busy}
-          onClick={() => {
-            setPreview(null);
-            setRevision((x) => x + 1);
-          }}
-        >
-          Tải lại roster
-        </Button>
+              <Field
+                label="Nhập CSV UTF-8"
+                hint="Cột email,studentCode,campusCode,status. ACTIVE/INACTIVE; không tạo tài khoản. Xem trước chưa thay roster."
+              >
+                <input
+                  ref={input}
+                  type="file"
+                  accept=".csv"
+                  disabled={busy}
+                  onChange={(event) => {
+                    const file = event.currentTarget.files[0];
+                    event.currentTarget.value = '';
+                    upload(file);
+                  }}
+                />
+              </Field>
+            </>
+          )}
+          {preview?.context === context && (
+            <section className="student-roster-preview" aria-labelledby="student-roster-preview-title">
+              <h3 id="student-roster-preview-title">Xem trước thay thế toàn bộ roster</h3>
+              <p>{preview.fileName}</p>
+              <p>
+                {preview.rowCount} dòng · thêm {preview.additions} · cập nhật {preview.updates} · bỏ
+                khỏi danh sách {preview.omissions}.
+              </p>
+              <p>Hết hạn: {new Date(preview.expiresAt).toLocaleString('vi-VN')}.</p>
+              {preview.errors?.length > 0 && (
+                <ul>
+                  {preview.errors.map((issue, index) => (
+                    <li key={index}>
+                      Bản ghi dữ liệu {issue.row} · {issue.field}: {issue.message}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {preview.rowCount === 0 && <p role="alert">CSV chưa có bản ghi sinh viên để thay roster.</p>}
+              {previewExpired && <p role="alert">Bản xem trước đã hết hạn. Chọn lại tệp CSV để xem trước mới.</p>}
+              <Button
+                disabled={busy || !preview.canCommit || !(preview.rowCount > 0) || previewExpired}
+                onClick={commit}
+              >
+                Xác nhận thay roster bằng bản xem trước
+              </Button>
+            </section>
+          )}
+          <Button
+            disabled={busy}
+            onClick={() => {
+              setPreview(null);
+              setRevision((x) => x + 1);
+            }}
+          >
+            Tải lại roster
+          </Button>
+        </div>
       </Panel>
     </>
   );

@@ -156,7 +156,7 @@ export default function ActivityApplications() {
                 {!linkedActivity.hasApplication && <p>Hoạt động này không có hồ sơ kế hoạch liên kết.</p>}
                 {!linkedActivity.hasApplication && <>
                   <ActivityContestPanel key={activityId} api={api} activityId={activityId} clubId={linkedActivity.clubId} />
-                  <ActivityClosingReportReview key={`closing-${activityId}`} activityId={activityId} />
+                  <ActivityClosingReportReview key={`closing-${activityId}`} activityId={activityId} clubId={linkedActivity.clubId} />
                 </>}
               </section>
             )}
@@ -292,7 +292,7 @@ export default function ActivityApplications() {
             {detail.activityId && <ActivityRescheduleReview key={detail.activityId} activityId={detail.activityId} />}
             {detail.activityId && <ActivityContestPanel key={`contest-${detail.activityId}`} api={api} activityId={detail.activityId} clubId={detail.clubId} />}
             {detail.activityId && <ActivityPostponement key={`postpone-${detail.activityId}`} api={api} activityId={detail.activityId} />}
-            {detail.activityId && <ActivityClosingReportReview key={`report-${detail.activityId}`} activityId={detail.activityId} />}
+            {detail.activityId && <ActivityClosingReportReview key={`report-${detail.activityId}`} activityId={detail.activityId} clubId={detail.clubId} funded={detail.rawBudget > 0} />}
             {detail.activityId && <ActivityXpSetup key={`xp-${detail.activityId}`} activityId={detail.activityId} semester={detail.period} />}
           </section>
         )}

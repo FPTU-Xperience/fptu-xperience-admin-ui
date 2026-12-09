@@ -10,14 +10,48 @@
   }
 
   .student-roster-content-2 {
-    @apply p-5 space-y-4;
+    @apply min-w-0 space-y-4 p-3 sm:p-5;
   }
 
   .student-roster-content-3 {
     @apply overflow-x-auto;
   }
 
+  .student-roster-content-3 table {
+    min-width: 30rem;
+  }
+
+  .student-roster-content-3 :is(th, td) {
+    padding-inline: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+
+  .student-roster-content-3:focus-visible {
+    @apply rounded outline-2 outline-offset-2;
+  }
+
   .student-roster-content-4 {
     @apply p-5 border-t border-border;
+  }
+
+  .student-roster-preview {
+    @apply grid min-w-0 gap-3 rounded-lg border border-border bg-[#f8f9fb] p-3 sm:p-4;
+    overflow-wrap: anywhere;
+  }
+
+  .student-roster-preview h3 {
+    @apply font-semibold;
+  }
+
+  .student-roster-preview ul {
+    @apply list-disc space-y-1 pl-5;
+  }
+
+  .student-roster-preview [role='alert'] {
+    @apply rounded-md bg-red-50 px-3 py-2 text-red-800;
+  }
+
+  .student-roster-preview .button-root {
+    @apply justify-self-start whitespace-normal;
   }
 }

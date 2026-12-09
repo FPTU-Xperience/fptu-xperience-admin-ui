@@ -45,8 +45,7 @@ export function createReportWorkflows(client, write) {
     },
     async decide(snapshot, decision, feedback) {
       const body = reportDecision(snapshot, decision, feedback);
-      // The current BE review DTO has no expectedVersion. Re-read to catch known stale views;
-      // this does not replace atomic server concurrency, tracked in the review contract.
+      // Catch stale views before writing. The API also checks the submitted version at save.
       const current = await client.reports.getById(snapshot.id);
       if (current.version !== snapshot.version || current.status !== snapshot.status)
         throw Object.assign(new Error('Báo cáo đã thay đổi. Tải lại trước khi quyết định.'), {

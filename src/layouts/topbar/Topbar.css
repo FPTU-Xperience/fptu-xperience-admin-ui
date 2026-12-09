@@ -1,6 +1,21 @@
 @reference '../../index.css';
 
 @layer utilities {
+  .topbar-button-2 { position: relative; }
+
+  .topbar-notification-count {
+    position: absolute;
+    top: -4px;
+    right: -5px;
+    min-width: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #bf4317;
+    color: #fff;
+    font-size: 10px;
+    line-height: 16px;
+    text-align: center;
+  }
   .topbar-header {
     @apply min-h-[66px] min-w-0 flex justify-between items-center gap-3 px-4 sm:px-6 lg:px-8 bg-white border-b border-[#e9ebee];
   }
