@@ -87,12 +87,17 @@ export function createSessionClient({ baseUrl, storage = globalThis.localStorage
     const current = read();
     if (!current || expectedId && current.id !== expectedId || expired) return;
     expired = true;
-    storage.setItem(EXPLICIT_LOGIN_KEY, '1');
+    storage.setItem(EXPLICIT_LOGIN_KEY, current.browserSessionId || '1');
     clear(current.id);
   }
   function acknowledgeExpiry() {
     expired = false;
     notify();
+  }
+  function isExpiredBrowserSession(browserSessionId) {
+    const blockedId = storage.getItem(EXPLICIT_LOGIN_KEY);
+    // A token-only session has no browser cookie ID to compare until the user signs in again.
+    return blockedId === '1' || Boolean(blockedId && blockedId === browserSessionId);
   }
   function subscribe(callback) {
     const changed = (event) => {
@@ -208,7 +213,7 @@ export function createSessionClient({ baseUrl, storage = globalThis.localStorage
     return save(data);
   };
   return { read, save, clear, expire, acknowledgeExpiry, isExpired: () => expired,
-    requiresExplicitLogin: () => storage.getItem(EXPLICIT_LOGIN_KEY) === '1',
+    isExpiredBrowserSession,
     subscribe, refresh, authFetch, logout, url, version, acceptLogin, authenticate, beginAuthentication,
     isAuthenticating: () => authenticating > 0, isLoggingOut: () => loggingOut };
 }
