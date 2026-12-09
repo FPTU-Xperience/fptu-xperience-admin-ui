@@ -43,6 +43,7 @@ export default function CampusActivities() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [fundingRevision, setFundingRevision] = useState(0);
   const lock = useRef(false);
   const pending = useRef(null);
   const row = rows.find((item) => item.id === selected);
@@ -124,6 +125,7 @@ export default function CampusActivities() {
   };
   const draft =
     row && !row.clubId && row.publicationStatus === 'DRAFT' && row.handover?.status !== 'PENDING';
+  const requiresFundingApproval = draft && row.rawBudget > 0 && !row.fundingReservationId;
   const canEditDraft = !row || (draft && !row.publishAtUtc && !row.fundingReservationId);
   const readTagSelection = (fields) => {
     try {
@@ -137,9 +139,9 @@ export default function CampusActivities() {
   return (
     <section className="activity-lifecycle-section">
       <h3>Hoạt động do CTSV tạo</h3>
-      <details>
+      <details id="campus-raw-funding">
         <summary>Quỹ điểm thô hoạt động cấp cơ sở</summary>
-        <RawFundingPanel clubId={0} />
+        <RawFundingPanel clubId={0} onChanged={() => setFundingRevision((value) => value + 1)} />
       </details>
       {error && <p role="alert">{error}</p>}
       {clubQuery.error && (
@@ -322,7 +324,9 @@ export default function CampusActivities() {
         <ActivityClosingReportReview
           key={`club-report-${row.id}`}
           activityId={row.id}
+          clubId={row.clubId}
           funded={Boolean(row.fundingReservationId)}
+          fundingRevision={fundingRevision}
         />
       )}
       {row && (
@@ -343,7 +347,7 @@ export default function CampusActivities() {
       {row?.fundingReservationId && !row.clubId && (
         <ActivityFinalRoles key={`funded-roles-${row.id}`} api={api} activityId={row.id} />
       )}
-      {draft && row.rawBudget > 0 && !row.fundingReservationId && (
+      {requiresFundingApproval && (
         <Button
           type="button"
           disabled={busy || !row.policyVersion}
@@ -361,7 +365,7 @@ export default function CampusActivities() {
       )}
       {draft && (
         <>
-          {!row.handover && !row.publishAtUtc && (
+          {(!row.handover || row.handover.status === 'REJECTED') && !row.publishAtUtc && (
             <form
               onSubmit={(event) => {
                 event.preventDefault();
@@ -393,6 +397,7 @@ export default function CampusActivities() {
             key={`publish-${row.version}`}
             onSubmit={(event) => {
               event.preventDefault();
+              if (requiresFundingApproval) return;
               const f = new FormData(event.currentTarget);
               save(
                 `${base}/${row.id}/publish`,
@@ -430,7 +435,8 @@ export default function CampusActivities() {
                 defaultValue={local(row.registrationClosesAt)}
               />
             </Field>
-            <Button type="submit" disabled={busy}>
+            {requiresFundingApproval && <p role="status">Duyệt và giữ quỹ điểm thô trước khi công khai hoạt động.</p>}
+            <Button type="submit" disabled={busy || requiresFundingApproval}>
               Lưu mốc công khai
             </Button>
           </form>
