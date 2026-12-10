@@ -6,7 +6,11 @@
   }
 
   .field-label {
-    @apply text-[11px] font-medium text-[#63738a];
+    @apply text-[11px] font-medium text-[#63738a] flex items-center gap-1;
+  }
+
+  .field-required {
+    @apply text-[#d34f4f] font-bold;
   }
 
   .field-hint {

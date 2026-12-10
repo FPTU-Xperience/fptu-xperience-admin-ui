@@ -18,7 +18,15 @@
   }
 
   .declarations-queue-input {
-    @apply ml-auto h-[35px] px-3 border border-[#e1e4e9] rounded-[7px] text-[11px] text-[#718094] bg-white min-w-[200px];
+    @apply h-[35px] px-3 border border-[#e1e4e9] rounded-[7px] text-[11px] text-[#718094] bg-white min-w-[200px] flex-1;
+  }
+
+  .declarations-queue-search-wrapper {
+    @apply flex items-center gap-2 ml-auto min-w-[200px] max-w-[400px];
+  }
+
+  .declarations-queue-reload-btn {
+    @apply h-[35px] w-[35px] px-0;
   }
 
   .declarations-queue-content-4 {

@@ -31,7 +31,7 @@ export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss(), floorPlanLanguages()],
     server: {
-      port: 5173,
+      port: 5174,
       strictPort: true,
       watch: { ignored: ['**/.qa/**', '**/.tmp/**'] },
     },

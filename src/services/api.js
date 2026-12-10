@@ -597,6 +597,17 @@ export const api = {
         });
       },
     },
+    // Verified Contributions (versioned experience records)
+    contributions: {
+      get: (id) => api.get(`/api/contributions/${encodeURIComponent(id)}`),
+      review: async (id, payload) => {
+        const key = await operationKey('contribution-review', id, payload);
+        return request(`/api/contributions/${encodeURIComponent(id)}/reviews`, {
+          method: 'POST', body: payload,
+          headers: { 'Idempotency-Key': key },
+        });
+      },
+    },
     // Benchmark (6+1 chiều)
     benchmarks: {
       list: (params) => api.get('/api/v1/student-affairs/benchmarks', params),
