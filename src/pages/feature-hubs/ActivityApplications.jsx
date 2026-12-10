@@ -19,6 +19,16 @@ import ActivityContestPanel from '../../components/activity-contest/ActivityCont
 import './ActivityLifecycle.css';
 
 const contracts = createImplementedContracts(api);
+const effortLabels = {
+  T1: 'T1 · Tối đa 2 giờ (10 điểm nền)',
+  T2: 'T2 · Nửa ngày (25 điểm nền)',
+  T3: 'T3 · 8–30 giờ (60 điểm nền)',
+  T4: 'T4 · 30–100 giờ (150 điểm nền)',
+  T5: 'T5 · Dự án cả kỳ (400 điểm nền)',
+};
+const roleLabels = { Participant: 'Người tham gia', Contributor: 'Người đóng góp', Product: 'Tạo sản phẩm', Organizer: 'Ban tổ chức', Leader: 'Chủ trì' };
+const pillarLabels = { Academic: 'Học tập', Research: 'Nghiên cứu', Global: 'Quốc tế', CultureSports: 'Thể thao & văn hóa', Community: 'Cộng đồng', Entrepreneurship: 'Khởi nghiệp' };
+const formatRaw = value => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 4 }).format(value);
 export default function ActivityApplications() {
   const { user } = useAuth();
   const { season } = useWorkspace();
@@ -240,13 +250,23 @@ export default function ActivityApplications() {
               {detail.period} · {detail.startTimeUtc} — {detail.endTimeUtc}
             </p>
             {detail.startTimeUtc && Date.parse(detail.startTimeUtc) <= Date.now() && detail.status === 'SUBMITTED' && <p role="alert">Lịch bắt đầu đã qua. Yêu cầu CLB cập nhật lịch rồi gửi duyệt lại.</p>}
-            {detail.rawBudget != null && <p>Dự toán điểm thô: {detail.rawBudget}. <Link to="/ctsv/clubs?view=bonus">Kiểm tra quỹ điểm CLB</Link></p>}
+            {detail.rawBudget != null ? (
+              <div>
+                <h4>Quỹ điểm đề xuất</h4>
+                <p><strong>{formatRaw(detail.rawBudget)} điểm thô</strong> sẽ được giữ quỹ nếu duyệt kế hoạch. <Link to="/ctsv/clubs?view=bonus">Kiểm tra quỹ điểm CLB</Link></p>
+                {detail.fundingAttributes && <>
+                  <p>Mức công sức: {effortLabels[detail.fundingAttributes.tier] || detail.fundingAttributes.tier}</p>
+                  <p>Trụ cột: {detail.fundingAttributes.pillarWeights?.map(({ pillar, weight }) => `${pillarLabels[pillar] || pillar} (${formatRaw(weight * 100)}%)`).join(', ')}</p>
+                </>}
+                <p>Điểm thực tế được quyết toán sau khi tổng kết và kết quả đóng góp được duyệt.</p>
+              </div>
+            ) : <p>Hồ sơ không đề xuất quỹ điểm.</p>}
             <p><strong>{detail.venueIds?.length ? 'Phòng đề xuất' : 'Địa điểm'}</strong> · {detail.location}</p>
             {detail.activityTypeLabel && <p><strong>Loại hoạt động · Trụ cột XP</strong> · {detail.activityTypeLabel}</p>}
             <ul>
               {detail.actions.map((action) => (
                 <li key={action.clientId}>
-                  {action.name} · {action.expectedPeople} người · {action.verificationMethod}
+                  {action.name} · {roleLabels[action.contributionRole] || action.contributionRole} · {action.expectedPeople} người · {action.expectedOccurrencesPerPerson} lượt/người · {action.verificationMethod === 'ATTENDANCE' ? 'Điểm danh' : 'Nghiệm thu phần việc'}
                 </li>
               ))}
             </ul>
