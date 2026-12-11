@@ -30,13 +30,16 @@ function attachFieldIdentity(node, fallbackId, state) {
   });
 }
 
-export function Field({ label, hint, children, className = '' }) {
+export function Field({ label, hint, children, className = '', required }) {
   const fallbackId = useId();
   const state = { count: 0, firstId: null };
   const enhancedChildren = attachFieldIdentity(children, fallbackId, state);
   return (
     <label className={`field-root ${className}`} htmlFor={state.firstId || undefined}>
-      <span className="field-label">{label}</span>
+      <span className="field-label">
+        {label}
+        {required && <span className="field-required" aria-hidden="true">*</span>}
+      </span>
       {enhancedChildren}
       {hint && <small className="field-hint">{hint}</small>}
     </label>
