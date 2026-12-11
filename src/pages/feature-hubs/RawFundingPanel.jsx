@@ -30,6 +30,12 @@ const kinds = {
   BUDGET_INCREASE: 'Bổ sung phân bổ',
 };
 
+const capacitySegments = [
+  ['spent', 'XP đã phát'],
+  ['reserved', 'XP đã duyệt · Chờ phát'],
+  ['available', 'XP còn khả dụng'],
+];
+
 export default function RawFundingPanel({ clubId, campus, onChanged }) {
   const { state, season: semester, setSeason: setSemester } = useWorkspace();
   const semesters = state.seasons;
@@ -38,6 +44,7 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
   const [detail, setDetail] = useState(null);
   const [selected, setSelected] = useState('');
   const [decisions, setDecisions] = useState({});
+  const [shortfallResolution, setShortfallResolution] = useState('');
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const [writeError, setWriteError] = useState(null);
@@ -80,6 +87,7 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
     let active = true;
     setDetail(null);
     setDecisions({});
+    setShortfallResolution('');
     setReason('');
     if (selected)
       api
@@ -130,13 +138,26 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
         x.sourceType !== 'CLOSING_DUTY' ||
         decisions[x.id].role),
   );
-  const estimate = candidates.reduce((sum, row) => {
-    if (decisions[row.id]?.decision !== 'APPROVE') return sum;
+  const approvedPoints = (row) => {
+    if (decisions[row.id]?.decision !== 'APPROVE') return 0;
     const role = row.sourceType === 'CLOSING_DUTY' ? decisions[row.id]?.role : 'Participant';
-    return sum + (row.awardOptions?.find((x) => x.role === role)?.rawPoints ?? 0);
-  }, 0);
-  const decide = (id, value) =>
+    return row.awardOptions?.find((option) => option.role === role)?.rawPoints ?? 0;
+  };
+  const units = (value) => Math.round(value * 10000);
+  const estimatedUnits = candidates.reduce((sum, row) => sum + units(approvedPoints(row)), 0);
+  const estimate = estimatedUnits / 10000;
+  const remainingUnits = detail ? units(detail.budget) - units(detail.spent) : 0;
+  const missingUnits = Math.max(0, estimatedUnits - remainingUnits);
+  const shortfall = missingUnits / 10000;
+  const canTopUp = Boolean(data) && units(data.available) >= missingUnits;
+  const scaledPoints = (row) => Number(BigInt(units(approvedPoints(row))) * BigInt(remainingUnits) / BigInt(estimatedUnits));
+  const adjustedTotal = shortfall > 0 && shortfallResolution === 'PRORATE'
+    ? candidates.reduce((sum, row) => sum + scaledPoints(row), 0)
+    : estimate;
+  const decide = (id, value) => {
     setDecisions((current) => ({ ...current, [id]: { ...current[id], ...value } }));
+    setShortfallResolution('');
+  };
   return (
     <section className="raw-funding-panel" aria-label="Quỹ điểm thô">
       <h3>Quỹ điểm thô theo học kỳ</h3>
@@ -173,19 +194,25 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
       {semester && !data && !error && <p role="status">Đang tải quỹ điểm…</p>}
       {data && (
         <>
-          <dl className="raw-funding-balances">
-            {[
-              ['granted', 'Đã cấp'],
-              ['available', 'Khả dụng'],
-              ['reserved', 'Đang giữ'],
-              ['spent', 'Đã ghi điểm'],
-            ].map(([key, label]) => (
-              <div key={key}>
-                <dt>{label}</dt>
-                <dd>{amount(data[key])} điểm thô</dd>
-              </div>
-            ))}
-          </dl>
+          <section className="raw-funding-capacity" aria-label="Dung lượng quỹ XP">
+            <div className="raw-funding-capacity-heading">
+              <span>XP đã phân bổ <strong>{amount(data.spent + data.reserved)}</strong></span>
+              <span>Tổng XP được cấp <strong>{amount(data.granted)}</strong></span>
+            </div>
+            <div className="raw-funding-capacity-bar" aria-hidden="true">
+              {data.granted > 0 && capacitySegments.map(([key]) => (
+                <span key={key} data-balance={key} style={{ width: `${100 * data[key] / data.granted}%` }} />
+              ))}
+            </div>
+            <dl className="raw-funding-capacity-legend">
+              {capacitySegments.map(([key, label]) => (
+                <div key={key}>
+                  <dt><span className="raw-funding-capacity-dot" data-balance={key} aria-hidden="true" />{label}</dt>
+                  <dd>{amount(data[key])} XP</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
           {data.capabilities.canGrant && (
             <form
               onSubmit={(e) => {
@@ -343,7 +370,10 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
                             </label>
                           )}
                         {x.sourceType !== 'CLOSING_DUTY' && x.awardOptions?.[0] && (
-                          <p>{amount(x.awardOptions[0].rawPoints)} điểm thô nếu được duyệt</p>
+                          <p>{amount(x.awardOptions[0].rawPoints)} XP kiến nghị</p>
+                        )}
+                        {shortfall > 0 && shortfallResolution === 'PRORATE' && decisions[x.id]?.decision === 'APPROVE' && (
+                          <p><strong>XP sau khi chia lại: {amount(scaledPoints(x))}</strong></p>
                         )}
                       </fieldset>
                     ))}
@@ -358,21 +388,44 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
                       disabled={busy}
                     />
                   </label>
-                  <p>
-                    Tổng dự kiến theo lựa chọn: {amount(estimate)} điểm thô. Điểm chỉ được ghi khi
-                    toàn bộ quyết toán thành công.
-                  </p>
+                  {detail.status === 'RESERVED' && (
+                    <div className="raw-funding-settlement-summary" data-shortfall={shortfall > 0}>
+                      <p>XP kiến nghị theo lựa chọn <strong>{amount(estimate)}</strong> · Quỹ còn giữ <strong>{amount(remainingUnits / 10000)}</strong></p>
+                      {shortfall > 0 && (
+                        <fieldset disabled={busy || !detail.canSettle || !complete}>
+                          <legend>Thiếu {amount(shortfall)} XP so với quỹ đã duyệt</legend>
+                          <label>
+                            <input type="radio" name="shortfallResolution" value="TOP_UP" disabled={!canTopUp}
+                              checked={shortfallResolution === 'TOP_UP'} onChange={() => setShortfallResolution('TOP_UP')} />
+                            Bù {amount(shortfall)} điểm từ quỹ khả dụng và giữ nguyên XP kiến nghị
+                          </label>
+                          {!canTopUp && <small>Quỹ khả dụng chưa đủ để bù phần chênh lệch.</small>}
+                          <label>
+                            <input type="radio" name="shortfallResolution" value="PRORATE"
+                              checked={shortfallResolution === 'PRORATE'} onChange={() => setShortfallResolution('PRORATE')} />
+                            Giảm theo cùng tỷ lệ và làm tròn xuống từng khoản XP
+                          </label>
+                          {shortfallResolution === 'PRORATE' && <p>Sẽ ghi <strong>{amount(adjustedTotal)} XP</strong> · Hoàn quỹ {amount(remainingUnits / 10000 - adjustedTotal)} điểm dư.</p>}
+                        </fieldset>
+                      )}
+                      <small>XP chỉ được ghi khi quyết toán thành công.</small>
+                    </div>
+                  )}
+                  {detail.status === 'SETTLED' && <p>Đã ghi {amount(detail.spent)} XP.</p>}
                   {detail.status === 'RESERVED' && (
                     <div className="raw-funding-actions">
                       <button
                         type="button"
                         disabled={
                           busy || reason.trim().length < 5 || !detail.canSettle || !complete
+                          || (shortfall > 0 && (!shortfallResolution || shortfallResolution === 'TOP_UP' && !canTopUp))
                         }
                         onClick={() =>
                           mutate(`/api/v1/raw-funding/reservations/${selected}/settle`, {
                             expectedVersion: detail.version,
                             reason: reason.trim(),
+                            ...(shortfall > 0 && { shortfallResolution }),
+                            ...(shortfall > 0 && shortfallResolution === 'TOP_UP' && { expectedAccountVersion: data.version }),
                             decisions: candidates.map((x) => ({
                               id: x.id,
                               expectedVersion: x.version,
