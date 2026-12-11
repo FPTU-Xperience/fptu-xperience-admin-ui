@@ -1,7 +1,7 @@
 import './DeclarationsQueue.css';
 import { useListQuery, usePageBound } from '../../hooks/useListQuery.js';
 import { useEffect, useRef, useState } from 'react';
-import { ExternalLink, FileCheck2, ShieldAlert, ShieldCheck, X } from 'lucide-react';
+import { Download, ExternalLink, FileCheck2, ShieldAlert, ShieldCheck } from 'lucide-react';
 import api from '../../services/api.js';
 import { mapDeclaration, declarationReview } from '../../utils/declaration-contract.js';
 import { date } from '../../utils/format.js';
@@ -46,6 +46,52 @@ const STATUS_TONES = {
   APPROVED: 'green',
   REJECTED: 'red',
   NEED_CLARIFICATION: 'neutral',
+};
+
+const REVIEW_FIELDS = {
+  tier: {
+    label: 'Mức công sức',
+    options: { T1: 'T1', T2: 'T2', T3: 'T3', T4: 'T4', T5: 'T5' },
+  },
+  role: {
+    label: 'Vai trò đóng góp',
+    options: {
+      Participant: 'Người tham gia',
+      Contributor: 'Người đóng góp',
+      Product: 'Người tạo sản phẩm',
+      Organizer: 'Người tổ chức',
+      Leader: 'Người dẫn dắt',
+    },
+  },
+  scale: {
+    label: 'Quy mô',
+    options: {
+      Club: 'Câu lạc bộ',
+      Campus: 'Campus',
+      FptEducation: 'Tổ chức Giáo dục FPT',
+      National: 'Quốc gia',
+      International: 'Quốc tế',
+    },
+  },
+  result: {
+    label: 'Kết quả',
+    options: {
+      None: 'Không có',
+      Finalist: 'Vào vòng chung kết',
+      Prize: 'Đạt giải',
+      RealWorldOutput: 'Kết quả ứng dụng thực tế',
+    },
+  },
+};
+
+const REVIEW_PILLARS = [
+  'Academic', 'Research', 'Global', 'CultureSports', 'Community', 'Entrepreneurship', 'RealWorldWork',
+];
+
+const REVIEW_DECISIONS = {
+  APPROVED: { label: 'Phê duyệt', action: 'Phê duyệt' },
+  NEED_CLARIFICATION: { label: 'Cần làm rõ', action: 'Yêu cầu bổ sung' },
+  REJECTED: { label: 'Từ chối', action: 'Từ chối trải nghiệm' },
 };
 
 export function DeclarationsQueue() {
@@ -211,6 +257,11 @@ export function DeclarationsQueue() {
   function capabilityColor(code) {
     const found = CAPABILITIES.find((c) => c.code === code);
     return found ? found.color : '#888';
+  }
+
+  function closeReview() {
+    detailVersion.current++;
+    setReview(null);
   }
 
   return (
@@ -424,320 +475,239 @@ export function DeclarationsQueue() {
       </nav>
       {review && (
         <Modal
-          title={review.studentName || 'Trải nghiệm tự khai'}
-          description={`${review.studentCode || ''} · ${review.activityName || review.activity || ''}`}
+          title={review.activityName || review.activity || 'Trải nghiệm tự khai'}
+          description={[review.studentName, review.studentCode].filter(Boolean).join(' · ')}
           wide
-          onClose={() => {
-            detailVersion.current++;
-            setReview(null);
-          }}
+          className="declaration-review"
+          onClose={closeReview}
         >
-          <form onSubmit={submitDecision}>
-            {reviewLoading && <p role="status">Đang tải trạng thái và quyền xét duyệt hiện tại…</p>}
-            {reviewError && (
-              <p role="alert">
-                {reviewError}{' '}
-                <button type="button" onClick={() => openReview(review)}>
-                  Thử lại
-                </button>
-              </p>
-            )}
-            <div className="declarations-queue-content-9">
+          <form className="declaration-review-form" onSubmit={submitDecision}>
+            <div className="declaration-review-body">
+              {reviewLoading && <p className="declaration-review-notice" role="status">Đang tải hồ sơ…</p>}
+              {reviewError && (
+                <div className="declaration-review-notice declaration-review-error" role="alert">
+                  <p>{reviewError}</p>
+                  <Button type="button" onClick={() => openReview(review)}>Thử lại</Button>
+                </div>
+              )}
               {!reviewLoading && !reviewError && review.reviewBlocker && (
-                <p role="status" className="declarations-queue-content-16">{review.reviewBlocker}</p>
+                <p className="declaration-review-notice" role="status">{review.reviewBlocker}</p>
               )}
-              {/* Score details */}
-              <div className="declarations-queue-content-10">
-                <div className="declarations-queue-content-11">
-                  <p className="declarations-queue-description">XPERIENCE POINT</p>
-                  <p className="declarations-queue-description-2">
-                    {typeof review.awardedScore === 'number'
-                      ? review.awardedScore
-                      : review.suggestedScore || '—'}
-                  </p>
-                </div>
-                <div className="declarations-queue-content-12">
-                  <p className="declarations-queue-description-3">CHIỀU NĂNG LỰC</p>
-                  <span
-                    className="declarations-queue-text-8"
-                    style={{ background: capabilityColor(review.capability) }}
-                  >
-                    {capabilityLabel(review.capability)}
-                  </span>
-                </div>
-                <div className="declarations-queue-content-12">
-                  <p className="declarations-queue-description-3">CÔNG THỨC</p>
-                  <p className="declarations-queue-description-4">
-                    {review.calculation
-                      ? `${review.calculation.tierBase} × ${review.calculation.cappedRoleScale} × (1 + ${review.calculation.resultBonus}) = ${review.calculation.rawPoints} XP`
-                      : review.status === 'APPROVED' ? 'Chưa có bảng tính đã xác minh' : review.proposedFormula || 'Chưa có bảng tính'}
-                  </p>
-                </div>
+              <div className="declaration-review-meta">
+                <Badge tone={STATUS_TONES[review.status] || 'neutral'}>
+                  {review.status === 'SUBMITTED' && !review.canFinalReview
+                    ? 'Đã nộp'
+                    : STATUS_LABELS[review.status] || review.status}
+                </Badge>
+                <span>{review.referenceLabel}</span>
               </div>
-              {review.reviewedWeights.length > 0 && (
-                <dl>
-                  {review.reviewedWeights.map(({ pillar, weight }) => {
-                    const points = review.calculation?.allocatedPoints?.[pillar];
-                    return (
-                      <div key={pillar}>
-                        <dt>{capabilityLabel(pillar)}</dt>
-                        <dd>Tỷ trọng {weight}{typeof points === 'number' ? ` · ${points} XP` : ''}</dd>
-                      </div>
-                    );
-                  })}
-                </dl>
-              )}
 
-              {/* Evidence */}
-              <p className="declarations-queue-description-5">
-                {review.referenceLabel}. Cần kiểm tra minh chứng trước khi quyết định.
-              </p>
+              <section className="declaration-review-score" aria-label="Thông tin điểm">
+                <div className="declaration-review-xp">
+                  <span>{typeof review.awardedScore === 'number'
+                    ? 'XP đã xác minh'
+                    : review.status === 'APPROVED' ? 'XP đã ghi nhận' : 'XP đề xuất'}</span>
+                  <strong>{(review.status === 'APPROVED' ? review.awardedScore : review.suggestedScore) ?? '—'}</strong>
+                </div>
+                <dl className="declaration-review-score-details">
+                  <div>
+                    <dt>Chiều năng lực</dt>
+                    <dd>{review.capability?.split(',').map((pillar) => capabilityLabel(pillar.trim())).join(', ') || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt>Công thức tính điểm</dt>
+                    <dd>
+                      {review.calculation
+                        ? `${review.calculation.tierBase} × ${review.calculation.cappedRoleScale} × (1 + ${review.calculation.resultBonus}) = ${review.calculation.rawPoints} XP`
+                        : review.status === 'APPROVED'
+                          ? 'Chưa có bảng tính đã xác minh'
+                          : review.proposedFormula || 'Chưa có bảng tính'}
+                    </dd>
+                  </div>
+                </dl>
+                {review.reviewedWeights.length > 0 && (
+                  <dl className="declaration-review-weights">
+                    {review.reviewedWeights.map(({ pillar, weight }) => {
+                      const points = review.calculation?.allocatedPoints?.[pillar];
+                      return (
+                        <div key={pillar}>
+                          <dt>{capabilityLabel(pillar)}</dt>
+                          <dd>Tỷ trọng {weight}{typeof points === 'number' ? ` · ${points} XP` : ''}</dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
+                )}
+              </section>
+
               {review.referringClubId && (
-                <aside className="declarations-queue-description-5">
-                  <strong>{review.referenceStateLabel}</strong>
-                  <p>
-                    Nhận xét của CLB: {review.clubReviewReason || 'Chưa có nhận xét được trả về.'}
-                  </p>
-                  <p>
-                    Người xét tại CLB: #{review.clubReviewedBy || '—'} · Người chuyển hồ sơ: #
-                    {review.ctsvSubmittedBy || '—'}
-                  </p>
-                  <p>
-                    Tham chiếu CLB chưa cộng điểm. CTSV kiểm tra độc lập trước quyết định cuối cùng.
-                  </p>
+                <aside className="declaration-review-notice">
+                  <h3>{review.referenceStateLabel}</h3>
+                  <p>Nhận xét của CLB: {review.clubReviewReason || 'Chưa có nhận xét được trả về.'}</p>
+                  <p>Người xét tại CLB: #{review.clubReviewedBy || '—'} · Người chuyển hồ sơ: #{review.ctsvSubmittedBy || '—'}</p>
+                  <p>CTSV kiểm tra minh chứng và quyết định ghi nhận điểm.</p>
                 </aside>
               )}
-              <h3 className="declarations-queue-subheading">Minh chứng đính kèm</h3>
-              {(review.evidenceUrls || []).length > 0 ? (
-                <div className="declarations-queue-content-13">
-                  {(review.evidenceUrls || []).map((url, i) => (
-                    <a
-                      key={i}
-                      href={url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="declarations-queue-link-2"
-                    >
-                      <ExternalLink size={13} />
-                      Minh chứng {i + 1}
+              <section className="declaration-review-section" aria-labelledby="declaration-evidence-heading">
+                <h3 id="declaration-evidence-heading">Minh chứng đính kèm</h3>
+                {!review.evidenceUrls.length && !review.evidenceRefs?.length && (
+                  <p className="declaration-review-hint">Không có minh chứng đính kèm.</p>
+                )}
+                <div className="declaration-review-evidence">
+                  {review.evidenceUrls.map((url, index) => (
+                    <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="declaration-review-link">
+                      <ExternalLink size={16} aria-hidden="true" />
+                      Minh chứng {index + 1}
                     </a>
                   ))}
-                </div>
-              ) : (
-                <p className="declarations-queue-description-5">
-                  {review.evidenceRefs?.length
-                    ? 'Minh chứng được lưu riêng tư. Tải từng tệp bên dưới để kiểm tra.'
-                    : 'Không có minh chứng đính kèm.'}
-                </p>
-              )}
-
-              {review.evidenceRefs?.map((id, index) => (
-                <Button
-                  type="button"
-                  key={id}
-                  onClick={() =>
-                    run(() =>
-                      api.downloadBlob(
-                        `/api/contributions/evidence/${encodeURIComponent(id)}/download`,
-                        `evidence-${id}`,
-                      ),
-                    )
-                  }
-                >
-                  Tải minh chứng riêng tư {index + 1}
-                </Button>
-              ))}
-              {canReview && reviewAttributes && (
-                <fieldset
-                  className="declarations-queue-fieldset"
-                  disabled={submitting}
-                >
-                  <legend>Thuộc tính xác minh</legend>
-                  {Object.entries({
-                    tier: ['T1', 'T2', 'T3', 'T4', 'T5'],
-                    role: ['Participant', 'Contributor', 'Product', 'Organizer', 'Leader'],
-                    scale: ['Club', 'Campus', 'FptEducation', 'National', 'International'],
-                    result: ['None', 'Finalist', 'Prize', 'RealWorldOutput'],
-                  }).map(([field, values]) => (
-                    <Field
-                      key={field}
-                      label={
-                        {
-                          tier: 'Mức công sức',
-                          role: 'Vai trò đóng góp',
-                          scale: 'Quy mô',
-                          result: 'Kết quả',
-                        }[field]
+                  {review.evidenceRefs?.map((id, index) => (
+                    <Button
+                      type="button"
+                      icon={Download}
+                      key={id}
+                      onClick={() =>
+                        run(() =>
+                          api.downloadBlob(
+                            `/api/contributions/evidence/${encodeURIComponent(id)}/download`,
+                            `evidence-${id}`,
+                          ),
+                        )
                       }
                     >
-                      <select
-                        id={`review-attribute-${field}`}
-                        name={`review-${field}`}
-                        value={reviewAttributes[field]}
-                        onChange={(event) =>
-                          setReviewAttributes((current) => ({
-                            ...current,
-                            [field]: event.target.value,
-                          }))
-                        }
-                      >
-                        {values.map((value) => (
-                          <option key={value}>{value}</option>
-                        ))}
-                      </select>
-                    </Field>
+                      Tải minh chứng riêng tư {index + 1}
+                    </Button>
                   ))}
-                  {reviewAttributes.pillarWeights.map((weight, index) => (
-                    <div key={index} className="declarations-queue-content-14">
-                      <Field label="Trụ cột">
+                </div>
+              </section>
+
+              {canReview && reviewAttributes && (
+                <fieldset className="declaration-review-section" disabled={submitting}>
+                  <legend>Thuộc tính xác minh</legend>
+                  <div className="declaration-review-fields">
+                    {Object.entries(REVIEW_FIELDS).map(([field, { label, options }]) => (
+                      <Field key={field} label={label}>
                         <select
-                          value={weight.pillar}
+                          id={`review-attribute-${field}`}
+                          name={`review-${field}`}
+                          value={reviewAttributes[field]}
                           onChange={(event) =>
                             setReviewAttributes((current) => ({
                               ...current,
-                              pillarWeights: current.pillarWeights.map((item, i) =>
-                                i === index ? { ...item, pillar: event.target.value } : item,
-                              ),
+                              [field]: event.target.value,
                             }))
                           }
                         >
-                          {[
-                            'Academic',
-                            'Research',
-                            'Global',
-                            'CultureSports',
-                            'Community',
-                            'Entrepreneurship',
-                            'RealWorldWork',
-                          ].map((pillar) => (
-                            <option key={pillar}>{pillar}</option>
+                          {Object.entries(options).map(([value, text]) => (
+                            <option key={value} value={value}>{text}</option>
                           ))}
                         </select>
                       </Field>
-                      <Field label="Tỷ trọng">
-                        <input
-                          type="number"
-                          min="0.0001"
-                          max="1"
-                          step="0.0001"
-                          required
-                          value={weight.weight}
-                          onChange={(event) =>
-                            setReviewAttributes((current) => ({
-                              ...current,
-                              pillarWeights: current.pillarWeights.map((item, i) =>
-                                i === index
-                                  ? { ...item, weight: Number(event.target.value) }
-                                  : item,
-                              ),
-                            }))
-                          }
-                        />
-                      </Field>
+                    ))}
+                  </div>
+                  {reviewAttributes.pillarWeights.length > 0 && (
+                    <div className="declaration-review-pillar-fields">
+                      {reviewAttributes.pillarWeights.map((weight, index) => (
+                        <div key={index} className="declaration-review-fields">
+                          <Field label="Trụ cột">
+                            <select
+                              value={weight.pillar}
+                              onChange={(event) =>
+                                setReviewAttributes((current) => ({
+                                  ...current,
+                                  pillarWeights: current.pillarWeights.map((item, i) =>
+                                    i === index ? { ...item, pillar: event.target.value } : item,
+                                  ),
+                                }))
+                              }
+                            >
+                              {REVIEW_PILLARS.map((pillar) => (
+                                <option key={pillar} value={pillar}>{capabilityLabel(pillar)}</option>
+                              ))}
+                            </select>
+                          </Field>
+                          <Field label="Tỷ trọng">
+                            <input
+                              type="number"
+                              min="0.0001"
+                              max="1"
+                              step="0.0001"
+                              required
+                              value={weight.weight}
+                              onChange={(event) =>
+                                setReviewAttributes((current) => ({
+                                  ...current,
+                                  pillarWeights: current.pillarWeights.map((item, i) =>
+                                    i === index ? { ...item, weight: Number(event.target.value) } : item,
+                                  ),
+                                }))
+                              }
+                            />
+                          </Field>
+                        </div>
+                      ))}
+                      <p className="declaration-review-hint">Tổng tỷ trọng phải bằng 1.</p>
                     </div>
-                  ))}
-                  <p>Kiểm tra thuộc tính và minh chứng; tổng tỷ trọng phải bằng 1.</p>
+                  )}
                 </fieldset>
               )}
+
               {canReview ? (
-                <>
-                  {!reviewAttributes && <p role="status">Hồ sơ thiếu thuộc tính để ghi nhận điểm. Có thể yêu cầu bổ sung hoặc từ chối.</p>}
-                  <Field label="Quyết định" className="declarations-queue-field">
-                    <select
-                      className="declarations-queue-select"
-                      value={reviewDecision}
-                      onChange={(e) => setReviewDecision(e.target.value)}
-                    >
-                      <option value="APPROVED">Phê duyệt — ghi nhận điểm</option>
-                      <option value="REJECTED">Từ chối — không ghi nhận điểm</option>
-                      <option value="NEED_CLARIFICATION">Cần làm rõ — yêu cầu bổ sung</option>
-                    </select>
-                  </Field>
-                  <Field label="Nhận xét phê duyệt *" className="declarations-queue-fieldset">
+                <fieldset className="declaration-review-section" disabled={submitting}>
+                  <legend>Quyết định xét duyệt</legend>
+                  {!reviewAttributes && (
+                    <p className="declaration-review-notice" role="status">
+                      Hồ sơ thiếu thuộc tính ghi nhận điểm. Có thể yêu cầu bổ sung hoặc từ chối.
+                    </p>
+                  )}
+                  <div className="declaration-review-decisions">
+                    {Object.entries(REVIEW_DECISIONS).map(([value, { label }]) => (
+                      <label className="declaration-review-option" key={value}>
+                        <input
+                          type="radio"
+                          name="declaration-decision"
+                          value={value}
+                          checked={reviewDecision === value}
+                          onChange={() => setReviewDecision(value)}
+                        />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                  <Field label="Nhận xét" hint="Từ 10 đến 1.000 ký tự.">
                     <textarea
                       required
                       rows={3}
                       minLength={10}
                       maxLength={1000}
                       value={reviewNote}
-                      onChange={(e) => setReviewNote(e.target.value)}
-                      placeholder="Mô tả kết quả kiểm tra minh chứng, cơ sở quyết định…"
+                      onChange={(event) => setReviewNote(event.target.value)}
+                      placeholder="Ghi kết quả kiểm tra minh chứng và cơ sở quyết định"
                     />
                   </Field>
-                  <div
-                    className={`declarations-queue-content-15 ${
-                      reviewDecision === 'APPROVED'
-                        ? 'declarations-queue-content-state-active'
-                        : reviewDecision === 'REJECTED'
-                          ? 'declarations-queue-content-state-inactive-active'
-                          : 'declarations-queue-content-state-inactive-inactive'
-                    }`}
-                  >
-                    {reviewDecision === 'APPROVED'
-                      ? 'Xperience Point sẽ được ghi nhận theo chính sách đã phê duyệt.'
-                      : reviewDecision === 'REJECTED'
-                        ? 'Trải nghiệm sẽ bị từ chối, sinh viên có thể nộp lại với minh chứng bổ sung.'
-                        : 'Sinh viên sẽ nhận được thông báo yêu cầu làm rõ cùng nhận xét của bạn.'}
-                  </div>
-                </>
+                </fieldset>
               ) : review.status !== 'SUBMITTED' && (
-                <div className="declarations-queue-content-16">
-                  <b className="declarations-queue-b">
-                    {STATUS_LABELS[review.status] || review.status}
-                  </b>
-                  <p className="declarations-queue-description-6">
-                    {review.reviewNote || review.review?.reviewNote || '—'}
-                  </p>
-                </div>
+                <section className="declaration-review-section" aria-labelledby="declaration-note-heading">
+                  <h3 id="declaration-note-heading">Nhận xét xét duyệt</h3>
+                  <p>{review.reviewNote || review.review?.reviewNote || '—'}</p>
+                </section>
               )}
             </div>
 
-            {/* Footer */}
-            <div className="declarations-queue-content-17">
-              <Button type="button" onClick={() => setReview(null)}>
-                Đóng
-              </Button>
+            <div className="declaration-review-footer">
+              <Button type="button" onClick={closeReview}>Đóng</Button>
               {canReview && (
-                <>
-                  <Button
-                    type="button"
-                    variant="danger-soft"
-                    icon={X}
-                    onClick={() => {
-                      setReviewDecision('REJECTED');
-                    }}
-                    disabled={submitting}
-                  >
-                    Từ chối
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => {
-                      setReviewDecision('NEED_CLARIFICATION');
-                    }}
-                    disabled={submitting}
-                  >
-                    Cần làm rõ
-                  </Button>
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    icon={ShieldCheck}
-                    busy={submitting}
-                    disabled={
-                      submitting ||
-                      (reviewDecision === 'APPROVED' && !reviewAttributes) ||
-                      reviewNote.trim().length < 10
-                    }
-                  >
-                    {reviewDecision === 'APPROVED'
-                      ? 'Phê duyệt'
-                      : reviewDecision === 'REJECTED'
-                        ? 'Từ chối trải nghiệm'
-                        : 'Yêu cầu bổ sung'}
-                  </Button>
-                </>
+                <Button
+                  type="submit"
+                  variant={reviewDecision === 'REJECTED' ? 'danger' : 'primary'}
+                  icon={reviewDecision === 'APPROVED' ? ShieldCheck : undefined}
+                  busy={submitting}
+                  disabled={
+                    (reviewDecision === 'APPROVED' && !reviewAttributes) ||
+                    reviewNote.trim().length < 10
+                  }
+                >
+                  {REVIEW_DECISIONS[reviewDecision].action}
+                </Button>
               )}
             </div>
           </form>

@@ -4,7 +4,7 @@ import { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import { IconButton } from '../button/Button.jsx';
 
-export function Modal({ title, description, children, onClose, wide = false }) {
+export function Modal({ title, description, children, onClose, wide = false, className = '' }) {
   const { toast, dismissToast } = useWorkspace() || {};
   const ref = useRef();
   const titleId = useId();
@@ -20,7 +20,7 @@ export function Modal({ title, description, children, onClose, wide = false }) {
   }, []);
   return (
     <dialog
-      className={`modal-root ${wide ? 'modal-wide' : ''}`}
+      className={`modal-root ${wide ? 'modal-wide' : ''} ${className}`}
       ref={ref}
       aria-labelledby={titleId}
       onCancel={onClose}

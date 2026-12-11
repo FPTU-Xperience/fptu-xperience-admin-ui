@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ArrowRight, CalendarDays, ChevronDown, Info, RefreshCw } from 'lucide-react';
 import { useListQuery, usePageBound } from '../../hooks/useListQuery.js';
 import api from '../../services/api.js';
 import { createImplementedContracts } from '../../services/implemented-contracts.js';
@@ -9,7 +9,7 @@ import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { clubDirectoryParams } from '../../utils/club-scope.js';
 import { activityReviewError } from '../../utils/activity-review-error.js';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Button, Field, Panel } from '../../components/ui/index.js';
+import { Button, Empty, Field, Panel } from '../../components/ui/index.js';
 import { PageNavigation } from '../../components/operations/operation-state/OperationState.jsx';
 import ActivityApplicationSummary from './ActivityApplicationSummary.jsx';
 import ActivityRescheduleReview from './ActivityRescheduleReview.jsx';
@@ -42,6 +42,8 @@ export default function ActivityApplications() {
     [reason, setReason] = useState('');
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
+  const [openingId, setOpeningId] = useState(null);
+  const reviewCard = useRef(null);
   usePageBound(page, list?.totalPages, Boolean(list), setPage);
   const ticket = useRef(0),
     lock = useRef(false),
@@ -67,6 +69,7 @@ export default function ActivityApplications() {
     setList(null);
     setLinkedActivity(null);
     setDetail(null);
+    setOpeningId(null);
     setHistory([]);
     setError('');
     setReason('');
@@ -103,10 +106,16 @@ export default function ActivityApplications() {
       ticket.current++;
     };
   }, [activityId, clubId, season, status, page, revision, user?.id]);
+  useEffect(() => {
+    if (activityId || !detail) return;
+    reviewCard.current?.focus({ preventScroll: true });
+    reviewCard.current?.scrollIntoView({ block: 'start' });
+  }, [activityId, detail]);
   const open = async (id) => {
     const current = ++ticket.current;
     setError('');
     setDetail(null);
+    setOpeningId(id);
     setHistory([]);
     setReason('');
     pending.current = null;
@@ -121,6 +130,8 @@ export default function ActivityApplications() {
       }
     } catch (issue) {
       if (current === ticket.current) setError(issue.message);
+    } finally {
+      if (current === ticket.current) setOpeningId(null);
     }
   };
   const review = async (decision) => {
@@ -153,7 +164,15 @@ export default function ActivityApplications() {
   const startHasPassed = Boolean(detail?.startTimeUtc && Date.parse(detail.startTimeUtc) <= Date.now());
 
   return (
-    <Panel title="Kế hoạch hoạt động CLB">
+    <Panel
+      title="Kế hoạch hoạt động CLB"
+      className="activity-review-panel"
+      action={
+        <Button type="button" icon={RefreshCw} disabled={busy} onClick={() => setRevision((x) => x + 1)}>
+          Tải lại hồ sơ
+        </Button>
+      }
+    >
       <div className="activity-lifecycle activity-review-workspace">
         {activityId ? (
           <>
@@ -171,66 +190,109 @@ export default function ActivityApplications() {
             )}
             {!linkedActivity && !error && <p role="status">Đang mở hoạt động…</p>}
           </>
-        ) : <>
-        <Field label="Câu lạc bộ">
-          <select
-            value={clubId}
-            disabled={busy}
-            onChange={(e) => {
-              setClubId(e.target.value);
-              setStatus('SUBMITTED');
-              setPage(1);
-            }}
-          >
-            <option value="">Tất cả CLB trong phạm vi quản lý</option>
-            {clubs.map((club) => (
-              <option key={club.id} value={club.id}>
-                {club.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        {clubId && (
-          <Field label="Trạng thái kế hoạch">
-            <select value={status} disabled={busy} onChange={(event) => {
-              setStatus(event.target.value);
-              setPage(1);
-            }}>
-              <option value="SUBMITTED">Chờ CTSV duyệt</option>
-              <option value="APPROVED">Đã duyệt</option>
-              <option value="">Tất cả trạng thái</option>
-            </select>
-          </Field>
+        ) : (
+          <section className="activity-review-queue" aria-labelledby="activity-review-queue-title">
+            <div className="activity-review-filters">
+              <Field label="Câu lạc bộ">
+                <select
+                  value={clubId}
+                  disabled={busy}
+                  onChange={(event) => {
+                    setClubId(event.target.value);
+                    setStatus('SUBMITTED');
+                    setPage(1);
+                  }}
+                >
+                  <option value="">Tất cả CLB trong phạm vi quản lý</option>
+                  {clubs.map((club) => (
+                    <option key={club.id} value={club.id}>{club.name}</option>
+                  ))}
+                </select>
+              </Field>
+              {clubId && (
+                <Field label="Trạng thái kế hoạch">
+                  <select
+                    value={status}
+                    disabled={busy}
+                    onChange={(event) => {
+                      setStatus(event.target.value);
+                      setPage(1);
+                    }}
+                  >
+                    <option value="SUBMITTED">Chờ CTSV duyệt</option>
+                    <option value="APPROVED">Đã duyệt</option>
+                    <option value="">Tất cả trạng thái</option>
+                  </select>
+                </Field>
+              )}
+            </div>
+            {clubsError && <p role="alert">Không tải được bộ lọc CLB. {clubsError}</p>}
+            {clubId && <ActivityClosingPolicy key={clubId} clubId={clubId} />}
+            <div className="activity-review-queue-heading">
+              <h3 id="activity-review-queue-title">
+                {!clubId || status === 'SUBMITTED' ? 'Hồ sơ chờ duyệt' : 'Danh sách hồ sơ'}
+              </h3>
+              <p><Info size={15} aria-hidden="true" /> Hoạt động ở trạng thái chưa công bố sau khi duyệt.</p>
+            </div>
+            {error && <p role="alert">{error}</p>}
+            {!list && !error && <p className="activity-review-queue-message" role="status">Đang tải hồ sơ…</p>}
+            {list?.items.length > 0 && (
+              <ul className="activity-review-queue-list" aria-label="Danh sách kế hoạch">
+                {list.items.map((row) => {
+                  const title = row.title || `Hồ sơ ${row.id}`;
+                  const clubName = clubs.find((club) => String(club.id) === String(row.clubId))?.name || `CLB #${row.clubId}`;
+                  const selected = detail?.id === row.id;
+                  const rowStatus = row.status === 'SUBMITTED' ? 'Chờ CTSV duyệt' : statusLabel(row.status);
+                  return (
+                    <li key={row.id}>
+                      <button
+                        type="button"
+                        className="activity-review-queue-row"
+                        aria-label={`Mở hồ sơ ${title} — ${clubName} — ${rowStatus}`}
+                        aria-current={selected || undefined}
+                        aria-busy={openingId === row.id || undefined}
+                        disabled={busy || openingId === row.id}
+                        onClick={() => open(row.id)}
+                      >
+                        <span className="activity-review-queue-icon"><CalendarDays size={19} aria-hidden="true" /></span>
+                        <span className="activity-review-queue-name">
+                          <strong>{title}</strong>
+                          <small>{clubName}</small>
+                        </span>
+                        <span className="activity-review-status" data-status={row.status}>
+                          {rowStatus}
+                        </span>
+                        <span className="activity-review-queue-action">
+                          {openingId === row.id ? 'Đang mở…' : selected ? 'Đang xem' : 'Mở hồ sơ'}
+                          <ArrowRight size={16} aria-hidden="true" />
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {list?.items.length === 0 && (
+              <Empty title={!clubId || status === 'SUBMITTED' ? 'Không có kế hoạch chờ duyệt' : 'Không có kế hoạch phù hợp'} />
+            )}
+            {list && (
+              <PageNavigation
+                page={page}
+                totalPages={Math.max(1, list.totalPages)}
+                total={list.totalItems}
+                onChange={setPage}
+              />
+            )}
+          </section>
         )}
-        {clubsError && <p role="alert">Không tải được bộ lọc CLB. {clubsError}</p>}
-        {clubId && <ActivityClosingPolicy key={clubId} clubId={clubId} />}
-        <p>Duyệt kế hoạch sẽ tạo hoạt động ở trạng thái chưa công bố.</p>
-        {error && <p role="alert">{error}</p>}
-        {!list && !error && <p role="status">Đang tải hồ sơ…</p>}
-        {list && (
-          <>
-            <ul>
-              {list.items.map((row) => (
-                <li key={row.id}>
-                  <Button disabled={busy} onClick={() => open(row.id)}>
-                    {row.title || `Hồ sơ ${row.id}`} · {clubs.find((club) => String(club.id) === String(row.clubId))?.name || `CLB #${row.clubId}`} · {row.status === 'SUBMITTED' ? 'Chờ CTSV duyệt' : statusLabel(row.status)}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-            {!list.items.length && <p>{!clubId || status === 'SUBMITTED' ? 'Không có kế hoạch chờ duyệt.' : 'Không có kế hoạch phù hợp.'}</p>}
-            <PageNavigation
-              page={page}
-              totalPages={Math.max(1, list.totalPages)}
-              total={list.totalItems}
-              onChange={setPage}
-            />
-          </>
-        )}
-        </>}
         {activityId && error && <p role="alert">{error}</p>}
         {detail && (
-          <section className="activity-lifecycle-section activity-review-card" aria-labelledby="activity-review-title">
+          <section
+            ref={reviewCard}
+            tabIndex={-1}
+            className="activity-lifecycle-section activity-review-card"
+            aria-labelledby="activity-review-title"
+          >
             <ActivityApplicationSummary
               detail={detail}
               clubName={detailClubName}
@@ -295,9 +357,6 @@ export default function ActivityApplications() {
             {detail.activityId && <ActivityXpSetup key={`xp-${detail.activityId}`} activityId={detail.activityId} semester={detail.period} />}
           </section>
         )}
-        <Button disabled={busy} onClick={() => setRevision((x) => x + 1)}>
-          Tải lại hồ sơ
-        </Button>
       </div>
     </Panel>
   );
