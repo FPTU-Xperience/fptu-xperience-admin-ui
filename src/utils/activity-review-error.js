@@ -1,5 +1,7 @@
 const messages = {
   APPLICATION_SCHEDULE_EXPIRED: 'Lịch bắt đầu đã qua. Yêu cầu CLB cập nhật lịch rồi gửi duyệt lại.',
+  ACTION_AWARD_LIMIT_BELOW_PLAN:
+    'Giới hạn lượt cấp XP thấp hơn số lượt dự kiến. Kiểm tra từng phần việc và chọn Yêu cầu bổ sung để CLB cập nhật.',
   RAW_FUNDING_NOT_GRANTED:
     'CLB chưa được cấp quỹ điểm thô trong học kỳ của hồ sơ. Kiểm tra và cấp quỹ trước khi duyệt.',
   RAW_BUDGET_EXCEEDED:

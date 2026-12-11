@@ -77,7 +77,15 @@ export default function ActivityApplicationSummary({ detail, clubName, scheduleE
               </div>
               <div>
                 <dt>Mục tiêu</dt>
-                <dd>{detail.objective?.trim() || 'Chưa có mục tiêu'}</dd>
+                <dd>
+                  {detail.objectiveDetails?.length ? (
+                    <ul>{detail.objectiveDetails.map(({ title, description }, index) => (
+                      <li key={index}><strong>{title}</strong>{description && <div>{description}</div>}</li>
+                    ))}</ul>
+                  ) : detail.objectives?.length ? (
+                    <ul>{detail.objectives.map((objective, index) => <li key={index}>{objective}</li>)}</ul>
+                  ) : detail.objective?.trim() || 'Chưa có mục tiêu'}
+                </dd>
               </div>
               {detail.activityTypeLabel && (
                 <div>
@@ -98,6 +106,8 @@ export default function ActivityApplicationSummary({ detail, clubName, scheduleE
                     {action.contributionRole && <span>{roleLabels[action.contributionRole] || action.contributionRole}</span>}
                     <span>{number(action.expectedPeople)} người</span>
                     {action.expectedOccurrencesPerPerson != null && <span>{number(action.expectedOccurrencesPerPerson)} lượt/người</span>}
+                    {action.maxAwardsPerPerson != null && <span>Tối đa {number(action.maxAwardsPerPerson)} lượt/người</span>}
+                    {action.maxAwardCount != null && <span>Tối đa {number(action.maxAwardCount)} lượt tổng cộng</span>}
                     <span className="activity-review-verification">
                       {verificationLabels[action.verificationMethod] || action.verificationMethod}
                     </span>

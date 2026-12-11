@@ -114,6 +114,23 @@
   gap: .85rem;
   min-width: 0;
 }
+
+.booking-admin-attendance-map {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.booking-admin-attendance-map > button { justify-self: start; }
+
+.booking-admin-attendance-map__canvas {
+  height: clamp(240px, 45vh, 360px);
+  overflow: hidden;
+  border-radius: 8px;
+  background: #f1f5f9;
+}
+
+.booking-admin-attendance-map__canvas .maplibregl-interactive { cursor: crosshair; }
 .booking-admin-maps section {
   border: 1px solid var(--booking-admin-border);
   border-radius: .8rem;

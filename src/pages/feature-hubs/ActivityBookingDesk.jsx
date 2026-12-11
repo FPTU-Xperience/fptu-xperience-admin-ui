@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { Building2, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Package, Plus, RefreshCw, Timer } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useCampusScope } from '../../hooks/useCampusScope.js';
@@ -9,6 +9,7 @@ import CampusBookingMaps, { FloorPlan, FloorPlanDialog } from './CampusBookingMa
 import './ActivityBookingDesk.css';
 
 const base = '/api/activity-bookings';
+const CampusAttendanceMap = lazy(() => import('./CampusAttendanceMap.jsx'));
 const timezone = 'Asia/Ho_Chi_Minh';
 const statuses = {
   PENDING: 'Chờ xử lý', CONFIRMED: 'Đã xử lý', CANCELLED: 'Đã hủy',
@@ -100,7 +101,7 @@ function ReviewDialog({ row, catalog, onClose, onSaved }) {
 
   return (
     <Modal wide title={`Yêu cầu #${row.id} · ${row.activityTitle}`}
-      description={`${row.clubName} · Phiên #${row.sessionId} · ${dateTime(row.startsAtUtc)} – ${dateTime(row.endsAtUtc)}`}
+      description={`${row.clubName} · ${row.sessionId ? `Phiên #${row.sessionId}` : `Hồ sơ #${row.applicationId}`} · ${dateTime(row.startsAtUtc)} – ${dateTime(row.endsAtUtc)}`}
       onClose={(event) => {
         if (busy) event?.preventDefault();
         else onClose();
@@ -185,14 +186,19 @@ function ReviewDialog({ row, catalog, onClose, onSaved }) {
   );
 }
 
-function CatalogDialog({ path, editor, onClose, onSaved }) {
+function CatalogDialog({ path, editor, attendanceLocations, onClose, onSaved }) {
   const { kind, item, layout } = editor;
   const isVenue = kind === 'venues';
   const isCutoff = kind === 'cutoff';
   const isLayout = kind === 'layout';
+  const isAttendanceLocation = kind === 'attendance-location';
+  const buildingOptionsId = useId();
   const sharedFloor = item && layout && item.floor !== layout.floor ? layout.floor : null;
   const [layoutType, setLayoutType] = useState(item?.floor ? 'floor' : item?.building ? 'building' : 'campus');
   const [point, setPoint] = useState({ x: item?.planX ?? '', y: item?.planY ?? '' });
+  const [attendancePoint, setAttendancePoint] = useState({
+    latitude: item?.latitude ?? '', longitude: item?.longitude ?? '',
+  });
   const [area, setArea] = useState((sharedFloor ? item.planAreasByFloor?.[sharedFloor] : item?.planArea) || '');
   const [draft, setDraft] = useState(null);
   const [error, setError] = useState('');
@@ -206,7 +212,11 @@ function CatalogDialog({ path, editor, onClose, onSaved }) {
     const common = { code: fields.get('code')?.trim(), name: fields.get('name')?.trim(), isBookable: fields.has('bookable') };
     const sharedAreas = sharedFloor ? { ...item.planAreasByFloor, [sharedFloor]: area } : undefined;
     if (sharedFloor && !area) delete sharedAreas[sharedFloor];
-    const body = isCutoff ? { day: int('day'), time: `${fields.get('time')}:00` }
+    const body = isAttendanceLocation ? {
+      building: editor.create ? fields.get('building').trim() : item.building,
+      latitude: int('latitude'), longitude: int('longitude'), createOnly: Boolean(editor.create),
+    }
+      : isCutoff ? { day: int('day'), time: `${fields.get('time')}:00` }
       : isLayout ? { building: fields.get('building')?.trim(), floor: fields.get('floor')?.trim(),
         imageUrl: fields.get('imageUrl')?.trim(), planX: fields.has('planX') ? int('planX') : null,
         planY: fields.has('planY') ? int('planY') : null }
@@ -221,7 +231,7 @@ function CatalogDialog({ path, editor, onClose, onSaved }) {
     setError('');
     try {
       await api.request(`${path}/${kind}`, { method: 'PUT', body });
-      onSaved(isCutoff ? 'Đã lưu hạn nhận theo tuần.' : isLayout ? 'Đã lưu sơ đồ.' : 'Đã lưu danh mục.');
+      onSaved(isAttendanceLocation ? 'Đã lưu tọa độ điểm danh.' : isCutoff ? 'Đã lưu hạn nhận theo tuần.' : isLayout ? 'Đã lưu sơ đồ.' : 'Đã lưu danh mục.');
     } catch (issue) {
       setError(describe(issue));
     } finally {
@@ -243,11 +253,29 @@ function CatalogDialog({ path, editor, onClose, onSaved }) {
   };
   const resource = isVenue ? 'địa điểm' : 'thiết bị';
   return (
-    <Modal wide={Boolean(layout?.imageUrl)} title={isCutoff ? 'Hạn nhận yêu cầu theo tuần' : isLayout ? 'Cấu hình bản đồ và sơ đồ' : item ? `Sửa ${resource}` : `Thêm ${resource}`}
+    <Modal wide={Boolean(layout?.imageUrl) || isAttendanceLocation} title={isAttendanceLocation
+      ? editor.create ? 'Thêm cơ sở' : `Tọa độ điểm danh · ${item.building || 'Campus mặc định'}`
+      : isCutoff ? 'Hạn nhận yêu cầu theo tuần' : isLayout ? 'Cấu hình bản đồ và sơ đồ' : item ? `Sửa ${resource}` : `Thêm ${resource}`}
       onClose={(event) => { if (busy) event?.preventDefault(); else onClose(); }}>
       <form className="booking-admin-dialog" onSubmit={submit}>
         <fieldset disabled={busy} className="booking-admin-fields">
-          {isCutoff ? (
+          {isAttendanceLocation ? (
+            <>
+              {editor.create && <Field label="Tên cơ sở hoặc tòa nhà">
+                <input name="building" required maxLength={80} placeholder="Ví dụ: Nhà Văn hóa" />
+              </Field>}
+              <Suspense fallback={<p role="status">Đang tải bản đồ…</p>}>
+                <CampusAttendanceMap initialCenter={editor.create ? editor.center : item} point={attendancePoint}
+                  onPick={setAttendancePoint} disabled={busy} />
+              </Suspense>
+              <div className="booking-admin-fields-grid">
+                <Field label="Vĩ độ"><input name="latitude" type="number" step="any" min={-90} max={90} required
+                  value={attendancePoint.latitude} onChange={(event) => setAttendancePoint({ ...attendancePoint, latitude: event.target.value })} /></Field>
+                <Field label="Kinh độ"><input name="longitude" type="number" step="any" min={-180} max={180} required
+                  value={attendancePoint.longitude} onChange={(event) => setAttendancePoint({ ...attendancePoint, longitude: event.target.value })} /></Field>
+              </div>
+            </>
+          ) : isCutoff ? (
             <>
               <p>Hạn nhận nằm trong tuần liền trước tuần diễn ra phiên, theo giờ Việt Nam. Yêu cầu gửi sau hạn sẽ có nhãn để CTSV xem xét.</p>
               <Field label="Ngày trong tuần"><select name="day" defaultValue={item?.cutoffDay || 5}>
@@ -281,7 +309,12 @@ function CatalogDialog({ path, editor, onClose, onSaved }) {
                   <>
                     <Field label="Loại địa điểm"><input name="type" required maxLength={40} defaultValue={item?.venueType} placeholder="Phòng học, hội trường…" /></Field>
                     <Field label="Sức chứa"><input name="capacity" type="number" min={0} max={2147483647} required defaultValue={item?.capacity ?? 0} /></Field>
-                    <Field label="Tòa nhà"><input name="building" maxLength={80} defaultValue={layout?.building ?? item?.building} readOnly={Boolean(layout)} /></Field>
+                    <Field label="Tòa nhà"><input name="building" maxLength={80} defaultValue={layout?.building ?? item?.building}
+                      list={buildingOptionsId} readOnly={Boolean(layout)} />
+                      <datalist id={buildingOptionsId}>
+                        {Object.keys(attendanceLocations ?? {}).filter(Boolean).map((building) => <option key={building} value={building} />)}
+                      </datalist>
+                    </Field>
                     <Field label="Tầng"><input name="floor" maxLength={40} defaultValue={layout?.floor ?? item?.floor} readOnly={Boolean(layout)} /></Field>
                     <Field label="Vị trí ngang (%)"><input name="planX" type="number" min={0} max={100} value={point.x}
                       onChange={(event) => setPoint({ ...point, x: event.target.value })} /></Field>
@@ -418,7 +451,7 @@ function CampusDesk({ campus, userId, mapsOnly }) {
                     <article key={row.id}>
                       <div className="booking-admin-row"><Badge status={row.status} />{row.isLate && <Badge status="PENDING">Gửi muộn</Badge>}</div>
                       <h3>{row.activityTitle}</h3>
-                      <p>{row.clubName} · Yêu cầu #{row.id} · Phiên #{row.sessionId}</p>
+                      <p>{row.clubName} · Yêu cầu #{row.id} · {row.sessionId ? `Phiên #${row.sessionId}` : `Hồ sơ #${row.applicationId}`}</p>
                       <p>{dateTime(row.startsAtUtc)} – {dateTime(row.endsAtUtc)}</p>
                       <p>{venueStatuses[row.venueStatus]}{confirmedRooms(row).length > 0 && data && ` · ${venueLabels(data.venues, confirmedRooms(row))}`} · {row.equipment.length} loại thiết bị</p>
                       <Button variant={row.canManage ? 'primary' : 'secondary'} disabled={!data} onClick={() => setOpen(row)}>{row.canManage ? 'Xử lý yêu cầu' : 'Xem kết quả'}</Button>
@@ -453,7 +486,8 @@ function CampusDesk({ campus, userId, mapsOnly }) {
       }} onSaved={saved} />}
       {editor?.kind === 'floor-plan'
         ? <FloorPlanDialog path={path} editor={editor} userId={userId} describe={describe} onClose={() => setEditor(null)} onSaved={saved} />
-        : editor && <CatalogDialog path={path} editor={editor} onClose={() => setEditor(null)} onSaved={saved} />}
+        : editor && <CatalogDialog path={path} editor={editor} attendanceLocations={data?.attendanceLocations}
+          onClose={() => setEditor(null)} onSaved={saved} />}
     </div>
   );
 }

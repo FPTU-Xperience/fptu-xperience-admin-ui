@@ -4,6 +4,7 @@ import api from '../../services/api.js';
 import { Button, Field } from '../../components/ui/index.js';
 import { useOperationQuery } from '../../hooks/useOperationQuery.js';
 import ClosingDutyXpReview from './ClosingDutyXpReview.jsx';
+import './ActivityLifecycle.css';
 
 const date = (value) => new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
 const roles = { PARTICIPANT: 'Người tham gia', STAFF: 'Staff', HOST: 'Host' };
@@ -125,11 +126,18 @@ export default function ActivityClosingReportReview({ activityId, clubId, funded
           )}
           {data.canSubmit && <form key={`submit-${report?.version || 'new'}`} onSubmit={event => {
             event.preventDefault(); const fields = new FormData(event.currentTarget);
-            save(path, 'POST', { summary: String(fields.get('summary')).trim(), improvements: String(fields.get('improvements') || '').trim(), expectedVersion: report?.version ?? null },
+            save(path, 'POST', { summary: String(fields.get('summary')).trim(), improvements: String(fields.get('improvements') || '').trim(), expectedVersion: report?.version ?? null,
+              achievedObjectiveIndexes: fields.getAll('achievedObjective').map(Number) },
               (previous, saved) => ({ ...previous, report: saved, canSubmit: false, canApprove: false, canReturn: false }));
           }}>
             <Field label="Tổng kết"><textarea name="summary" required maxLength={4000} defaultValue={report?.summary || ''} disabled={busy} /></Field>
             <Field label="Đề xuất cải thiện"><textarea name="improvements" maxLength={4000} defaultValue={report?.improvements || ''} disabled={busy} /></Field>
+            {data.objectives?.length > 0 && <fieldset className="activity-objective-results" disabled={busy}>
+              <legend>Kết quả mục tiêu</legend>
+              {data.objectives.map((objective, index) => <label key={index}>
+                <input type="checkbox" value={index} name="achievedObjective" defaultChecked={report?.objectives?.[index]?.achieved ?? false} /> {objective}
+              </label>)}
+            </fieldset>}
             <Button type="submit" disabled={busy}>{report ? 'Gửi lại báo cáo' : 'Nộp báo cáo'}</Button>
           </form>}
           {report && (
@@ -137,6 +145,11 @@ export default function ActivityClosingReportReview({ activityId, clubId, funded
               <p><strong>{report.status === 'APPROVED' ? 'Đã duyệt' : report.status === 'RETURNED' ? 'Đã yêu cầu chỉnh sửa' : data.isOverdue ? 'Nộp quá hạn, không thể duyệt' : 'Chờ duyệt'}</strong> · Nộp {date(report.submittedAtUtc)}</p>
               <p>{report.summary}</p>
               {report.improvements && <p>{report.improvements}</p>}
+              {report.objectives?.length > 0 && <ul className="activity-objective-results">
+                {report.objectives.map((objective, index) => <li key={index} data-result={objective.achieved ? 'achieved' : 'missed'}>
+                  <span>{objective.text}</span><strong>{objective.achieved ? 'Đã đạt' : 'Chưa đạt'}</strong>
+                </li>)}
+              </ul>}
               {report.reviewNote && <p>Ghi chú: {report.reviewNote}</p>}
             </>
           )}
