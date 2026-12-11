@@ -1,11 +1,31 @@
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { ArrowRight, ChevronDown, CircleAlert, ClipboardList, History, Wallet } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Badge, Button, Modal } from '../../components/ui/index.js';
 import api from '../../services/api.js';
 import './RawFundingPanel.css';
 
 const amount = (value) =>
-  new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 4 }).format(value);
+  new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 4 }).format(value ?? 0);
 const states = { RESERVED: 'Đã giữ quỹ', SETTLED: 'Đã quyết toán', REFUNDED: 'Đã hoàn quỹ' };
+const tones = { RESERVED: 'orange', SETTLED: 'green', REFUNDED: 'blue' };
+const reservedDate = (value) =>
+  new Date(value).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+
+function reservationTitle(row) {
+  if (row.activityId) return `Hoạt động #${row.activityId}`;
+  const application = /^APPLICATION:(\d+)$/.exec(row.sourceKey);
+  return application ? `Hồ sơ kế hoạch #${application[1]}` : 'Phân bổ chờ gắn hoạt động';
+}
+
+function FundingStatus({ status }) {
+  return (
+    <Badge tone={tones[status]} dot>
+      {states[status] ?? status}
+    </Badge>
+  );
+}
 const roles = {
   Participant: 'Người tham gia',
   Contributor: 'Người đóng góp',
@@ -31,15 +51,18 @@ const kinds = {
 };
 
 export default function RawFundingPanel({ clubId, campus, onChanged }) {
+  const blockId = useId();
   const { state, season: semester, setSeason: setSemester } = useWorkspace();
   const semesters = state.seasons;
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [detail, setDetail] = useState(null);
-  const [selected, setSelected] = useState('');
+  const [reservation, setReservation] = useState(null);
+  const selected = reservation?.id;
   const [decisions, setDecisions] = useState({});
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
+  const [detailError, setDetailError] = useState('');
   const [writeError, setWriteError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -47,6 +70,15 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
   const pending = useRef(null);
   const scope = JSON.stringify([clubId, campus, semester, page, selected]);
   const visibleError = writeError?.scope === scope ? writeError.message : error;
+  const closeReservation = (event) => {
+    if (busy) {
+      event?.preventDefault();
+      return;
+    }
+    setReservation(null);
+    setDetail(null);
+    setDetailError('');
+  };
   const reloadFunding = () => {
     setRevision((value) => value + 1);
     onChanged?.();
@@ -79,6 +111,7 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
   useEffect(() => {
     let active = true;
     setDetail(null);
+    setDetailError('');
     setDecisions({});
     setReason('');
     if (selected)
@@ -90,7 +123,7 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
           if (active) setDetail(value);
         })
         .catch((e) => {
-          if (active) setError(e.message);
+          if (active) setDetailError(e.message);
         });
     return () => {
       active = false;
@@ -137,38 +170,62 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
   }, 0);
   const decide = (id, value) =>
     setDecisions((current) => ({ ...current, [id]: { ...current[id], ...value } }));
+  const maxPages =
+    data &&
+    Math.max(
+      1,
+      Math.ceil(
+        Math.max(data.total, data.reservationTotal ?? data.reservations.length) / data.pageSize,
+      ),
+    );
+  const closingPath = detail?.activityId
+    ? `/ctsv/activities?view=${Number(clubId) === 0 ? 'school' : 'club'}&activity=${detail.activityId}`
+    : null;
+  const reasonReady = reason.trim().length >= 5;
+  const needsClosing = detail?.status === 'RESERVED' && !detail.closingApproved;
+  const waitingForSync = detail?.status === 'RESERVED' && detail.pendingCandidateMessages > 0;
+  const blocked =
+    needsClosing || waitingForSync || (detail?.status === 'RESERVED' && !detail.canSettle);
   return (
-    <section className="raw-funding-panel" aria-label="Quỹ điểm thô">
-      <h3>Quỹ điểm thô theo học kỳ</h3>
-      <label>
-        Học kỳ{' '}
-        <select
-          value={semester}
-          disabled={busy}
-          onChange={(e) => {
-            setSemester(e.target.value);
-            setPage(1);
-            setSelected('');
-          }}
-        >
-          <option value="">Chọn học kỳ</option>
-          {semesters.map((x) => (
-            <option key={x.id} value={x.semesterCode}>
-              {x.semesterCode}
-            </option>
-          ))}
-        </select>
-      </label>
-      {visibleError && (
-        <p role="alert">
+    <section className="raw-funding-panel raw-funding-panel--budget" aria-label="Quỹ điểm thô">
+      <header className="raw-funding-heading">
+        <h3>
+          <Wallet size={20} aria-hidden="true" /> Quỹ điểm thô theo học kỳ
+        </h3>
+        <label>
+          Học kỳ{' '}
+          <select
+            value={semester}
+            disabled={busy}
+            onChange={(e) => {
+              setSemester(e.target.value);
+              setPage(1);
+              closeReservation();
+            }}
+          >
+            <option value="">Chọn học kỳ</option>
+            {semesters.map((x) => (
+              <option key={x.id} value={x.semesterCode}>
+                {x.semesterCode}
+              </option>
+            ))}
+          </select>
+        </label>
+      </header>
+      {visibleError && !reservation && (
+        <div className="raw-funding-alert raw-funding-alert--error" role="alert">
           {visibleError}{' '}
-          <button type="button" disabled={busy} onClick={() => {
-            setWriteError(null);
-            reloadFunding();
-          }}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setWriteError(null);
+              reloadFunding();
+            }}
+          >
             Tải lại
           </button>
-        </p>
+        </div>
       )}
       {semester && !data && !error && <p role="status">Đang tải quỹ điểm…</p>}
       {data && (
@@ -188,6 +245,7 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
           </dl>
           {data.capabilities.canGrant && (
             <form
+              className="raw-funding-grant"
               onSubmit={(e) => {
                 e.preventDefault();
                 const fields = new FormData(e.currentTarget);
@@ -220,184 +278,369 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
               <button disabled={busy}>Cấp quỹ</button>
             </form>
           )}
-          <h4>Phân bổ cho hoạt động</h4>
-          {!data.reservations.length && <p>Chưa có phân bổ trong trang này.</p>}
-          <div className="raw-funding-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Hoạt động</th>
-                  <th>Dự toán</th>
-                  <th>Đã dùng</th>
-                  <th>Trạng thái</th>
-                  <th>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.reservations.map((x) => (
-                  <tr key={x.id}>
-                    <td>{x.activityId ? `Hoạt động #${x.activityId}` : 'Chờ hoàn tất duyệt mở'}</td>
-                    <td>{amount(x.budget)}</td>
-                    <td>{amount(x.spent)}</td>
-                    <td>{states[x.status] ?? x.status}</td>
-                    <td>
-                      <button type="button" disabled={busy} onClick={() => setSelected(x.id)}>
-                        Xem và xử lý
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {selected && (
-            <section aria-label="Hồ sơ quyết toán">
-              <button type="button" disabled={busy} onClick={() => setSelected('')}>
-                Đóng hồ sơ
-              </button>
-              {!detail ? (
-                <p role="status">Đang tải hồ sơ…</p>
-              ) : (
-                <>
-                  <h4>
-                    Quyết toán{' '}
-                    {detail.activityId ? `hoạt động #${detail.activityId}` : 'phân bổ đang chờ'}
-                  </h4>
-                  <p>
-                    Dự toán {amount(detail.budget)} điểm thô ·{' '}
-                    {states[detail.status] ?? detail.status}
-                  </p>
-                  {!detail.closingApproved && <p>Chờ báo cáo đóng được duyệt.</p>}
-                  {detail.pendingCandidateMessages > 0 && (
-                    <p role="status">
-                      Còn {detail.pendingCandidateMessages} kết quả đang đồng bộ. Chưa thể quyết
-                      toán.
-                    </p>
-                  )}
-                  <div className="raw-funding-candidates">
-                    {candidates.map((x) => (
-                      <fieldset key={x.id} disabled={busy || !detail.canSettle}>
-                        <legend>{x.studentName || `Sinh viên #${x.userId}`}</legend>
-                        <p>
-                          {x.studentEmail} ·{' '}
-                          {x.actionName || (x.sourceType === 'CLOSING_DUTY'
-                            ? 'Đóng góp tổ chức'
-                            : 'Tham gia hoạt động')}
-                        </p>
-                        {x.sourceType !== 'CLOSING_ACTION' && x.sourceAttributes && (
-                          <p>
-                            {x.sourceAttributes.tier} ·{' '}
-                            {scales[x.sourceAttributes.scale] || x.sourceAttributes.scale}
-                          </p>
-                        )}
-                        {x.evidenceRefs?.map((id, index) => (
-                          <button
+          <section className="raw-funding-table" aria-label="Phân bổ cho hoạt động">
+            <header className="raw-funding-table-header">
+              <h4>
+                <ClipboardList size={18} aria-hidden="true" /> Phân bổ cho hoạt động
+              </h4>
+              <span>{data.reservationTotal ?? data.reservations.length} khoản phân bổ</span>
+            </header>
+            {!data.reservations.length ? (
+              <p className="raw-funding-empty">Chưa có phân bổ trong trang này.</p>
+            ) : (
+              <div className="raw-funding-scroll">
+                <table className="raw-funding-reservations" role="table">
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th scope="col">Hoạt động / Hồ sơ</th>
+                      <th scope="col" className="raw-funding-number">
+                        Dự toán
+                      </th>
+                      <th scope="col" className="raw-funding-number">
+                        Đã dùng
+                      </th>
+                      <th scope="col">Trạng thái</th>
+                      <th scope="col" className="raw-funding-row-action">
+                        Thao tác
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody role="rowgroup">
+                    {data.reservations.map((x) => (
+                      <tr key={x.id} role="row">
+                        <th scope="row">
+                          <strong>{reservationTitle(x)}</strong>
+                          <small>
+                            {[
+                              !x.activityId &&
+                                x.sourceKey?.startsWith('APPLICATION:') &&
+                                'Chờ gắn hoạt động',
+                              x.reservedAt && reservedDate(x.reservedAt),
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </small>
+                        </th>
+                        <td className="raw-funding-number">
+                          <span className="raw-funding-mobile-label" aria-hidden="true">
+                            Dự toán
+                          </span>
+                          {amount(x.budget)}
+                        </td>
+                        <td className="raw-funding-number">
+                          <span className="raw-funding-mobile-label" aria-hidden="true">
+                            Đã dùng
+                          </span>
+                          {amount(x.spent)}
+                        </td>
+                        <td>
+                          <FundingStatus status={x.status} />
+                        </td>
+                        <td className="raw-funding-row-action">
+                          <Button
                             type="button"
-                            key={id}
-                            onClick={() =>
-                              api
-                                .downloadBlob(
-                                  `/api/contributions/evidence/${encodeURIComponent(id)}/download`,
-                                  `minh-chung-${index + 1}`,
-                                )
-                                .catch((issue) => setError(issue.message))
-                            }
+                            disabled={busy}
+                            aria-haspopup="dialog"
+                            aria-label={`Xem hồ sơ · ${reservationTitle(x)}`}
+                            onClick={() => {
+                              setDetail(null);
+                              setDetailError('');
+                              setReservation(x);
+                            }}
                           >
-                            Tải minh chứng {index + 1}
-                          </button>
-                        ))}
-                        {!x.eligible && (
-                          <p>
-                            Không thuộc kết quả đủ điều kiện của báo cáo đóng. Chỉ có thể từ chối.
-                          </p>
-                        )}
-                        <label>
-                          Kết quả{' '}
-                          <select
-                            value={decisions[x.id]?.decision ?? ''}
-                            onChange={(e) => decide(x.id, { decision: e.target.value })}
-                          >
-                            <option value="">Chọn kết quả</option>
-                            {x.eligible && x.status === 'SUBMITTED' && (
-                              <option value="APPROVE">Duyệt</option>
-                            )}
-                            <option value="REJECT">Từ chối</option>
-                          </select>
-                        </label>
-                        {x.sourceType === 'CLOSING_DUTY' &&
-                          decisions[x.id]?.decision === 'APPROVE' && (
-                            <label>
-                              Vai trò được xác nhận{' '}
-                              <select
-                                value={decisions[x.id]?.role ?? ''}
-                                onChange={(e) => decide(x.id, { role: e.target.value })}
-                              >
-                                <option value="">Chọn vai trò</option>
-                                {x.awardOptions?.map((option) => (
-                                  <option key={option.role} value={option.role}>
-                                    {roles[option.role] || option.role} · {amount(option.rawPoints)}{' '}
-                                    điểm thô
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                          )}
-                        {x.sourceType !== 'CLOSING_DUTY' && x.awardOptions?.[0] && (
-                          <p>{amount(x.awardOptions[0].rawPoints)} điểm thô nếu được duyệt</p>
-                        )}
-                      </fieldset>
+                            Xem hồ sơ <ArrowRight size={15} aria-hidden="true" />
+                          </Button>
+                        </td>
+                      </tr>
                     ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {maxPages > 1 && (
+              <nav className="raw-funding-pagination" aria-label="Trang phân bổ và lịch sử quỹ">
+                <Button
+                  type="button"
+                  disabled={busy || page === 1}
+                  onClick={() => setPage((x) => x - 1)}
+                >
+                  Trang trước
+                </Button>
+                <span>
+                  Trang {page} / {maxPages}
+                </span>
+                <Button
+                  type="button"
+                  disabled={busy || page >= maxPages}
+                  onClick={() => setPage((x) => x + 1)}
+                >
+                  Trang sau
+                </Button>
+              </nav>
+            )}
+          </section>
+          <section className="raw-funding-table" aria-label="Lịch sử quỹ">
+            <header className="raw-funding-table-header">
+              <h4>
+                <History size={18} aria-hidden="true" /> Lịch sử quỹ
+              </h4>
+              <span>{data.total} bút toán</span>
+            </header>
+            {!data.entries.length ? (
+              <p className="raw-funding-empty">Chưa có bút toán trong trang này.</p>
+            ) : (
+              <div className="raw-funding-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Thời điểm</th>
+                      <th scope="col">Nghiệp vụ</th>
+                      <th scope="col" className="raw-funding-number">
+                        Khả dụng
+                      </th>
+                      <th scope="col" className="raw-funding-number">
+                        Giữ quỹ
+                      </th>
+                      <th scope="col" className="raw-funding-number">
+                        Ghi điểm
+                      </th>
+                      <th scope="col">Lý do</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.entries.map((x) => (
+                      <tr key={x.id}>
+                        <td>{new Date(x.recordedAt).toLocaleString('vi-VN')}</td>
+                        <td>{kinds[x.kind] ?? x.kind}</td>
+                        <td className="raw-funding-number">{amount(x.availableDelta)}</td>
+                        <td className="raw-funding-number">{amount(x.reservedDelta)}</td>
+                        <td className="raw-funding-number">{amount(x.spentDelta)}</td>
+                        <td>{x.reason}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
+      )}
+      {reservation && (
+        <Modal
+          title={`Quyết toán · ${reservationTitle(detail?.activityId ? detail : reservation)}`}
+          description={semester ? `Quỹ điểm thô · ${semester}` : 'Quỹ điểm thô'}
+          onClose={closeReservation}
+          wide
+        >
+          <div className="raw-funding-dialog-body">
+            {(visibleError || detailError) && (
+              <div className="raw-funding-alert raw-funding-alert--error" role="alert">
+                {visibleError || detailError}
+                <Button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setWriteError(null);
+                    reloadFunding();
+                  }}
+                >
+                  Tải lại
+                </Button>
+              </div>
+            )}
+            {!detail && !detailError && <p role="status">Đang tải hồ sơ…</p>}
+            {detail && (
+              <>
+                <dl className="raw-funding-summary">
+                  <div>
+                    <dt>Dự toán</dt>
+                    <dd>
+                      {amount(detail.budget)} <small>điểm thô</small>
+                    </dd>
                   </div>
-                  <label>
-                    Lý do xử lý{' '}
-                    <textarea
-                      value={reason}
-                      onChange={(e) => setReason(e.target.value)}
-                      minLength={5}
-                      maxLength={1000}
-                      disabled={busy}
-                    />
-                  </label>
-                  <p>
-                    Tổng dự kiến theo lựa chọn: {amount(estimate)} điểm thô. Điểm chỉ được ghi khi
-                    toàn bộ quyết toán thành công.
-                  </p>
-                  {detail.status === 'RESERVED' && (
-                    <div className="raw-funding-actions">
-                      <button
-                        type="button"
-                        disabled={
-                          busy || reason.trim().length < 5 || !detail.canSettle || !complete
-                        }
-                        onClick={() =>
-                          mutate(`/api/v1/raw-funding/reservations/${selected}/settle`, {
-                            expectedVersion: detail.version,
-                            reason: reason.trim(),
-                            decisions: candidates.map((x) => ({
-                              id: x.id,
-                              expectedVersion: x.version,
-                              ...decisions[x.id],
-                            })),
-                          })
-                        }
-                      >
-                        Quyết toán toàn bộ
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy || reason.trim().length < 5}
-                        onClick={() =>
-                          mutate(`/api/v1/raw-funding/reservations/${selected}/reconcile`, {
-                            expectedVersion: detail.version,
-                            reason: reason.trim(),
-                          })
-                        }
-                      >
-                        Đối soát nguồn và quỹ
-                      </button>
+                  <div>
+                    <dt>Đã ghi điểm</dt>
+                    <dd>
+                      {amount(detail.spent)} <small>điểm thô</small>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Trạng thái</dt>
+                    <dd>
+                      <FundingStatus status={detail.status} />
+                    </dd>
+                  </div>
+                </dl>
+                {blocked && (
+                  <div id={blockId} className="raw-funding-alert" role="status">
+                    <CircleAlert size={20} aria-hidden="true" />
+                    <div>
+                      <strong>Chưa thể quyết toán</strong>
+                      {needsClosing && (
+                        <p>
+                          {detail.activityId
+                            ? 'CTSV cần duyệt báo cáo kết thúc của hoạt động trước.'
+                            : 'Khoản phân bổ đang chờ gắn với hoạt động.'}
+                        </p>
+                      )}
+                      {waitingForSync && (
+                        <p>Còn {detail.pendingCandidateMessages} kết quả đang đồng bộ.</p>
+                      )}
+                      {!needsClosing && !waitingForSync && (
+                        <p>Hồ sơ này chưa đủ điều kiện quyết toán trong tài khoản hiện tại.</p>
+                      )}
+                      {needsClosing && closingPath && (
+                        <Link className="raw-funding-link" to={closingPath}>
+                          Mở hồ sơ hoạt động <ArrowRight size={15} aria-hidden="true" />
+                        </Link>
+                      )}
                     </div>
-                  )}
-                  {detail.status === 'RESERVED' && detail.activityId && (
+                  </div>
+                )}
+                {detail.status === 'RESERVED' && (
+                  <section className="raw-funding-review" aria-label="Xét kết quả và quyết toán">
+                    <header>
+                      <h4>Xét kết quả và quyết toán</h4>
+                      <p>
+                        {candidates.length
+                          ? `${candidates.length} kết quả cần xử lý`
+                          : 'Chưa có kết quả cần xử lý.'}
+                      </p>
+                    </header>
+                    <div className="raw-funding-candidates">
+                      {candidates.map((x) => (
+                        <fieldset key={x.id} disabled={busy || !detail.canSettle}>
+                          <legend>{x.studentName || `Sinh viên #${x.userId}`}</legend>
+                          <p>
+                            {x.studentEmail} ·{' '}
+                            {x.actionName ||
+                              (x.sourceType === 'CLOSING_DUTY'
+                                ? 'Đóng góp tổ chức'
+                                : 'Tham gia hoạt động')}
+                          </p>
+                          {x.sourceType !== 'CLOSING_ACTION' && x.sourceAttributes && (
+                            <p>
+                              {x.sourceAttributes.tier} ·{' '}
+                              {scales[x.sourceAttributes.scale] || x.sourceAttributes.scale}
+                            </p>
+                          )}
+                          {x.evidenceRefs?.map((id, index) => (
+                            <button
+                              type="button"
+                              key={id}
+                              onClick={() =>
+                                api
+                                  .downloadBlob(
+                                    `/api/contributions/evidence/${encodeURIComponent(id)}/download`,
+                                    `minh-chung-${index + 1}`,
+                                  )
+                                  .catch((issue) => setDetailError(issue.message))
+                              }
+                            >
+                              Tải minh chứng {index + 1}
+                            </button>
+                          ))}
+                          {!x.eligible && (
+                            <p>
+                              Không thuộc kết quả đủ điều kiện của báo cáo đóng. Chỉ có thể từ chối.
+                            </p>
+                          )}
+                          <label>
+                            Kết quả{' '}
+                            <select
+                              value={decisions[x.id]?.decision ?? ''}
+                              onChange={(e) => decide(x.id, { decision: e.target.value })}
+                            >
+                              <option value="">Chọn kết quả</option>
+                              {x.eligible && x.status === 'SUBMITTED' && (
+                                <option value="APPROVE">Duyệt</option>
+                              )}
+                              <option value="REJECT">Từ chối</option>
+                            </select>
+                          </label>
+                          {x.sourceType === 'CLOSING_DUTY' &&
+                            decisions[x.id]?.decision === 'APPROVE' && (
+                              <label>
+                                Vai trò được xác nhận{' '}
+                                <select
+                                  value={decisions[x.id]?.role ?? ''}
+                                  onChange={(e) => decide(x.id, { role: e.target.value })}
+                                >
+                                  <option value="">Chọn vai trò</option>
+                                  {x.awardOptions?.map((option) => (
+                                    <option key={option.role} value={option.role}>
+                                      {roles[option.role] || option.role} ·{' '}
+                                      {amount(option.rawPoints)} điểm thô
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+                            )}
+                          {x.sourceType !== 'CLOSING_DUTY' && x.awardOptions?.[0] && (
+                            <p>{amount(x.awardOptions[0].rawPoints)} điểm thô nếu được duyệt</p>
+                          )}
+                        </fieldset>
+                      ))}
+                    </div>
+                    <label className="raw-funding-reason">
+                      Lý do xử lý{' '}
+                      <textarea
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        minLength={5}
+                        maxLength={1000}
+                        disabled={busy}
+                        placeholder="Nhập tối thiểu 5 ký tự để quyết toán hoặc đối soát"
+                      />
+                    </label>
+                    <div className="raw-funding-decision-footer">
+                      <p>
+                        Tổng điểm dự kiến <strong>{amount(estimate)} điểm thô</strong>
+                      </p>
+                      {detail.canSettle && !complete && (
+                        <p>Chọn quyết định cho từng kết quả trước khi quyết toán.</p>
+                      )}
+                      <div className="raw-funding-actions">
+                        <Button
+                          type="button"
+                          disabled={busy || !reasonReady}
+                          onClick={() =>
+                            mutate(`/api/v1/raw-funding/reservations/${selected}/reconcile`, {
+                              expectedVersion: detail.version,
+                              reason: reason.trim(),
+                            })
+                          }
+                        >
+                          Đối soát nguồn và quỹ
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="primary"
+                          disabled={busy || !reasonReady || !detail.canSettle || !complete}
+                          aria-describedby={blocked ? blockId : undefined}
+                          onClick={() =>
+                            mutate(`/api/v1/raw-funding/reservations/${selected}/settle`, {
+                              expectedVersion: detail.version,
+                              reason: reason.trim(),
+                              decisions: candidates.map((x) => ({
+                                id: x.id,
+                                expectedVersion: x.version,
+                                ...decisions[x.id],
+                              })),
+                            })
+                          }
+                        >
+                          Quyết toán toàn bộ
+                        </Button>
+                      </div>
+                    </div>
+                  </section>
+                )}
+                {detail.status === 'RESERVED' && detail.activityId && data && (
+                  <details className="raw-funding-adjustment">
+                    <summary>
+                      Bổ sung phân bổ <ChevronDown size={17} aria-hidden="true" />
+                    </summary>
                     <form
                       onSubmit={(event) => {
                         event.preventDefault();
@@ -410,7 +653,9 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
                         });
                       }}
                     >
-                      <h5>Bổ sung phân bổ từ quỹ khả dụng</h5>
+                      <p>
+                        Quỹ khả dụng <strong>{amount(data.available)} điểm thô</strong>
+                      </p>
                       <label>
                         Điểm thô bổ sung{' '}
                         <input
@@ -433,63 +678,16 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
                           disabled={busy}
                         />
                       </label>
-                      <button disabled={busy || data.available <= 0}>Duyệt bổ sung phân bổ</button>
+                      <Button type="submit" disabled={busy || data.available <= 0}>
+                        Duyệt bổ sung phân bổ
+                      </Button>
                     </form>
-                  )}
-                </>
-              )}
-            </section>
-          )}
-          <h4>Lịch sử quỹ</h4>
-          {!data.entries.length && <p>Chưa có bút toán trong trang này.</p>}
-          <div className="raw-funding-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Thời điểm</th>
-                  <th>Nghiệp vụ</th>
-                  <th>Khả dụng</th>
-                  <th>Giữ quỹ</th>
-                  <th>Ghi điểm</th>
-                  <th>Lý do</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.entries.map((x) => (
-                  <tr key={x.id}>
-                    <td>{new Date(x.recordedAt).toLocaleString('vi-VN')}</td>
-                    <td>{kinds[x.kind] ?? x.kind}</td>
-                    <td>{amount(x.availableDelta)}</td>
-                    <td>{amount(x.reservedDelta)}</td>
-                    <td>{amount(x.spentDelta)}</td>
-                    <td>{x.reason}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                  </details>
+                )}
+              </>
+            )}
           </div>
-          <nav aria-label="Trang lịch sử quỹ">
-            <button
-              type="button"
-              disabled={busy || page === 1}
-              onClick={() => setPage((x) => x - 1)}
-            >
-              Trang trước
-            </button>
-            <span>Trang {page}</span>
-            <button
-              type="button"
-              disabled={
-                busy ||
-                page * data.pageSize >=
-                  Math.max(data.total, data.reservationTotal ?? data.reservations.length)
-              }
-              onClick={() => setPage((x) => x + 1)}
-            >
-              Trang sau
-            </button>
-          </nav>
-        </>
+        </Modal>
       )}
     </section>
   );
