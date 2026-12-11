@@ -7,6 +7,7 @@ import ClosingDutyXpReview from './ClosingDutyXpReview.jsx';
 import './ActivityLifecycle.css';
 
 const date = (value) => new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+const xp = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 4 });
 const roles = { PARTICIPANT: 'Người tham gia', STAFF: 'Staff', HOST: 'Host' };
 
 function useClosingRequest(path) {
@@ -119,6 +120,12 @@ export default function ActivityClosingReportReview({ activityId, clubId, funded
           <p>Hạn nộp {date(data.deadlineUtc)}{data.isOverdue ? ' · Đã qua hạn' : ''}</p>
           <p>{data.totals.registrations} đăng ký · {data.totals.verifiedParticipants} người đã xác minh điểm danh · {data.totals.verifiedCompletions} lượt hoàn thành nhiệm vụ</p>
           {!report && <p>CLB chưa nộp báo cáo.</p>}
+          {report?.status === 'SUBMITTED' && data.xpProposal && (
+            <p className="closing-xp-proposal" data-shortfall={data.xpProposal.shortfall > 0}>
+              XP kiến nghị <strong>{xp.format(data.xpProposal.proposed)}</strong> · Dự toán đã duyệt {xp.format(data.xpProposal.budget)}
+              {data.xpProposal.shortfall > 0 && <> · <strong>Vượt {xp.format(data.xpProposal.shortfall)} XP.</strong> Chọn cách xử lý ở bước quyết toán.</>}
+            </p>
+          )}
           <ConfirmedRoles key={report?.version || 'pending'} activityId={activityId} />
           {report?.status === 'APPROVED' && (
             requiresSettlement

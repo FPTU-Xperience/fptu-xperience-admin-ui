@@ -70,3 +70,11 @@
 .activity-objective-results > [data-result='achieved'],
 .activity-objective-results > label:has(input:checked) { color: #166534; background: #dcfce7; }
 .activity-objective-results > [data-result='missed'] { color: #991b1b; background: #fee2e2; }
+
+.closing-xp-proposal[data-shortfall='true'] {
+  padding: 0.75rem 1rem;
+  border: 1px solid #f5bb71;
+  border-radius: 0.65rem;
+  background: #fff7ed;
+  color: #9a3412;
+}

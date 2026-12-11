@@ -30,19 +30,58 @@
   border-radius: 0.5rem;
   background: #fff;
 }
-.raw-funding-balances {
+.raw-funding-capacity {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.85rem;
+  padding: clamp(0.85rem, 2vw, 1.25rem);
+  border: 1px solid #dce2ea;
+  border-radius: 0.8rem;
+  background: #fff;
+}
+.raw-funding-capacity-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  font-size: 0.875rem;
+}
+.raw-funding-capacity-heading strong {
+  margin-inline-start: 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+.raw-funding-capacity-bar {
+  display: flex;
+  height: 0.9rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+.raw-funding-capacity [data-balance='spent'] { background: #2563a6; }
+.raw-funding-capacity [data-balance='reserved'] { background: #dd802a; }
+.raw-funding-capacity [data-balance='available'] { background: #8ea5bb; }
+
+.raw-funding-capacity-legend { display: grid; gap: 0.55rem; margin: 0; }
+.raw-funding-capacity-legend > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   gap: 0.75rem;
 }
-.raw-funding-balances div {
-  padding: 1rem;
-  border: 1px solid #dce2ea;
-  border-radius: 0.5rem;
+.raw-funding-capacity-legend dt {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
 }
-.raw-funding-balances dd {
-  margin: 0.5rem 0 0;
-  font-weight: 700;
+.raw-funding-capacity-dot {
+  flex: 0 0 0.62rem;
+  height: 0.62rem;
+  border-radius: 50%;
+}
+.raw-funding-capacity-legend dd {
+  margin: 0;
+  text-align: end;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }
 .raw-funding-scroll {
   overflow-x: auto;
@@ -92,6 +131,36 @@
 .raw-funding-panel button:disabled {
   cursor: default;
   opacity: 0.55;
+}
+
+.raw-funding-settlement-summary {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid #dce2ea;
+  border-radius: 0.65rem;
+  background: #f6f8fb;
+}
+.raw-funding-settlement-summary[data-shortfall='true'] {
+  border-color: #f5bb71;
+  background: #fff7ed;
+}
+.raw-funding-settlement-summary p {
+  margin: 0;
+}
+.raw-funding-settlement-summary fieldset {
+  border: 0;
+  padding: 0.25rem 0;
+  margin: 0;
+}
+.raw-funding-settlement-summary legend {
+  color: #9a3412;
+  font-weight: 700;
+}
+.raw-funding-settlement-summary label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
 }
 
 .raw-funding-panel--budget {
