@@ -131,8 +131,8 @@ export default function CampusActivityOperations({ api, activityId, encode = JSO
                         <Field label="Hình thức điểm danh">
                             <select value={mode} onChange={(event) => setMode(event.target.value)}>
                                 <option value="manual">Thủ công</option>
-                                <option value="ONSITE">QR trực tiếp (GPS)</option>
-                                <option value="ONLINE">QR trực tuyến</option>
+                                <option value="ONSITE">Tự điểm danh trực tiếp (cần GPS)</option>
+                                <option value="ONLINE">Tự điểm danh trực tuyến (không cần GPS)</option>
                             </select>
                         </Field>
                     ) : <p>Công bố hoạt động với chính sách XP đã duyệt để bật điểm danh QR.</p>}
