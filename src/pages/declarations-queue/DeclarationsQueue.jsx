@@ -990,24 +990,26 @@ export function DeclarationsQueue() {
               <Button type="button" onClick={() => setReview(null)}>
                 Đóng
               </Button>
-              <Button
-                type="submit"
-                variant="primary"
-                icon={ShieldCheck}
-                busy={submitting}
-                disabled={
-                  submitting ||
-                  reviewNote.trim().length < 10 ||
-                  (reviewDecision === 'APPROVED' && isVerifiedContribution(review) && (!scoringAttrs || validateScoringAttrs(scoringAttrs))) ||
-                  (reviewDecision === 'APPROVED' && !isVerifiedContribution(review) && !reviewAttributes)
-                }
-              >
-                {reviewDecision === 'APPROVED'
-                  ? 'Phê duyệt'
-                  : reviewDecision === 'REJECTED'
-                    ? 'Từ chối trải nghiệm'
-                    : 'Yêu cầu bổ sung'}
-              </Button>
+              {canReview && (
+                <Button
+                  type="submit"
+                  variant="primary"
+                  icon={ShieldCheck}
+                  busy={submitting}
+                  disabled={
+                    submitting ||
+                    reviewNote.trim().length < 10 ||
+                    (reviewDecision === 'APPROVED' && isVerifiedContribution(review) && (!scoringAttrs || validateScoringAttrs(scoringAttrs))) ||
+                    (reviewDecision === 'APPROVED' && !isVerifiedContribution(review) && !reviewAttributes)
+                  }
+                >
+                  {reviewDecision === 'APPROVED'
+                    ? 'Phê duyệt'
+                    : reviewDecision === 'REJECTED'
+                      ? 'Từ chối trải nghiệm'
+                      : 'Yêu cầu bổ sung'}
+                </Button>
+              )}
             </div>
           </form>
         </Modal>
