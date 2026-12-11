@@ -280,11 +280,11 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
                         <legend>{x.studentName || `Sinh viên #${x.userId}`}</legend>
                         <p>
                           {x.studentEmail} ·{' '}
-                          {x.sourceType === 'CLOSING_DUTY'
+                          {x.actionName || (x.sourceType === 'CLOSING_DUTY'
                             ? 'Đóng góp tổ chức'
-                            : 'Tham gia hoạt động'}
+                            : 'Tham gia hoạt động')}
                         </p>
-                        {x.sourceAttributes && (
+                        {x.sourceType !== 'CLOSING_ACTION' && x.sourceAttributes && (
                           <p>
                             {x.sourceAttributes.tier} ·{' '}
                             {scales[x.sourceAttributes.scale] || x.sourceAttributes.scale}

@@ -51,3 +51,22 @@
     @apply rounded-lg bg-red-50 px-3 py-2 text-red-800;
   }
 }
+.activity-objective-results {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+}
+
+.activity-objective-results > li,
+.activity-objective-results > label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+
+.activity-objective-results > [data-result='achieved'],
+.activity-objective-results > label:has(input:checked) { color: #166534; background: #dcfce7; }
+.activity-objective-results > [data-result='missed'] { color: #991b1b; background: #fee2e2; }

@@ -57,4 +57,5 @@ test('funding failures explain which prerequisite is missing', () => {
   assert.match(activityReviewError({ code: 'RAW_FUNDING_NOT_GRANTED' }), /chưa được cấp quỹ/);
   assert.match(activityReviewError({ code: 'RAW_BUDGET_EXCEEDED' }), /vượt/);
   assert.match(activityReviewError({ code: 'APPLICATION_SCHEDULE_EXPIRED' }), /cập nhật lịch/);
+  assert.match(activityReviewError({ code: 'ACTION_AWARD_LIMIT_BELOW_PLAN' }), /Yêu cầu bổ sung/);
 });

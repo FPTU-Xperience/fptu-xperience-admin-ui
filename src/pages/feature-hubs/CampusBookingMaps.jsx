@@ -291,6 +291,10 @@ export default function CampusBookingMaps({ campus, data, setEditor }) {
   const mapRooms = rooms.map((room) => room.floor === active.floor ? room : { ...room, planArea: room.planAreasByFloor[active.floor] });
   const editRoom = (room) => setEditor({ kind: 'venues', layout: active, item: rooms.find((item) => item.code === room.code) });
   const unmappedRooms = active?.imageUrl ? rooms.filter((room) => !room.planArea && !hasMarker(room)) : rooms;
+  const attendanceLocations = data.attendanceLocations || {};
+  const locationBuildings = [...new Map([...data.venues.map((room) => room.building || ''),
+    ...Object.keys(attendanceLocations)].map((building) => [building.toLocaleLowerCase('vi'), building])).values()];
+  if (!locationBuildings.includes('')) locationBuildings.unshift('');
   return (
     <div className="booking-admin-maps">
       <section>
@@ -322,6 +326,25 @@ export default function CampusBookingMaps({ campus, data, setEditor }) {
           </>
         ) : <p className="booking-admin-empty">Campus chưa có sơ đồ đã lưu.</p>}
       </section>
+      {data.attendanceLocations && <section>
+        <header className="booking-admin-toolbar">
+          <h3>Tọa độ điểm danh</h3>
+          <Button icon={Plus} onClick={() => setEditor({
+            kind: 'attendance-location', item: { building: '' }, create: true,
+            center: attendanceLocations[''] ?? Object.values(attendanceLocations)[0],
+          })}>Thêm cơ sở</Button>
+        </header>
+        <div className="booking-admin-room-list">
+          {locationBuildings.map((building) => {
+            const point = attendanceLocations[building] ?? attendanceLocations[''];
+            return (
+              <Button key={building} onClick={() => setEditor({ kind: 'attendance-location', item: { building, ...point } })}>
+                {building || 'Campus mặc định'} · {point ? `${point.latitude}, ${point.longitude}` : 'Chưa có tọa độ'}
+              </Button>
+            );
+          })}
+        </div>
+      </section>}
       {campus === 'HCM' && (
         <section>
           <h3>Sơ đồ HCM có sẵn</h3>
