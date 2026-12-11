@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { useListQuery, usePageBound } from '../../hooks/useListQuery.js';
 import api from '../../services/api.js';
 import { createImplementedContracts } from '../../services/implemented-contracts.js';
@@ -10,6 +11,7 @@ import { activityReviewError } from '../../utils/activity-review-error.js';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button, Field, Panel } from '../../components/ui/index.js';
 import { PageNavigation } from '../../components/operations/operation-state/OperationState.jsx';
+import ActivityApplicationSummary from './ActivityApplicationSummary.jsx';
 import ActivityRescheduleReview from './ActivityRescheduleReview.jsx';
 import ActivityPostponement from './ActivityPostponement.jsx';
 import ActivityClosingReportReview, { ActivityClosingPolicy } from './ActivityClosingReportReview.jsx';
@@ -19,16 +21,6 @@ import ActivityContestPanel from '../../components/activity-contest/ActivityCont
 import './ActivityLifecycle.css';
 
 const contracts = createImplementedContracts(api);
-const effortLabels = {
-  T1: 'T1 · Tối đa 2 giờ (10 điểm nền)',
-  T2: 'T2 · Nửa ngày (25 điểm nền)',
-  T3: 'T3 · 8–30 giờ (60 điểm nền)',
-  T4: 'T4 · 30–100 giờ (150 điểm nền)',
-  T5: 'T5 · Dự án cả kỳ (400 điểm nền)',
-};
-const roleLabels = { Participant: 'Người tham gia', Contributor: 'Người đóng góp', Product: 'Tạo sản phẩm', Organizer: 'Ban tổ chức', Leader: 'Chủ trì' };
-const pillarLabels = { Academic: 'Học tập', Research: 'Nghiên cứu', Global: 'Quốc tế', CultureSports: 'Thể thao & văn hóa', Community: 'Cộng đồng', Entrepreneurship: 'Khởi nghiệp' };
-const formatRaw = value => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 4 }).format(value);
 export default function ActivityApplications() {
   const { user } = useAuth();
   const { season } = useWorkspace();
@@ -153,9 +145,16 @@ export default function ActivityApplications() {
       setBusy(false);
     }
   };
+  const detailClubName = detail
+    ? linkedActivity?.clubName ||
+      clubs.find((club) => String(club.id) === String(detail.clubId))?.name ||
+      `CLB #${detail.clubId}`
+    : '';
+  const startHasPassed = Boolean(detail?.startTimeUtc && Date.parse(detail.startTimeUtc) <= Date.now());
+
   return (
     <Panel title="Kế hoạch hoạt động CLB">
-      <div className="activity-lifecycle">
+      <div className="activity-lifecycle activity-review-workspace">
         {activityId ? (
           <>
             <Link to="/ctsv/activities?view=club">Về danh sách hoạt động CLB</Link>
@@ -231,84 +230,64 @@ export default function ActivityApplications() {
         </>}
         {activityId && error && <p role="alert">{error}</p>}
         {detail && (
-          <section className="activity-lifecycle-section">
-            <h3>
-              {detail.title} · {statusLabel(detail.status)}
-            </h3>
-            <p>{detail.description}</p>
-            <p>Mục tiêu: {detail.objective}</p>
-            {detail.staffing?.length > 0 && (
-              <ul aria-label="Phân công nội bộ">
-                {detail.staffing.map((row) => (
-                  <li key={row.userId}>
-                    {row.assignmentKind === 'HOST' ? 'Host' : 'Staff'} · {row.displayName || `#${row.userId}`} · {detail.actions.find((action) => action.clientId === row.actionClientId)?.name}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p>
-              {detail.period} · {detail.startTimeUtc} — {detail.endTimeUtc}
-            </p>
-            {detail.startTimeUtc && Date.parse(detail.startTimeUtc) <= Date.now() && detail.status === 'SUBMITTED' && <p role="alert">Lịch bắt đầu đã qua. Yêu cầu CLB cập nhật lịch rồi gửi duyệt lại.</p>}
-            {detail.rawBudget != null ? (
-              <div>
-                <h4>Quỹ điểm đề xuất</h4>
-                <p><strong>{formatRaw(detail.rawBudget)} điểm thô</strong> sẽ được giữ quỹ nếu duyệt kế hoạch. <Link to="/ctsv/clubs?view=bonus">Kiểm tra quỹ điểm CLB</Link></p>
-                {detail.fundingAttributes && <>
-                  <p>Mức công sức: {effortLabels[detail.fundingAttributes.tier] || detail.fundingAttributes.tier}</p>
-                  <p>Trụ cột: {detail.fundingAttributes.pillarWeights?.map(({ pillar, weight }) => `${pillarLabels[pillar] || pillar} (${formatRaw(weight * 100)}%)`).join(', ')}</p>
-                </>}
-                <p>Điểm thực tế được quyết toán sau khi tổng kết và kết quả đóng góp được duyệt.</p>
-              </div>
-            ) : <p>Hồ sơ không đề xuất quỹ điểm.</p>}
-            <p><strong>{detail.venueIds?.length ? 'Phòng đề xuất' : 'Địa điểm'}</strong> · {detail.location}</p>
-            {detail.activityTypeLabel && <p><strong>Loại hoạt động · Trụ cột XP</strong> · {detail.activityTypeLabel}</p>}
-            <ul>
-              {detail.actions.map((action) => (
-                <li key={action.clientId}>
-                  {action.name} · {roleLabels[action.contributionRole] || action.contributionRole} · {action.expectedPeople} người · {action.expectedOccurrencesPerPerson} lượt/người · {action.verificationMethod === 'ATTENDANCE' ? 'Điểm danh' : 'Nghiệm thu phần việc'}
-                </li>
-              ))}
-            </ul>
-            <p>
-              {detail.scoringStatus === 'DEFERRED_BY_PRODUCT_OWNER'
-                ? 'Chưa tính điểm; không cấp XP khi duyệt.'
-                : 'Xem chính sách nguồn trước khi xử lý điểm.'}
-            </p>
-            {detail.capabilities?.canReview && (
-              <>
-                <Field label="Lý do quyết định">
-                  <textarea
-                    value={reason}
-                    maxLength={2000}
-                    disabled={busy}
-                    onChange={(e) => setReason(e.target.value)}
-                  />
-                </Field>
-                <div className="activity-lifecycle-actions">
-                  <Button variant="primary" disabled={busy || (detail.startTimeUtc && Date.parse(detail.startTimeUtc) <= Date.now())} onClick={() => review('APPROVED')}>
-                    Duyệt kế hoạch
-                  </Button>
-                  <Button
-                    disabled={busy || !reason.trim()}
-                    onClick={() => review('REVISION_REQUESTED')}
-                  >
-                    Yêu cầu bổ sung
-                  </Button>
-                  <Button disabled={busy || !reason.trim()} onClick={() => review('REJECTED')}>
-                    Từ chối
-                  </Button>
-                </div>
-              </>
-            )}
-            <h4>Lịch sử hồ sơ</h4>
-            <ul>
-              {history.map((row, index) => (
-                <li key={row.id || index}>
-                  {row.status} · phiên bản {row.version} · {row.reason || ''}
-                </li>
-              ))}
-            </ul>
+          <section className="activity-lifecycle-section activity-review-card" aria-labelledby="activity-review-title">
+            <ActivityApplicationSummary
+              detail={detail}
+              clubName={detailClubName}
+              scheduleExpired={startHasPassed && detail.status === 'SUBMITTED'}
+            >
+              {detail.capabilities?.canReview && (
+                <section className="activity-review-decision" aria-labelledby="activity-review-decision-title">
+                  <h4 id="activity-review-decision-title">Quyết định xét duyệt</h4>
+                  <Field label="Lý do quyết định" hint="Bắt buộc khi yêu cầu bổ sung hoặc từ chối.">
+                    <textarea
+                      value={reason}
+                      rows={2}
+                      maxLength={2000}
+                      disabled={busy}
+                      onChange={(e) => setReason(e.target.value)}
+                    />
+                  </Field>
+                  <div className="activity-lifecycle-actions">
+                    <Button
+                      variant="primary"
+                      disabled={busy || startHasPassed}
+                      onClick={() => review('APPROVED')}
+                    >
+                      Duyệt kế hoạch
+                    </Button>
+                    <Button
+                      disabled={busy || !reason.trim()}
+                      onClick={() => review('REVISION_REQUESTED')}
+                    >
+                      Yêu cầu bổ sung
+                    </Button>
+                    <Button disabled={busy || !reason.trim()} onClick={() => review('REJECTED')}>
+                      Từ chối
+                    </Button>
+                  </div>
+                </section>
+              )}
+            </ActivityApplicationSummary>
+            <details className="activity-review-history" key={detail.id}>
+              <summary>
+                <span>Lịch sử hồ sơ</span>
+                <ChevronDown size={16} aria-hidden="true" />
+              </summary>
+              {history.length ? (
+                <ul>
+                  {history.map((row, index) => (
+                    <li key={row.id || index}>
+                      <strong>{statusLabel(row.status)}</strong>
+                      <span>Phiên bản {row.version}</span>
+                      {row.reason && <p>{row.reason}</p>}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>Chưa có lịch sử hồ sơ.</p>
+              )}
+            </details>
             {detail.activityId && <ActivityRescheduleReview key={detail.activityId} activityId={detail.activityId} />}
             {detail.activityId && <ActivityContestPanel key={`contest-${detail.activityId}`} api={api} activityId={detail.activityId} clubId={detail.clubId} />}
             {detail.activityId && <ActivityPostponement key={`postpone-${detail.activityId}`} api={api} activityId={detail.activityId} />}

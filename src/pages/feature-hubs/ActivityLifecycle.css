@@ -18,15 +18,6 @@
     @apply grid min-w-0 items-end gap-3 rounded-lg bg-[#f8f9fb] p-3;
   }
 
-  .activity-lifecycle-section .activity-lifecycle-draft {
-    @apply sm:grid-cols-2;
-  }
-
-  .activity-lifecycle-description,
-  .activity-lifecycle-draft > .button-root {
-    grid-column: 1 / -1;
-  }
-
   .activity-lifecycle :is(input, select, textarea) {
     @apply w-full;
   }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { CalendarDays, ClipboardList, RefreshCw } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -19,6 +20,7 @@ import ActivityXpSetup from './ActivityXpSetup.jsx';
 import ClosingDutyXpReview from './ClosingDutyXpReview.jsx';
 import CampusActivityTags, { campusActivityTagSelection } from './CampusActivityTags.jsx';
 import ActivityContestPanel from '../../components/activity-contest/ActivityContestPanel.jsx';
+import './CampusActivityDraft.css';
 
 const base = '/api/activities/campus';
 const utc = (value) => new Date(`${value}:00+07:00`).toISOString();
@@ -41,6 +43,7 @@ export default function CampusActivities() {
   const [selected, setSelected] = useState(() => Number(searchParams.get('activity')) || null);
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');
+  const [draftError, setDraftError] = useState('');
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const [fundingRevision, setFundingRevision] = useState(0);
@@ -96,7 +99,7 @@ export default function CampusActivities() {
     };
   }, [reportPath]);
 
-  const save = async (path, method, body, apply) => {
+  const save = async (path, method, body, apply, onError = setError) => {
     if (lock.current) return;
     const fingerprint = JSON.stringify([path, method, body]);
     if (pending.current?.fingerprint !== fingerprint)
@@ -112,7 +115,7 @@ export default function CampusActivities() {
       });
       apply(saved);
     } catch (issue) {
-      setError(issue.message);
+      onError(issue.message);
       if (issue.status === 409) setRevision((value) => value + 1);
     } finally {
       lock.current = false;
@@ -127,57 +130,69 @@ export default function CampusActivities() {
     row && !row.clubId && row.publicationStatus === 'DRAFT' && row.handover?.status !== 'PENDING';
   const requiresFundingApproval = draft && row.rawBudget > 0 && !row.fundingReservationId;
   const canEditDraft = !row || (draft && !row.publishAtUtc && !row.fundingReservationId);
-  const readTagSelection = (fields) => {
+  const readTagSelection = (fields, onError = setError) => {
     try {
       return campusActivityTagSelection(fields);
     } catch (issue) {
-      setError(issue.message);
+      onError(issue.message);
       return null;
     }
   };
 
   return (
-    <section className="activity-lifecycle-section">
+    <section className="activity-lifecycle-section campus-activity-workspace">
       <h3>Hoạt động do CTSV tạo</h3>
-      <details id="campus-raw-funding">
-        <summary>Quỹ điểm thô hoạt động cấp cơ sở</summary>
-        <RawFundingPanel clubId={0} onChanged={() => setFundingRevision((value) => value + 1)} />
-      </details>
       {error && <p role="alert">{error}</p>}
       {clubQuery.error && (
         <p role="alert">Không tải được CLB nhận bàn giao: {clubQuery.error.message}</p>
       )}
-      <Field label="Hoạt động">
-        <select
-          value={selected ?? ''}
+      <div className="campus-activity-tools">
+        <Field label="Hoạt động">
+          <select
+            value={selected ?? ''}
+            disabled={busy}
+            onChange={(event) => {
+              setSelected(Number(event.target.value) || null);
+              setDraftError('');
+            }}
+          >
+            <option value="">Tạo hoạt động mới</option>
+            {rows.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.title}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Button
+          type="button"
+          icon={RefreshCw}
           disabled={busy}
-          onChange={(event) => setSelected(Number(event.target.value) || null)}
+          onClick={() => setRevision((value) => value + 1)}
         >
-          <option value="">Tạo hoạt động mới</option>
-          {rows.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.title}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Button type="button" disabled={busy} onClick={() => setRevision((value) => value + 1)}>
-        Tải lại
-      </Button>
+          Tải lại
+        </Button>
+      </div>
+      <details id="campus-raw-funding">
+        <summary>Quỹ điểm thô hoạt động cấp cơ sở</summary>
+        <RawFundingPanel clubId={0} onChanged={() => setFundingRevision((value) => value + 1)} />
+      </details>
       {canEditDraft && (
         <form
-          className="activity-lifecycle-draft"
-          key={row?.version || 'new'}
+          className="campus-activity-draft"
+          aria-labelledby="campus-activity-draft-title"
+          key={row ? `${row.id}:${row.version}` : 'new'}
           onSubmit={(event) => {
             event.preventDefault();
+            setDraftError('');
             const f = new FormData(event.currentTarget);
             const start = f.get('start');
             const end = f.get('end');
             if (!(end > start)) {
-              setError('Thời gian kết thúc phải sau thời gian bắt đầu.');
+              setDraftError('Thời gian kết thúc phải sau thời gian bắt đầu.');
               return;
             }
-            const tagSelection = readTagSelection(f);
+            const tagSelection = readTagSelection(f, setDraftError);
             if (!tagSelection) return;
             save(
               row ? `${base}/${row.id}` : base,
@@ -195,77 +210,100 @@ export default function CampusActivities() {
                 tagSelection,
               },
               updateRow,
+              setDraftError,
             );
           }}
         >
-          <Field label="Tên hoạt động">
-            <input name="title" required maxLength={200} defaultValue={row?.title} />
-          </Field>
-          <Field label="Mô tả" className="activity-lifecycle-description">
-            <textarea
-              name="description"
-              required
-              maxLength={2000}
-              defaultValue={row?.description}
-            />
-          </Field>
-          <Field label="Địa điểm">
-            <input name="location" required maxLength={200} defaultValue={row?.location} />
-          </Field>
-          <Field label="Mã học kỳ">
-            <input
-              name="semester"
-              required
-              maxLength={40}
-              defaultValue={row?.semesterId || season}
-            />
-          </Field>
-          <Field label="Bắt đầu (giờ Việt Nam)">
-            <input
-              name="start"
-              type="datetime-local"
-              required
-              defaultValue={local(row?.startTimeUtc)}
-            />
-          </Field>
-          <Field label="Kết thúc (giờ Việt Nam)">
-            <input
-              name="end"
-              type="datetime-local"
-              required
-              defaultValue={local(row?.endTimeUtc)}
-            />
-          </Field>
-          <Field label="Số chỗ">
-            <input
-              name="capacity"
-              type="number"
-              min={1}
-              max={100000}
-              defaultValue={row?.capacity ?? ''}
-            />
-          </Field>
-          <Field label="Dự toán điểm thô">
-            <input
-              name="rawBudget"
-              type="number"
-              min="0.0001"
-              step="0.0001"
-              max="1000000000"
-              required
-              defaultValue={row?.rawBudget ?? ''}
-            />
-          </Field>
+          <header className="campus-draft-header">
+            <h4 id="campus-activity-draft-title">
+              {row ? 'Chỉnh sửa bản nháp' : 'Tạo hoạt động cấp trường'}
+            </h4>
+            <span>Trường có dấu * là bắt buộc</span>
+          </header>
+          <div className="campus-draft-grid">
+            <section className="campus-draft-section">
+              <h5><ClipboardList size={17} aria-hidden="true" /> Thông tin hoạt động</h5>
+              <Field label="Tên hoạt động">
+                <input name="title" required maxLength={200} defaultValue={row?.title} />
+              </Field>
+              <Field label="Mô tả">
+                <textarea
+                  name="description"
+                  required
+                  rows={4}
+                  maxLength={2000}
+                  defaultValue={row?.description}
+                />
+              </Field>
+              <Field label="Địa điểm">
+                <input name="location" required maxLength={200} defaultValue={row?.location} />
+              </Field>
+            </section>
+            <section className="campus-draft-section campus-draft-schedule">
+              <h5><CalendarDays size={17} aria-hidden="true" /> Lịch và quy mô</h5>
+              <Field label="Mã học kỳ">
+                <input name="semester" required maxLength={40} defaultValue={row?.semesterId || season} />
+              </Field>
+              <div>
+                <p className="campus-draft-timezone" id="campus-draft-timezone">Giờ Việt Nam (UTC+7)</p>
+                <div className="campus-draft-pair">
+                  <Field label="Bắt đầu">
+                    <input
+                      name="start"
+                      type="datetime-local"
+                      aria-describedby="campus-draft-timezone"
+                      required
+                      defaultValue={local(row?.startTimeUtc)}
+                    />
+                  </Field>
+                  <Field label="Kết thúc">
+                    <input
+                      name="end"
+                      type="datetime-local"
+                      aria-describedby="campus-draft-timezone"
+                      required
+                      defaultValue={local(row?.endTimeUtc)}
+                    />
+                  </Field>
+                </div>
+              </div>
+              <div className="campus-draft-pair">
+                <Field label="Số chỗ" hint="Để trống nếu không giới hạn.">
+                  <input
+                    name="capacity"
+                    type="number"
+                    min={1}
+                    max={100000}
+                    defaultValue={row?.capacity ?? ''}
+                  />
+                </Field>
+                <Field label="Dự toán điểm thô">
+                  <input
+                    name="rawBudget"
+                    type="number"
+                    min="0.0001"
+                    step="0.0001"
+                    max="1000000000"
+                    required
+                    defaultValue={row?.rawBudget ?? ''}
+                  />
+                </Field>
+              </div>
+            </section>
+          </div>
           <CampusActivityTags selection={row?.tagSelection} />
-          <Button type="submit" variant="primary" disabled={busy}>
-            {row ? 'Lưu bản nháp' : 'Tạo bản nháp'}
-          </Button>
+          <footer className="campus-draft-actions">
+            {draftError && <p className="campus-draft-error" role="alert">{draftError}</p>}
+            <Button type="submit" variant="primary" busy={busy}>
+              {row ? 'Lưu bản nháp' : 'Tạo bản nháp'}
+            </Button>
+          </footer>
         </form>
       )}
       {row && !row.clubId && !canEditDraft && (
         <form
-          className="activity-lifecycle-draft"
-          key={`tags-${row.version}`}
+          className="campus-activity-draft"
+          key={`tags-${row.id}:${row.version}`}
           onSubmit={(event) => {
             event.preventDefault();
             const tagSelection = readTagSelection(new FormData(event.currentTarget));
@@ -279,9 +317,11 @@ export default function CampusActivities() {
           }}
         >
           <CampusActivityTags selection={row.tagSelection} />
-          <Button type="submit" variant="primary" disabled={busy}>
-            Lưu tag
-          </Button>
+          <footer className="campus-draft-actions">
+            <Button type="submit" variant="primary" busy={busy}>
+              Lưu thẻ
+            </Button>
+          </footer>
         </form>
       )}
       {row?.handover && (

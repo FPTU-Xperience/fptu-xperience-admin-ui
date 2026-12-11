@@ -372,16 +372,9 @@
   color: #a9430d;
   font-weight: 600;
 }
-.work-inbox-note,
 .feature-hubs-note {
   color: #617188;
   font-size: 12px;
-}
-.work-inbox-filters {
-  padding: 16px;
-  border-radius: 9px;
-  border: 1px solid #e4e9f0;
-  background: #f8fafc;
 }
 .workflow-actions {
   gap: 10px;
