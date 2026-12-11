@@ -151,7 +151,7 @@ async function downloadBytes(endpoint) {
 // =============================================================================
 
 async function request(path, options = {}) {
-  const { method = 'GET', body, headers = {}, params, isFormData = false } = options;
+  const { method = 'GET', body, headers = {}, params, isFormData = false, signal } = options;
 
   const finalHeaders = new Headers(headers);
   const token = getAccessToken();
@@ -176,6 +176,7 @@ async function request(path, options = {}) {
     {
       method,
       headers: finalHeaders,
+      signal,
       body:
         body === undefined || body === null
           ? undefined

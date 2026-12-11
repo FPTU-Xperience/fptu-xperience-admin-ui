@@ -6,8 +6,9 @@
 .help-chat-launcher {
     position: fixed;
     right: max(20px, env(safe-area-inset-right));
-    bottom: max(20px, env(safe-area-inset-bottom));
-    z-index: 30;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    z-index: 44;
+    min-height: 44px;
     display: inline-flex;
     gap: 7px;
     align-items: center;
@@ -21,7 +22,8 @@
 }
 .help-chat {
     position: fixed;
-    inset: auto max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) auto;
+    inset: auto max(20px, env(safe-area-inset-right)) calc(126px + env(safe-area-inset-bottom)) auto;
+    z-index: 44;
     margin: 0;
     padding: 0;
     width: min(420px, calc(100vw - 40px));
@@ -32,8 +34,7 @@
     box-shadow: 0 14px 56px #17203542;
     overflow: hidden;
 }
-.help-chat::backdrop { background: #10182835; }
-.help-chat-content { display: flex; flex-direction: column; height: min(520px, calc(100dvh - 40px)); }
+.help-chat-content { display: flex; flex-direction: column; height: min(520px, calc(100dvh - 144px)); }
 .help-chat-heading,
 .help-chat-form {
     display: flex;
@@ -73,6 +74,8 @@
 }
 .help-chat-question { align-self: end; background: #ffedd5; }
 .help-chat-reply { align-self: start; background: #f3f5f8; }
+.help-chat-steps { margin: 8px 0 0; padding-inline-start: 22px; }
+.help-chat-steps li + li { margin-top: 5px; }
 .help-chat-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .help-chat-actions button {
     display: inline-flex;
@@ -114,6 +117,6 @@
 .help-chat :focus-visible,
 .help-chat-launcher:focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
 @media (max-width: 480px) {
-    .help-chat { inset: auto 8px max(8px, env(safe-area-inset-bottom)) 8px; width: auto; }
-    .help-chat-content { height: min(520px, calc(100dvh - 16px)); }
+    .help-chat { inset-inline: 8px; width: auto; }
+    .help-chat-content { height: min(440px, calc(100dvh - 138px)); }
 }

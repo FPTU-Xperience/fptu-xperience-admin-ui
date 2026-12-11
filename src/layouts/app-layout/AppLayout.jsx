@@ -11,10 +11,10 @@ import Sidebar from '../../components/common/sidebar/Sidebar.jsx';
 import Topbar from '../topbar/Topbar.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import GuidedHelp from '../../components/guided-help/GuidedHelp.jsx';
-import HelpChat, { HelpChatLauncher } from '../../components/help-chat/HelpChat.jsx';
+import HelpChat from '../../components/help-chat/HelpChat.jsx';
 import { askAdminHelp, resolveAdminHelpTarget } from '../../components/help-chat/help-targets.js';
 import { adminGuidePlan } from '../../components/guided-help/guide-plans.js';
-import api from '../../services/api.js';
+import api, { session } from '../../services/api.js';
 import { useNotificationInbox } from '../../services/notification-inbox.js';
 
 const notificationsApi = api.notifications;
@@ -22,6 +22,7 @@ const helpChatEnabled = import.meta.env.VITE_HELP_CHAT_ENABLED === 'true';
 
 export default function AppLayout({ children }) {
   const { user } = useAuth();
+  const chatSession = session.read()?.id;
   const { role, season, setSeason, toast, dismissToast } = useWorkspace();
   const admin = role === 'SYSTEM_ADMIN';
   const nav = navigationFor(admin);
@@ -29,10 +30,6 @@ export default function AppLayout({ children }) {
   const [mobile, setMobile] = useState(false);
   const [search, setSearch] = useState(false);
   const [notifications, setNotifications] = useState(false);
-  const [helpScope, setHelpScope] = useState(null);
-  const currentHelpScope = JSON.stringify([user?.id, role, season, location.key]);
-  const chatOpen = helpScope === currentHelpScope;
-  useEffect(() => setHelpScope(null), [currentHelpScope]);
   const inbox = useNotificationInbox(notificationsApi, user?.id);
   const current = navigationItemFor(location.pathname, location.state) || nav[0];
 
@@ -151,15 +148,14 @@ export default function AppLayout({ children }) {
       {/* Modals */}
       {search && <SearchModal nav={searchNavigationFor(admin)} onClose={() => setSearch(false)} />}
       {notifications && <NotificationsModal inbox={inbox} campusWorkspace={!admin} onClose={() => setNotifications(false)} />}
-      {helpChatEnabled ? <HelpChatLauncher onClick={() => setHelpScope(currentHelpScope)} /> : (
-        <GuidedHelp
-          plan={adminGuidePlan(location.pathname, role)}
-          routeKey={location.pathname + location.search}
-          accountKey={user?.id}
-        />
-      )}
-      {helpChatEnabled && chatOpen && <HelpChat key={currentHelpScope} close={() => setHelpScope(null)}
-        ask={(question, signal) => askAdminHelp(api, location.pathname, question, signal)}
+      <GuidedHelp
+        plan={adminGuidePlan(location.pathname, role)}
+        routeKey={location.pathname + location.search}
+        accountKey={user?.id}
+      />
+      {helpChatEnabled && <HelpChat key={JSON.stringify([user?.id, role, chatSession?.length === 36 ? chatSession : null])}
+        conversationScope={/^[\da-f-]{36}$/i.test(chatSession ?? '') ? role + ':' + chatSession : undefined}
+        ask={(question, signal) => askAdminHelp(api, location, question, signal)}
         resolveTarget={(button) => resolveAdminHelpTarget(admin, button)} />}
     </div>
   );
