@@ -1,0 +1,53 @@
+@reference '../../index.css';
+@layer components {
+  .activity-recap-panel {
+    @apply mb-6 overflow-hidden;
+  }
+
+  .activity-recap-panel .panel-header {
+    @apply flex-wrap;
+  }
+
+  .activity-recap-panel .panel-description {
+    @apply text-xs text-muted;
+  }
+
+  .activity-recap-list {
+    @apply m-0 list-none p-0;
+  }
+
+  .activity-recap-row {
+    @apply grid grid-cols-[minmax(0,1fr)_12rem_auto] items-center gap-4 border-b border-border px-6 py-4;
+  }
+
+  .activity-recap-row h3 {
+    @apply text-sm font-semibold text-ink wrap-anywhere;
+  }
+
+  .activity-recap-row p,
+  .activity-recap-meta time {
+    @apply mt-1 text-xs leading-relaxed text-muted;
+  }
+
+  .activity-recap-meta {
+    @apply flex flex-col items-start;
+  }
+
+  .activity-recap-empty {
+    @apply px-6 py-5 text-sm text-muted;
+  }
+
+  .activity-recap-review {
+    @apply p-4 sm:p-6;
+  }
+
+  @media (max-width: 700px) {
+    .activity-recap-row {
+      @apply grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 px-4;
+    }
+
+    .activity-recap-row > div:first-child {
+      @apply col-span-2;
+    }
+  }
+}

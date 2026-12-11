@@ -26,7 +26,7 @@ function useClosingRequest(path) {
     return () => { active = false; };
   }, [path]);
 
-  const save = async (route, method, body, apply) => {
+  const save = async (route, method, body, apply, onSaved) => {
     if (lock.current) return;
     const fingerprint = JSON.stringify([route, body]);
     if (request.current?.fingerprint !== fingerprint)
@@ -37,6 +37,7 @@ function useClosingRequest(path) {
     try {
       const saved = await api.request(route, { method, body, headers: { 'Idempotency-Key': request.current.key } });
       setData((previous) => apply(previous, saved));
+      onSaved?.();
     } catch (issue) {
       setError(issue.message);
       if (issue.status === 409) {
@@ -102,7 +103,7 @@ function ClosingFundingStatus({ reservationId, clubId, fundingRevision }) {
   );
 }
 
-export default function ActivityClosingReportReview({ activityId, clubId, funded = false, fundingRevision = 0 }) {
+export default function ActivityClosingReportReview({ activityId, clubId, funded = false, fundingRevision = 0, onReviewed }) {
   const path = `/api/activities/${activityId}/closing-report`;
   const { data, busy, error, save } = useClosingRequest(path);
   const report = data?.report;
@@ -165,7 +166,7 @@ export default function ActivityClosingReportReview({ activityId, clubId, funded
               }
               if (decision !== 'return' && !data.canApprove) return;
               save(`${path}/${decision === 'return' ? 'return' : 'approve'}`, 'POST', { expectedVersion: report.version, note },
-                (previous, saved) => ({ ...previous, report: saved, canApprove: false, canReturn: false }));
+                (previous, saved) => ({ ...previous, report: saved, canApprove: false, canReturn: false }), onReviewed);
             }}>
               <Field label="Ghi chú duyệt hoặc lý do chỉnh sửa"><textarea name="note" maxLength={2000} disabled={busy} onInput={(event) => event.currentTarget.setCustomValidity('')} /></Field>
               {data.canApprove && <Button type="submit" value="approve" disabled={busy}>Duyệt báo cáo kết thúc</Button>}

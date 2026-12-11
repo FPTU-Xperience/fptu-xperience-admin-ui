@@ -29,6 +29,7 @@ import { SystemSettings } from '../system-settings/SystemSettings.jsx';
 import { Audit } from '../audit/Audit.jsx';
 import { StudentRoster } from '../student-roster/StudentRoster.jsx';
 import ActivityApplications from './ActivityApplications.jsx';
+import ActivityRecapQueue from './ActivityRecapQueue.jsx';
 import ClubOperations from './ClubOperations.jsx';
 import CampusActivities from './CampusActivities.jsx';
 import './ActivityLifecycle.css';
@@ -101,6 +102,7 @@ export function ActivitiesHub() {
     >
       {active === 'club' && (
         <>
+          <ActivityRecapQueue />
           <ActivityApplications />
           <ClubReports reportScope="activity" />
         </>
