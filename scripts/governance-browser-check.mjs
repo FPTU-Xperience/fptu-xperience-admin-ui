@@ -5,7 +5,12 @@ const { chromium } = await import(
     process.env.PLAYWRIGHT_MODULE || 'playwright'
 );
 const nomination = '11111111-1111-4111-8111-111111111111';
-const fixture = `import React from 'react';import{createRoot}from'react-dom/client';import Vice from '/src/pages/club-detail/ClubViceReview.jsx';import '/src/index.css';window.__qaUser={id:200,roles:['STUDENT_AFFAIR'],campusCode:'HAN'};window.__api={get:async(path,params)=>{const r=await fetch('/__vice'+path+'?'+new URLSearchParams(params));return r.json();},request:async(path,options)=>{const r=await fetch('/__vice'+path,{...options,body:JSON.stringify(options.body),headers:{...options.headers,'Content-Type':'application/json'}});const v=await r.json();if(!r.ok)throw Object.assign(new Error(v.message),{status:r.status});return v;}};createRoot(document.getElementById('root')).render(<main style={{padding:16,maxWidth:1100,margin:'auto'}}><Vice clubId={1}/></main>);`;
+const fixture = `
+import '/src/index.css';
+import '@fontsource/be-vietnam-pro/400.css';
+import '@fontsource/be-vietnam-pro/500.css';
+import '@fontsource/be-vietnam-pro/600.css';
+import React from 'react';import{createRoot}from'react-dom/client';import Vice from '/src/pages/club-detail/ClubViceReview.jsx';window.__qaUser={id:200,roles:['STUDENT_AFFAIR'],campusCode:'HAN'};window.__api={get:async(path,params)=>{const r=await fetch('/__vice'+path+'?'+new URLSearchParams(params));return r.json();},request:async(path,options)=>{const r=await fetch('/__vice'+path,{...options,body:JSON.stringify(options.body),headers:{...options.headers,'Content-Type':'application/json'}});const v=await r.json();if(!r.ok)throw Object.assign(new Error(v.message),{status:r.status});return v;}};createRoot(document.getElementById('root')).render(<main style={{padding:16,maxWidth:1100,margin:'auto'}}><Vice clubId={1}/></main>);`;
 const server = await createServer({
     server: { host: '127.0.0.1', port: 4190, strictPort: true },
     plugins: [
@@ -115,15 +120,29 @@ try {
         await page
             .getByRole('button', { name: 'Duyệt bổ nhiệm', exact: true })
             .click();
-        await page
-            .getByLabel('Hiệu lực từ (giờ Việt Nam)', { exact: true })
-            .fill('2026-11-05T08:00');
-        await page
-            .getByLabel('Hiệu lực đến (giờ Việt Nam)', { exact: true })
-            .fill('2027-01-05T08:00');
-        await page
-            .getByLabel('Lý do', { exact: true })
-            .fill('Duyệt theo quyết định CTSV');
+        const approval = page.getByRole('dialog', { name: 'Duyệt bổ nhiệm' });
+        const startField = approval.getByLabel('Hiệu lực từ (giờ Việt Nam)', { exact: true });
+        const endField = approval.getByLabel('Hiệu lực đến (giờ Việt Nam)', { exact: true });
+        const reasonField = approval.getByLabel('Lý do', { exact: true });
+        await startField.fill('2026-11-05T08:00');
+        await endField.fill('2027-01-05T08:00');
+        await reasonField.fill('Duyệt theo quyết định CTSV');
+        const [startBox, endBox, reasonBox] = await Promise.all(
+            [startField, endField, reasonField].map((field) => field.boundingBox()),
+        );
+        assert.ok(startBox.x > (await approval.boundingBox()).x);
+        assert.ok(reasonBox.y > endBox.y + endBox.height);
+        assert.equal(startBox.x, reasonBox.x);
+        if (width === 390) {
+            assert.equal(endBox.x, startBox.x);
+            assert.ok(endBox.y > startBox.y + startBox.height);
+        } else {
+            assert.equal(endBox.y, startBox.y);
+            assert.ok(endBox.x > startBox.x + startBox.width);
+        }
+        assert.equal(await approval.evaluate((dialog) => dialog.scrollWidth > dialog.clientWidth), false);
+        await reasonField.blur();
+        await approval.screenshot({ path: `TestResults/governance/vice-approval-${width}.png` });
         await page
             .getByRole('button', { name: 'Xác nhận quyết định', exact: true })
             .click();

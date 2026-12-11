@@ -1,0 +1,51 @@
+@reference '../../index.css';
+
+@layer components {
+  .vice-review-fields {
+    @apply min-w-0 grid gap-5 px-[18px] py-5 sm:px-[26px];
+  }
+
+  .vice-review-nominee {
+    @apply grid gap-1 rounded-lg border border-border bg-surface px-4 py-3;
+  }
+
+  .vice-review-nominee span {
+    @apply text-xs text-[#63738a];
+  }
+
+  .vice-review-nominee strong {
+    @apply text-sm font-semibold text-ink [overflow-wrap:anywhere];
+  }
+
+  .vice-review-dates {
+    @apply grid grid-cols-1 gap-4 sm:grid-cols-2;
+  }
+
+  .vice-review-fields .field-root {
+    @apply text-sm;
+  }
+
+  .vice-review-fields .field-label {
+    @apply text-xs font-semibold;
+  }
+
+  .vice-review-fields :is(input, textarea) {
+    @apply w-full;
+  }
+
+  .vice-review-fields input {
+    @apply min-h-11;
+  }
+
+  .vice-review-error {
+    @apply rounded-lg border border-[#f5dbd9] bg-[#fff3f2] px-3 py-2 text-sm text-red-text;
+  }
+
+  .vice-review-actions {
+    @apply flex flex-wrap justify-end gap-2 border-t border-border bg-surface px-[18px] py-4 sm:px-[26px];
+  }
+
+  .vice-review-actions > button {
+    @apply min-h-11 text-xs;
+  }
+}
