@@ -141,6 +141,14 @@ jobs:
       - name: Verify deployed formation with isolated API traffic
         run: node scripts/deployed-club-formation-check.mjs
 
+      - name: Save deployed governance diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-deployed-governance
+          path: TestResults/governance-online
+          if-no-files-found: ignore
+
       - name: Save deployed formation screenshots
         if: always()
         uses: actions/upload-artifact@v4
