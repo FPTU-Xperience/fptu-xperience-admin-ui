@@ -5,6 +5,29 @@ import './HelpChat.css';
 
 const storageKey = 'fptux:help-chat:v2';
 const emptyConversation = { open: false, context: null, history: [] };
+const sentences = typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter('vi', { granularity: 'sentence' })
+    : null;
+
+function replyParagraphs(text) {
+    const content = text.trim();
+    const paragraphs = content.split(/\r?\n\s*\r?\n/);
+    if (content.length <= 200 || content.includes('\n') || !sentences) return paragraphs;
+
+    // Give older replies without paragraph breaks room to breathe at sentence boundaries.
+    const groups = [];
+    let current = '';
+    for (const { segment } of sentences.segment(content)) {
+        const sentence = segment.trim();
+        if (current && current.length + sentence.length + 1 > 200) {
+            groups.push(current);
+            current = '';
+        }
+        current = current ? `${current} ${sentence}` : sentence;
+    }
+    groups.push(current);
+    return groups;
+}
 
 function loadConversation(scope) {
     if (!scope) return emptyConversation;
@@ -156,7 +179,8 @@ export default function HelpChat({ ask, resolveTarget, conversationScope }) {
                     {history.map(({ question, reply }, index) => question
                         ? <p key={index} className="help-chat-question">{question}</p>
                         : <div key={index} className="help-chat-reply">
-                            <p>{reply.text}</p>
+                            {replyParagraphs(reply.text).map((paragraph, paragraphIndex) =>
+                                <p key={paragraphIndex}>{paragraph}</p>)}
                             {reply.steps?.length > 0 && <ol className="help-chat-steps">
                                 {reply.steps.map((step, stepIndex) => <li key={stepIndex}>{step}</li>)}
                             </ol>}
