@@ -1,18 +1,322 @@
-@reference '../../index.css';
-@layer components {
-  .work-inbox {
-    @apply min-w-0 space-y-4;
-  }
+.work-inbox {
+  --inbox-ink: #172b45;
+  --inbox-muted: #52647c;
+  --inbox-border: #dfe6ef;
+  --inbox-surface: #f5f8fc;
+  --inbox-accent: #a9430d;
+  --inbox-gutter: clamp(12px, 2.2vw, 24px);
+  container-type: inline-size;
+  min-width: 0;
+  color: var(--inbox-ink);
+}
+
+.work-inbox .panel-heading {
+  color: var(--inbox-ink);
+  font-size: clamp(17px, 1.7vw, 22px);
+  font-weight: 700;
+}
+
+.work-inbox-toolbar {
+  display: grid;
+  gap: 10px;
+  padding: 12px var(--inbox-gutter);
+}
+
+.work-inbox-filters {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--inbox-border);
+  border-radius: 9px;
+  padding: 12px;
+  background: var(--inbox-surface);
+}
+
+.work-inbox-search {
+  position: relative;
+  display: block;
+}
+
+.work-inbox-search svg {
+  position: absolute;
+  inset-inline-start: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--inbox-muted);
+  pointer-events: none;
+}
+
+.work-inbox-search input[type='search'] {
+  width: 100%;
+  min-width: 0;
+  padding-inline-start: 35px;
+}
+
+.work-inbox-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 32px;
+}
+
+.work-inbox-urgent {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  color: var(--inbox-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.work-inbox-count {
+  margin-inline-start: auto;
+  color: var(--inbox-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.work-inbox-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px 8px;
+  border: 1px solid #efd9bc;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: #fff8ee;
+  color: #803d15;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.work-inbox-alert svg {
+  margin-top: 2px;
+}
+
+.work-inbox-alert p {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.work-inbox :is(.work-inbox-alert, .work-inbox-sources) a {
+  color: var(--inbox-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.work-inbox-sources {
+  color: var(--inbox-muted);
+  font-size: 12px;
+}
+
+.work-inbox-sources summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.work-inbox-sources summary:focus-visible {
+  border-radius: 3px;
+  outline: 3px solid #ed641c60;
+  outline-offset: 2px;
+}
+
+.work-inbox-sources ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 6px;
+}
+
+.work-inbox .work-inbox-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.work-inbox .work-inbox-table :is(th, td) {
+  border-top: 1px solid var(--inbox-border);
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+}
+
+.work-inbox-table td {
+  vertical-align: middle;
+}
+
+.work-inbox .work-inbox-table th {
+  background: var(--inbox-surface);
+}
+
+.work-inbox .work-inbox-table :is(th, td):first-child {
+  padding-inline-start: var(--inbox-gutter);
+}
+
+.work-inbox .work-inbox-table :is(th, td):last-child {
+  padding-inline-end: var(--inbox-gutter);
+}
+
+.work-inbox-table th:first-child {
+  width: 32%;
+}
+
+.work-inbox-table th:nth-child(2) {
+  width: 22%;
+}
+
+.work-inbox-table th:nth-child(3) {
+  width: 17%;
+}
+
+.work-inbox-table th:nth-child(4) {
+  width: 15%;
+}
+
+.work-inbox-record strong {
+  display: block;
+  color: var(--inbox-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.work-inbox-record small,
+.work-inbox-muted,
+.work-inbox-mobile-label {
+  color: var(--inbox-muted);
+}
+
+.work-inbox-mobile-label {
+  display: none;
+}
+
+.work-inbox-status {
+  display: inline-block;
+  max-width: 100%;
+  border-radius: 6px;
+  padding: 3px 8px;
+  background: #eaf0f7;
+  color: #374e69;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.work-inbox-status[data-tone='actionable'] {
+  background: #fff1e4;
+  color: #914008;
+}
+
+.work-inbox-status[data-tone='completed'] {
+  background: #e7f6ed;
+  color: #236344;
+}
+
+.work-inbox-status[data-tone='rejected'] {
+  background: #fdf0ee;
+  color: #a22f27;
+}
+
+.work-inbox-deadline time {
+  font-variant-numeric: tabular-nums;
+}
+
+.work-inbox-deadline[data-past='true'] :is(time, small) {
+  color: #a22f27;
+}
+
+.work-inbox-deadline small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.4;
+}
+
+.work-inbox-record-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 5px;
+  padding: 5px 0;
+  color: var(--inbox-accent);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.work-inbox-record-link:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.work-inbox-state {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--inbox-border);
+  padding: 26px var(--inbox-gutter);
+  color: var(--inbox-muted);
+  text-align: center;
+}
+
+@container (min-width: 39rem) {
   .work-inbox-filters {
-    @apply grid gap-3 md:grid-cols-2;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   }
-  .work-inbox-urgent {
-    @apply flex items-center gap-2 text-xs;
+}
+
+@container (max-width: 46rem) {
+  .work-inbox-table,
+  .work-inbox-table tbody {
+    display: block;
   }
-  .work-inbox-note {
-    @apply text-xs leading-relaxed text-muted;
+
+  .work-inbox-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
-  .work-inbox a {
-    @apply font-medium text-accent hover:underline;
+
+  .work-inbox-table tbody {
+    display: grid;
+    gap: 8px;
+    padding: 0 var(--inbox-gutter) 12px;
+  }
+
+  .work-inbox-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 8px 12px;
+    border: 1px solid var(--inbox-border);
+    border-radius: 8px;
+    padding: 10px;
+  }
+
+  .work-inbox .work-inbox-table tbody td {
+    display: block;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+  }
+
+  .work-inbox .work-inbox-table td:is(:first-child, :last-child) {
+    padding-inline: 0;
+  }
+
+  .work-inbox-table :is(.work-inbox-record, .work-inbox-owner, .work-inbox-open) {
+    grid-column: 1 / -1;
+  }
+
+  .work-inbox .work-inbox-table .work-inbox-open {
+    border-top: 1px solid var(--inbox-border);
+    padding-top: 4px;
+  }
+
+  .work-inbox-mobile-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
   }
 }
