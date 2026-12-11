@@ -74,9 +74,13 @@
 }
 .help-chat-question { align-self: end; background: #ffedd5; }
 .help-chat-reply { align-self: start; background: #f3f5f8; }
-.help-chat-steps { margin: 8px 0 0; padding-inline-start: 22px; }
-.help-chat-steps li + li { margin-top: 5px; }
-.help-chat-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.help-chat-reply > p,
+.help-chat-steps li { white-space: pre-line; }
+.help-chat-reply > p + p { margin-top: 8px; }
+.help-chat-steps { margin: 10px 0 0; padding-inline-start: 22px; list-style: decimal outside; }
+.help-chat-steps li + li { margin-top: 6px; }
+.help-chat-steps li::marker { color: #9a3412; font-weight: 600; }
+.help-chat-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .help-chat-actions button {
     display: inline-flex;
     align-items: center;

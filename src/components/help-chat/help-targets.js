@@ -2,6 +2,7 @@ import { navigationItemFor } from '../../routes/navigation.js';
 
 const targets = new Map([
     ['affairs-work', '/ctsv/work?view=actionable'],
+    ['affairs-work-overview', '/ctsv/work?view=overview'],
     ['affairs-periods', '/ctsv/semesters?view=periods'],
     ['affairs-deadlines', '/ctsv/semesters?view=deadlines'],
     ['affairs-rollover', '/ctsv/semesters?view=rollover'],
