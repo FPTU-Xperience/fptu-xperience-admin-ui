@@ -55,9 +55,9 @@ export function ActivityClosingPolicy({ clubId }) {
   const path = `/api/activities/closing-policy/${clubId}`;
   const { data, busy, error, save } = useClosingRequest(path);
   return (
-    <section className="activity-lifecycle-section">
-      <h4>Hạn nộp báo cáo kết thúc</h4>
+    <section className="activity-lifecycle-section activity-closing-policy">
       {error && <p role="alert">{error}</p>}
+      {!data && !error && <p role="status">Đang tải hạn nộp…</p>}
       {data && (
         <form key={data.version} onSubmit={(event) => {
           event.preventDefault();
