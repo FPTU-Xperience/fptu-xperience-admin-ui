@@ -4,6 +4,7 @@ import { ArrowRight, ChevronDown, CircleAlert, ClipboardList, History, Wallet } 
 import { Link } from 'react-router-dom';
 import { Badge, Button, Modal } from '../../components/ui/index.js';
 import api from '../../services/api.js';
+import { fundingActivityStatus, fundingSource, readFundingActivity } from './raw-funding-activities.js';
 import './RawFundingPanel.css';
 
 const amount = (value) =>
@@ -13,10 +14,18 @@ const tones = { RESERVED: 'orange', SETTLED: 'green', REFUNDED: 'blue' };
 const reservedDate = (value) =>
   new Date(value).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
 
-function reservationTitle(row) {
-  if (row.activityId) return `Hoạt động #${row.activityId}`;
-  const application = /^APPLICATION:(\d+)$/.exec(row.sourceKey);
-  return application ? `Hồ sơ kế hoạch #${application[1]}` : 'Phân bổ chờ gắn hoạt động';
+function reservationName(row, metadata) {
+  const { activityId, applicationId } = fundingSource(row);
+  const id = activityId ?? metadata?.activity?.id;
+  return {
+    reference: id ? `Hoạt động #${id}` : applicationId ? `Hồ sơ kế hoạch #${applicationId}` : '',
+    title: metadata?.activity?.title || metadata?.plan?.title?.trim() || '',
+  };
+}
+
+function ActivityStatus({ row, metadata }) {
+  const [label, tone] = fundingActivityStatus(row, metadata);
+  return <Badge tone={tone} dot>{label}</Badge>;
 }
 
 function FundingStatus({ status }) {
@@ -56,6 +65,7 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
   const semesters = state.seasons;
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
+  const [activityMetadata, setActivityMetadata] = useState({});
   const [detail, setDetail] = useState(null);
   const [reservation, setReservation] = useState(null);
   const selected = reservation?.id;
@@ -84,29 +94,39 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
     onChanged?.();
   };
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
+    const { signal } = controller;
     setData(null);
+    setActivityMetadata({});
     setError('');
     if (semester)
       api
         .request(
           `/api/v1/raw-funding/${clubId}?${new URLSearchParams({ semesterId: semester, page, ...(campus ? { campus } : {}) })}`,
+          { signal },
         )
-        .then((value) => {
+        .then(async (value) => {
           if (
             value?.unit !== 'RAW_POINTS' ||
             !Array.isArray(value.entries) ||
             !Array.isArray(value.reservations)
           )
             throw new Error('Phản hồi quỹ điểm không hợp lệ.');
-          if (active) setData(value);
+          if (signal.aborted) return;
+          setData(value);
+          const rows = value.reservations;
+          // Limit concurrent reads to the current page and fill rows as their sources respond.
+          for (let offset = 0; offset < rows.length && !signal.aborted; offset += 5) {
+            await Promise.all(rows.slice(offset, offset + 5).map(async (row) => {
+              const metadata = await readFundingActivity(api, row, clubId, signal);
+              if (!signal.aborted) setActivityMetadata((current) => ({ ...current, [row.id]: metadata }));
+            }));
+          }
         })
         .catch((e) => {
-          if (active) setError(e.message);
+          if (!signal.aborted) setError(e.message);
         });
-    return () => {
-      active = false;
-    };
+    return () => controller.abort();
   }, [clubId, campus, semester, page, revision]);
   useEffect(() => {
     let active = true;
@@ -186,6 +206,11 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
   const waitingForSync = detail?.status === 'RESERVED' && detail.pendingCandidateMessages > 0;
   const blocked =
     needsClosing || waitingForSync || (detail?.status === 'RESERVED' && !detail.canSettle);
+  const selectedMetadata = activityMetadata[selected];
+  const selectedName = reservation && reservationName(
+    { ...reservation, activityId: detail?.activityId ?? reservation.activityId },
+    selectedMetadata,
+  );
   return (
     <section className="raw-funding-panel raw-funding-panel--budget" aria-label="Quỹ điểm thô">
       <header className="raw-funding-heading">
@@ -299,60 +324,64 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
                       <th scope="col" className="raw-funding-number">
                         Đã dùng
                       </th>
-                      <th scope="col">Trạng thái</th>
+                      <th scope="col">Trạng thái hoạt động</th>
                       <th scope="col" className="raw-funding-row-action">
                         Thao tác
                       </th>
                     </tr>
                   </thead>
                   <tbody role="rowgroup">
-                    {data.reservations.map((x) => (
-                      <tr key={x.id} role="row">
-                        <th scope="row">
-                          <strong>{reservationTitle(x)}</strong>
-                          <small>
-                            {[
-                              !x.activityId &&
-                                x.sourceKey?.startsWith('APPLICATION:') &&
-                                'Chờ gắn hoạt động',
-                              x.reservedAt && reservedDate(x.reservedAt),
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </small>
-                        </th>
-                        <td className="raw-funding-number">
-                          <span className="raw-funding-mobile-label" aria-hidden="true">
-                            Dự toán
-                          </span>
-                          {amount(x.budget)}
-                        </td>
-                        <td className="raw-funding-number">
-                          <span className="raw-funding-mobile-label" aria-hidden="true">
-                            Đã dùng
-                          </span>
-                          {amount(x.spent)}
-                        </td>
-                        <td>
-                          <FundingStatus status={x.status} />
-                        </td>
-                        <td className="raw-funding-row-action">
-                          <Button
-                            type="button"
-                            disabled={busy}
-                            aria-haspopup="dialog"
-                            aria-label={`Xem hồ sơ · ${reservationTitle(x)}`}
-                            onClick={() => {
-                              setDetail(null);
-                              setDetailError('');
-                              setReservation(x);
-                            }}
-                          >
-                            Xem hồ sơ <ArrowRight size={15} aria-hidden="true" />
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
+                    {data.reservations.map((x) => {
+                      const metadata = activityMetadata[x.id];
+                      const { title, reference } = reservationName(x, metadata);
+                      const label = title || reference || 'Phân bổ chưa có tên';
+                      return (
+                        <tr key={x.id} role="row">
+                          <th scope="row">
+                            <div className="raw-funding-activity-name">
+                              <strong>{label}</strong>
+                              {title && reference && <span>{reference}</span>}
+                            </div>
+                            <small>
+                              {x.reservedAt && reservedDate(x.reservedAt)}
+                            </small>
+                          </th>
+                          <td className="raw-funding-number">
+                            <span className="raw-funding-mobile-label" aria-hidden="true">
+                              Dự toán
+                            </span>
+                            {amount(x.budget)}
+                          </td>
+                          <td className="raw-funding-number">
+                            <span className="raw-funding-mobile-label" aria-hidden="true">
+                              Đã dùng
+                            </span>
+                            {amount(x.spent)}
+                          </td>
+                          <td>
+                            <div className="raw-funding-activity-state">
+                              <ActivityStatus row={x} metadata={metadata} />
+                              <small>{states[x.status] ?? x.status}</small>
+                            </div>
+                          </td>
+                          <td className="raw-funding-row-action">
+                            <Button
+                              type="button"
+                              disabled={busy}
+                              aria-haspopup="dialog"
+                              aria-label={`Xem hồ sơ · ${[title, reference].filter(Boolean).join(' · ') || label}`}
+                              onClick={() => {
+                                setDetail(null);
+                                setDetailError('');
+                                setReservation(x);
+                              }}
+                            >
+                              Xem hồ sơ <ArrowRight size={15} aria-hidden="true" />
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -427,8 +456,8 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
       )}
       {reservation && (
         <Modal
-          title={`Quyết toán · ${reservationTitle(detail?.activityId ? detail : reservation)}`}
-          description={semester ? `Quỹ điểm thô · ${semester}` : 'Quỹ điểm thô'}
+          title={`Quyết toán · ${selectedName.title || selectedName.reference || 'Khoản phân bổ'}`}
+          description={[selectedName.title && selectedName.reference, 'Quỹ điểm thô', semester].filter(Boolean).join(' · ')}
           onClose={closeReservation}
           wide
         >
@@ -465,7 +494,16 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
                     </dd>
                   </div>
                   <div>
-                    <dt>Trạng thái</dt>
+                    <dt>Trạng thái hoạt động</dt>
+                    <dd>
+                      <ActivityStatus
+                        row={detail}
+                        metadata={detail.closingApproved ? { closingApproved: true } : selectedMetadata}
+                      />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Trạng thái quỹ</dt>
                     <dd>
                       <FundingStatus status={detail.status} />
                     </dd>
