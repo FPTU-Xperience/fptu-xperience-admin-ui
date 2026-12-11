@@ -1,57 +1,138 @@
 @reference '../../index.css';
 
 @layer utilities {
-  .student-roster-content {
-    @apply mb-5;
+  .student-roster-body {
+    @apply grid min-w-0 gap-4 px-[18px] pb-5 sm:px-[22px];
   }
 
-  .student-roster-description {
-    @apply mt-2;
+  .student-roster-campus {
+    @apply w-full max-w-72;
   }
 
-  .student-roster-content-2 {
-    @apply min-w-0 space-y-4 p-3 sm:p-5;
+  .student-roster-list {
+    @apply mt-5;
   }
 
-  .student-roster-content-3 {
+  .student-roster-list .panel-header {
+    @apply flex-wrap;
+  }
+
+  .student-roster-table {
     @apply overflow-x-auto;
   }
 
-  .student-roster-content-3 table {
+  .student-roster-table table {
     min-width: 30rem;
   }
 
-  .student-roster-content-3 :is(th, td) {
+  .student-roster-table :is(th, td) {
     padding-inline: 0.75rem;
     overflow-wrap: anywhere;
   }
 
-  .student-roster-content-3:focus-visible {
+  .student-roster-table:focus-visible {
     @apply rounded outline-2 outline-offset-2;
   }
 
-  .student-roster-content-4 {
-    @apply p-5 border-t border-border;
+  .roster-file {
+    @apply flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-[#c8d2e0] bg-surface p-3 sm:p-4;
   }
 
-  .student-roster-preview {
-    @apply grid min-w-0 gap-3 rounded-lg border border-border bg-[#f8f9fb] p-3 sm:p-4;
+  .roster-file-detail {
+    @apply flex min-w-0 items-start gap-3;
     overflow-wrap: anywhere;
   }
 
-  .student-roster-preview h3 {
-    @apply font-semibold;
+  .roster-file-detail strong {
+    @apply text-ink;
   }
 
-  .student-roster-preview ul {
-    @apply list-disc space-y-1 pl-5;
+  .roster-file-detail p {
+    @apply mt-1 text-xs text-[#53647c];
   }
 
-  .student-roster-preview [role='alert'] {
-    @apply rounded-md bg-red-50 px-3 py-2 text-red-800;
+  .roster-file-icon {
+    @apply shrink-0 text-accent-dark;
   }
 
-  .student-roster-preview .button-root {
-    @apply justify-self-start whitespace-normal;
+  .roster-import-actions {
+    @apply flex flex-wrap items-center gap-2;
+  }
+
+  .roster-import-actions .button-primary {
+    @apply border-[#a83b09] bg-[#a83b09] hover:enabled:bg-[#8d3006];
+  }
+
+  .student-roster-preview {
+    @apply grid min-w-0 gap-3 rounded-lg border border-border p-3 sm:p-4;
+    overflow-wrap: anywhere;
+  }
+
+  .roster-preview-heading,
+  .roster-preview-footer {
+    @apply flex flex-wrap items-center justify-between gap-2;
+  }
+
+  .roster-preview-heading h3 {
+    @apply font-semibold text-ink;
+  }
+
+  .roster-preview-heading span,
+  .roster-preview-footer > span {
+    @apply text-xs text-[#53647c];
+  }
+
+  .roster-change-counts {
+    @apply grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-4;
+  }
+
+  .roster-change-counts > div {
+    @apply flex min-w-0 flex-col gap-1 bg-surface px-3 py-2 sm:px-4;
+  }
+
+  .roster-change-counts dt {
+    @apply text-xs text-[#53647c];
+  }
+
+  .roster-change-counts dd {
+    @apply text-lg font-semibold text-ink tabular-nums;
+  }
+
+  .roster-preview-alert,
+  .roster-preview-status {
+    @apply flex items-start gap-2 rounded-md px-3 py-2;
+  }
+
+  .roster-preview-alert {
+    @apply bg-red-50 text-red-900;
+  }
+
+  .roster-preview-warning {
+    @apply bg-amber-50 text-amber-950;
+  }
+
+  .roster-preview-status {
+    @apply bg-emerald-50 text-emerald-900;
+  }
+
+  .roster-preview-alert > svg,
+  .roster-preview-status > svg {
+    @apply shrink-0;
+  }
+
+  .roster-preview-alert > div {
+    @apply min-w-0;
+  }
+
+  .roster-preview-alert ul {
+    @apply mt-1 max-h-40 list-disc space-y-1 overflow-y-auto pl-5;
+  }
+
+  .roster-preview-footer {
+    @apply border-t border-border pt-3;
+  }
+
+  .roster-preview-footer .roster-import-actions {
+    @apply ml-auto;
   }
 }
