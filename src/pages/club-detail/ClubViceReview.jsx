@@ -4,7 +4,8 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { isCTSV } from '../../utils/access.js';
 import { useOperationQuery } from '../../hooks/useOperationQuery.js';
 import { OperationState } from '../../components/operations/operation-state/OperationState.jsx';
-import { Button, Panel, Modal } from '../../components/ui/index.js';
+import { Button, Field, Panel, Modal } from '../../components/ui/index.js';
+import './ClubViceReview.css';
 const date = (value) =>
     value
         ? new Date(value).toLocaleString('vi-VN', {
@@ -218,12 +219,14 @@ function ViceReview({ clubId, user }) {
                     onClose={() => !busy && setDialog(null)}
                 >
                     <form onSubmit={save}>
-                        <fieldset disabled={busy}>
-                            <p>{dialog.row.memberName}</p>
+                        <fieldset className="vice-review-fields" disabled={busy}>
+                            <div className="vice-review-nominee">
+                                <span>Người được đề cử</span>
+                                <strong>{dialog.row.memberName}</strong>
+                            </div>
                             {dialog.action === 'approve' && (
-                                <>
-                                    <label>
-                                        Hiệu lực từ (giờ Việt Nam)
+                                <div className="vice-review-dates">
+                                    <Field label="Hiệu lực từ (giờ Việt Nam)">
                                         <input
                                             id="vice-review-from"
                                             name="effectiveFrom"
@@ -234,9 +237,8 @@ function ViceReview({ clubId, user }) {
                                                 setFrom(e.target.value)
                                             }
                                         />
-                                    </label>
-                                    <label>
-                                        Hiệu lực đến (giờ Việt Nam)
+                                    </Field>
+                                    <Field label="Hiệu lực đến (giờ Việt Nam)">
                                         <input
                                             id="vice-review-until"
                                             name="effectiveUntil"
@@ -247,32 +249,45 @@ function ViceReview({ clubId, user }) {
                                                 setUntil(e.target.value)
                                             }
                                         />
-                                    </label>
-                                </>
+                                    </Field>
+                                </div>
                             )}
-                            <label>
-                                Lý do
+                            <div className="field-root">
+                                <label className="field-label" htmlFor="vice-review-reason">
+                                    Lý do
+                                </label>
                                 <textarea
                                     id="vice-review-reason"
                                     name="reason"
                                     required
+                                    rows={3}
                                     maxLength={500}
                                     value={reason}
                                     onChange={(e) => setReason(e.target.value)}
                                 />
-                            </label>
+                            </div>
+                            {error && (
+                                <p className="vice-review-error" role="alert">
+                                    {error}
+                                </p>
+                            )}
                         </fieldset>
-                        {error && <p role="alert">{error}</p>}
-                        <Button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => setDialog(null)}
-                        >
-                            Đóng
-                        </Button>
-                        <Button type="submit" disabled={busy}>
-                            {busy ? 'Đang lưu…' : 'Xác nhận quyết định'}
-                        </Button>
+                        <div className="vice-review-actions">
+                            <Button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => setDialog(null)}
+                            >
+                                Đóng
+                            </Button>
+                            <Button
+                                type="submit"
+                                variant={dialog.action === 'approve' ? 'primary' : 'danger'}
+                                disabled={busy}
+                            >
+                                {busy ? 'Đang lưu…' : 'Xác nhận quyết định'}
+                            </Button>
+                        </div>
                     </form>
                 </Modal>
             )}

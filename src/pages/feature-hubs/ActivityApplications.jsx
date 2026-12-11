@@ -160,7 +160,10 @@ export default function ActivityApplications() {
             <Link to="/ctsv/activities?view=club">Về danh sách hoạt động CLB</Link>
             {linkedActivity && Number(linkedActivity.id) === activityId && (
               <section className="activity-lifecycle-section">
-                <h3>{linkedActivity.title}</h3>
+                <div className="activity-review-title-line">
+                  <h3>{linkedActivity.title}</h3>
+                  <span className="activity-reference">Hoạt động #{linkedActivity.id}</span>
+                </div>
                 <p>{linkedActivity.clubName} · {statusLabel(linkedActivity.status)} · {linkedActivity.semesterId}</p>
                 {!linkedActivity.hasApplication && <p>Hoạt động này không có hồ sơ kế hoạch liên kết.</p>}
                 {!linkedActivity.hasApplication && <>

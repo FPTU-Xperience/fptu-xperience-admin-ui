@@ -113,7 +113,7 @@
   gap: 0.75rem;
   align-items: center;
 }
-.raw-funding-panel button {
+.raw-funding-panel button:not(.button-root, .icon-button-root) {
   padding: 0.6rem 0.9rem;
   cursor: pointer;
   border: 1px solid #cbd5e1;
@@ -161,4 +161,407 @@
   display: flex;
   align-items: baseline;
   gap: 0.5rem;
+}
+
+.raw-funding-panel--budget {
+  --funding-line: #dbe4ef;
+  --funding-soft: #f5f7fa;
+  --funding-muted: #536781;
+  --funding-accent: #9a3412;
+  container-type: inline-size;
+  gap: 1.25rem;
+}
+
+.raw-funding-heading,
+.raw-funding-table-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+}
+
+.raw-funding-heading h3,
+.raw-funding-table-header h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.raw-funding-heading svg,
+.raw-funding-table-header svg {
+  flex: none;
+  color: var(--funding-accent);
+}
+
+.raw-funding-heading label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--funding-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.raw-funding-heading select {
+  min-width: min(9rem, 56vw);
+}
+
+.raw-funding-panel--budget .raw-funding-balances {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr));
+  gap: 0.65rem;
+}
+
+.raw-funding-panel--budget .raw-funding-balances div {
+  padding: 0.75rem;
+  background: var(--funding-soft);
+  border-color: var(--funding-line);
+}
+
+.raw-funding-balances dt,
+.raw-funding-summary dt {
+  color: var(--funding-muted);
+  font-size: 0.8rem;
+}
+
+.raw-funding-panel--budget .raw-funding-balances dd {
+  margin-top: 0.2rem;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.raw-funding-panel--budget .raw-funding-grant {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--funding-line);
+  border-radius: 0.65rem;
+}
+
+.raw-funding-grant button {
+  justify-self: start;
+}
+
+.raw-funding-table {
+  min-width: 0;
+  border: 1px solid var(--funding-line);
+  border-radius: 0.8rem;
+  overflow: hidden;
+}
+
+.raw-funding-table-header {
+  padding: 0.85rem 1rem;
+}
+
+.raw-funding-table-header > span {
+  color: var(--funding-muted);
+  font-size: 0.8rem;
+}
+
+.raw-funding-empty {
+  padding: 0.85rem 1rem;
+  border-top: 1px solid var(--funding-line);
+  color: var(--funding-muted);
+}
+
+.raw-funding-table .raw-funding-scroll th,
+.raw-funding-table .raw-funding-scroll td {
+  padding: 0.63rem 0.9rem;
+  border-color: var(--funding-line);
+  vertical-align: middle;
+}
+
+.raw-funding-table thead {
+  background: var(--funding-soft);
+  color: var(--funding-muted);
+  font-size: 0.8rem;
+}
+
+.raw-funding-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.raw-funding-table tbody tr:hover > * {
+  background-color: #f8fafd;
+}
+
+.raw-funding-reservations th[scope='row'] {
+  width: 35%;
+}
+
+.raw-funding-activity-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 8px;
+  overflow-wrap: anywhere;
+}
+
+.raw-funding-activity-name > span {
+  display: inline-block;
+  border-radius: 5px;
+  padding: 1px 6px;
+  background: #eef3f8;
+  color: #455b75;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.raw-funding-activity-state {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+}
+
+.raw-funding-activity-state small {
+  color: #52647c;
+  font-size: 11px;
+}
+.raw-funding-reservations th[scope='row'] small {
+  display: block;
+  color: var(--funding-muted);
+  font-weight: 400;
+}
+.raw-funding-reservations th[scope='row'] small:empty {
+  display: none;
+}
+
+.raw-funding-table .raw-funding-number,
+.raw-funding-table .raw-funding-row-action {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.raw-funding-table .raw-funding-row-action .button-root {
+  min-height: 36px;
+  padding-inline: 0.75rem;
+}
+
+.raw-funding-mobile-label {
+  display: none;
+}
+
+.raw-funding-panel--budget .raw-funding-pagination {
+  justify-content: flex-end;
+  padding: 0.65rem 0.9rem;
+  border-top: 1px solid var(--funding-line);
+  font-size: 0.8rem;
+  color: var(--funding-muted);
+}
+
+.raw-funding-panel--budget > .modal-root {
+  font-size: 0.9rem;
+  overscroll-behavior: contain;
+}
+
+.raw-funding-panel--budget > .modal-root .modal-content {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: white;
+}
+
+.raw-funding-panel--budget > .modal-root .modal-description {
+  color: var(--funding-muted);
+  font-size: 0.78rem;
+}
+
+.raw-funding-dialog-body {
+  display: grid;
+  gap: 1rem;
+  padding: min(4.5vw, 1.5rem);
+}
+
+.raw-funding-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.8rem), 1fr));
+  gap: 1px;
+  border: 1px solid var(--funding-line);
+  border-radius: 0.65rem;
+  overflow: hidden;
+  background: var(--funding-line);
+}
+
+.raw-funding-summary > div {
+  min-width: 0;
+  padding: 0.65rem 0.85rem;
+  background: var(--funding-soft);
+}
+
+.raw-funding-summary dd {
+  margin: 0.15rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.raw-funding-summary small {
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.raw-funding-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid #fed7aa;
+  border-radius: 0.65rem;
+  background: #fff7ed;
+  color: #7c2d12;
+}
+
+.raw-funding-alert svg {
+  flex: none;
+  margin-top: 0.125rem;
+}
+.raw-funding-alert--error {
+  align-items: center;
+  flex-wrap: wrap;
+  border-color: #fecaca;
+  background: #fff1f2;
+  color: #991b1b;
+}
+
+.raw-funding-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.raw-funding-review,
+.raw-funding-adjustment {
+  border: 1px solid var(--funding-line);
+  border-radius: 0.65rem;
+}
+
+.raw-funding-review {
+  display: grid;
+  gap: 0.85rem;
+  padding: 0.95rem;
+}
+
+.raw-funding-review header p,
+.raw-funding-decision-footer p {
+  color: var(--funding-muted);
+  font-size: 0.8rem;
+}
+.raw-funding-candidates:empty {
+  display: none;
+}
+
+.raw-funding-review fieldset {
+  padding: 0.7rem 0.75rem 0.85rem;
+  border: 1px solid var(--funding-line);
+  border-radius: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.raw-funding-review legend {
+  padding-inline: 0.3rem;
+  font-weight: 650;
+}
+
+.raw-funding-review fieldset button {
+  justify-self: start;
+}
+.raw-funding-review label,
+.raw-funding-adjustment label {
+  font-weight: 600;
+}
+.raw-funding-review textarea,
+.raw-funding-adjustment textarea {
+  min-height: 4.15rem;
+  resize: vertical;
+  font-weight: 400;
+}
+
+.raw-funding-decision-footer {
+  display: grid;
+  gap: 0.55rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--funding-line);
+}
+
+.raw-funding-decision-footer strong {
+  margin-left: 0.25em;
+  color: #27374b;
+  font-size: 1rem;
+}
+
+.raw-funding-decision-footer .raw-funding-actions {
+  justify-content: flex-end;
+}
+.raw-funding-adjustment summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.8rem 0.95rem;
+  cursor: pointer;
+  font-weight: 650;
+  list-style: none;
+}
+.raw-funding-adjustment summary::-webkit-details-marker {
+  display: none;
+}
+.raw-funding-adjustment[open] summary svg {
+  transform: rotate(180deg);
+}
+.raw-funding-adjustment form {
+  padding: 0 0.95rem 0.95rem;
+}
+.raw-funding-adjustment button {
+  justify-self: start;
+}
+.raw-funding-adjustment summary:focus-visible,
+.raw-funding-link:focus-visible {
+  outline: 2px solid #f97316;
+  outline-offset: 2px;
+}
+
+@container (max-width: 540px) {
+  .raw-funding-table:has(.raw-funding-reservations) .raw-funding-scroll {
+    overflow: visible;
+  }
+  .raw-funding-reservations thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .raw-funding-reservations,
+  .raw-funding-reservations tbody {
+    display: block;
+  }
+  .raw-funding-reservations tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    padding: 0.75rem;
+    border-top: 1px solid var(--funding-line);
+  }
+  .raw-funding-table .raw-funding-reservations tr > * {
+    width: auto;
+    padding: 0;
+    border-bottom: 0;
+    text-align: left;
+  }
+  .raw-funding-reservations tr > th {
+    grid-column: 1 / -1;
+  }
+  .raw-funding-table .raw-funding-reservations .raw-funding-row-action {
+    justify-self: end;
+  }
+  .raw-funding-mobile-label {
+    display: block;
+    color: var(--funding-muted);
+    font-size: 0.75rem;
+  }
 }

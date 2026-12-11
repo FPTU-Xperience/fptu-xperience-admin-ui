@@ -1,6 +1,7 @@
 import { CalendarDays, MapPin, TriangleAlert, Users, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { number, seasonLabel, statusLabel } from '../../utils/format.js';
+import { activityDescription } from '../../utils/activity-description.js';
 import './ActivityApplicationSummary.css';
 
 const localDateTime = new Intl.DateTimeFormat('vi-VN', {
@@ -49,7 +50,12 @@ export default function ActivityApplicationSummary({ detail, clubName, scheduleE
       <header className="activity-review-header">
         <div>
           <p>{clubName}</p>
-          <h3 id="activity-review-title">{detail.title || 'Hồ sơ hoạt động'}</h3>
+          <div className="activity-review-title-line">
+            <h3 id="activity-review-title">{detail.title || 'Hồ sơ hoạt động'}</h3>
+            <span className="activity-reference">
+              {detail.activityId ? `Hoạt động #${detail.activityId}` : `Hồ sơ #${detail.id}`}
+            </span>
+          </div>
         </div>
         <span className="activity-review-status" data-status={detail.status}>
           {statusLabel(detail.status)}
@@ -73,7 +79,7 @@ export default function ActivityApplicationSummary({ detail, clubName, scheduleE
             <dl className="activity-review-overview">
               <div>
                 <dt>Mô tả</dt>
-                <dd>{detail.description?.trim() || 'Chưa có mô tả'}</dd>
+                <dd>{activityDescription(detail.description) || 'Chưa có mô tả'}</dd>
               </div>
               <div>
                 <dt>Mục tiêu</dt>
