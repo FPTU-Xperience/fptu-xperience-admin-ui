@@ -9,7 +9,7 @@ import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { clubDirectoryParams } from '../../utils/club-scope.js';
 import { activityReviewError } from '../../utils/activity-review-error.js';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Button, Field, Panel } from '../../components/ui/index.js';
+import { Button, Field, Modal, Panel } from '../../components/ui/index.js';
 import { PageNavigation } from '../../components/operations/operation-state/OperationState.jsx';
 import ActivityApplicationSummary from './ActivityApplicationSummary.jsx';
 import ActivityRescheduleReview from './ActivityRescheduleReview.jsx';
@@ -18,9 +18,16 @@ import ActivityClosingReportReview, { ActivityClosingPolicy } from './ActivityCl
 import CampusActivities from './CampusActivities.jsx';
 import ActivityXpSetup from './ActivityXpSetup.jsx';
 import ActivityContestPanel from '../../components/activity-contest/ActivityContestPanel.jsx';
+import RawFundingPanel from './RawFundingPanel.jsx';
 import './ActivityLifecycle.css';
 
 const contracts = createImplementedContracts(api);
+const fundingApprovalErrors = new Set(['RAW_FUNDING_NOT_GRANTED', 'RAW_BUDGET_EXCEEDED']);
+
+const loadPlans = (clubId, season, status, page) => clubId
+  ? contracts.applications.list({ clubId, semesterId: season, ...(status && { status }), page, pageSize: 20 })
+  : contracts.applications.reviewQueue({ semesterId: season, page, pageSize: 20 });
+
 export default function ActivityApplications() {
   const { user } = useAuth();
   const { season } = useWorkspace();
@@ -42,7 +49,10 @@ export default function ActivityApplications() {
     [reason, setReason] = useState('');
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
-  usePageBound(page, list?.totalPages, Boolean(list), setPage);
+  const [reviewIssue, setReviewIssue] = useState(null);
+  const [fundingOpen, setFundingOpen] = useState(false);
+  const [confirmReject, setConfirmReject] = useState(false);
+  usePageBound(page, list?.totalPages, Boolean(list) && !detail, setPage);
   const ticket = useRef(0),
     lock = useRef(false),
     pending = useRef(null);
@@ -70,6 +80,9 @@ export default function ActivityApplications() {
     setHistory([]);
     setError('');
     setReason('');
+    setReviewIssue(null);
+    setFundingOpen(false);
+    setConfirmReject(false);
     pending.current = null;
     if (activityId) {
       (async () => {
@@ -89,10 +102,7 @@ export default function ActivityApplications() {
       });
       return () => { ticket.current++; };
     }
-    const request = clubId
-      ? contracts.applications.list({ clubId, semesterId: season, ...(status && { status }), page, pageSize: 20 })
-      : contracts.applications.reviewQueue({ semesterId: season, page, pageSize: 20 });
-    request
+    loadPlans(clubId, season, status, page)
       .then((value) => {
         if (current === ticket.current) setList(value);
       })
@@ -109,6 +119,9 @@ export default function ActivityApplications() {
     setDetail(null);
     setHistory([]);
     setReason('');
+    setReviewIssue(null);
+    setFundingOpen(false);
+    setConfirmReject(false);
     pending.current = null;
     try {
       const [value, audit] = await Promise.all([
@@ -125,20 +138,38 @@ export default function ActivityApplications() {
   };
   const review = async (decision) => {
     if (lock.current || !detail?.capabilities?.canReview) return;
+    if (decision !== 'APPROVED' && !reason.trim()) return;
     lock.current = true;
     setBusy(true);
-    setError('');
+    setReviewIssue(null);
+    setConfirmReject(false);
     const current = ticket.current;
     const fingerprint = JSON.stringify([detail.id, detail.version, decision, reason.trim()]);
     if (pending.current?.fingerprint !== fingerprint)
       pending.current = { fingerprint, key: crypto.randomUUID() };
     try {
-      await contracts.applications.review(detail, decision, reason, pending.current.key);
-      if (current === ticket.current) setRevision((x) => x + 1);
+      const saved = await contracts.applications.review(detail, decision, reason, pending.current.key);
+      if (Number(saved?.id) !== Number(detail.id) || saved.status !== decision || !Number.isInteger(saved.version))
+        throw new Error('Chưa xác nhận được quyết định. Tải lại hồ sơ để kiểm tra.');
+      if (current !== ticket.current) return;
+      setDetail(saved);
+      setReason('');
+      setFundingOpen(false);
+      pending.current = null;
+      const [freshHistory, freshList] = await Promise.allSettled([
+        contracts.applications.history(detail.id),
+        activityId ? Promise.resolve(null) : loadPlans(clubId, season, status, page),
+      ]);
+      if (current !== ticket.current) return;
+      if (freshHistory.status === 'fulfilled') {
+        const audit = freshHistory.value;
+        setHistory(Array.isArray(audit) ? audit : audit.items || []);
+      }
+      if (freshList.status === 'fulfilled' && freshList.value) setList(freshList.value);
     } catch (issue) {
       if (current === ticket.current) {
-        setError(activityReviewError(issue));
-        if (issue.status === 409) setDetail(null);
+        setReviewIssue({ code: issue.code, message: activityReviewError(issue) });
+        setFundingOpen(false);
       }
     } finally {
       lock.current = false;
@@ -151,6 +182,7 @@ export default function ActivityApplications() {
       `CLB #${detail.clubId}`
     : '';
   const startHasPassed = Boolean(detail?.startTimeUtc && Date.parse(detail.startTimeUtc) <= Date.now());
+  const fundingBlocked = fundingApprovalErrors.has(reviewIssue?.code);
 
   return (
     <Panel title="Kế hoạch hoạt động CLB">
@@ -201,6 +233,8 @@ export default function ActivityApplications() {
             }}>
               <option value="SUBMITTED">Chờ CTSV duyệt</option>
               <option value="APPROVED">Đã duyệt</option>
+              <option value="REVISION_REQUESTED">Cần bổ sung</option>
+              <option value="REJECTED">Đã từ chối</option>
               <option value="">Tất cả trạng thái</option>
             </select>
           </Field>
@@ -242,6 +276,15 @@ export default function ActivityApplications() {
               {detail.capabilities?.canReview && (
                 <section className="activity-review-decision" aria-labelledby="activity-review-decision-title">
                   <h4 id="activity-review-decision-title">Quyết định xét duyệt</h4>
+                  {reviewIssue && <div className="activity-review-blocker" role="alert">
+                    <p>{reviewIssue.message}</p>
+                    {fundingBlocked && <p>Hồ sơ vẫn chờ duyệt. Có thể cập nhật quỹ cho {detailClubName} · {detail.period} rồi duyệt lại.</p>}
+                  </div>}
+                  {fundingBlocked && detail.period && (
+                    <Button aria-expanded={fundingOpen} onClick={() => setFundingOpen(open => !open)}>
+                      {fundingOpen ? 'Thu gọn quỹ điểm thô' : 'Mở quỹ điểm thô'}
+                    </Button>
+                  )}
                   <Field label="Lý do quyết định" hint="Bắt buộc khi yêu cầu bổ sung hoặc từ chối.">
                     <textarea
                       value={reason}
@@ -257,7 +300,7 @@ export default function ActivityApplications() {
                       disabled={busy || startHasPassed}
                       onClick={() => review('APPROVED')}
                     >
-                      Duyệt kế hoạch
+                      {fundingBlocked ? 'Thử duyệt lại' : 'Duyệt kế hoạch'}
                     </Button>
                     <Button
                       disabled={busy || !reason.trim()}
@@ -265,13 +308,24 @@ export default function ActivityApplications() {
                     >
                       Yêu cầu bổ sung
                     </Button>
-                    <Button disabled={busy || !reason.trim()} onClick={() => review('REJECTED')}>
+                    <Button variant="danger-soft" disabled={busy || !reason.trim()} onClick={() => setConfirmReject(true)}>
                       Từ chối
                     </Button>
                   </div>
                 </section>
               )}
             </ActivityApplicationSummary>
+            {fundingOpen && fundingBlocked && detail.period && (
+              <RawFundingPanel key={`${detail.clubId}:${detail.period}`} clubId={detail.clubId} semesterId={detail.period} />
+            )}
+            {confirmReject && <Modal title="Từ chối và đóng hồ sơ?" onClose={() => setConfirmReject(false)}>
+              <p>CLB sẽ không thể chỉnh sửa hoặc gửi lại hồ sơ này sau khi bị từ chối.</p>
+              <div className="activity-lifecycle-actions">
+                <Button autoFocus onClick={() => setConfirmReject(false)}>Quay lại</Button>
+                <Button onClick={() => review('REVISION_REQUESTED')}>Yêu cầu bổ sung</Button>
+                <Button variant="danger" onClick={() => review('REJECTED')}>Xác nhận từ chối</Button>
+              </div>
+            </Modal>}
             <details className="activity-review-history" key={detail.id}>
               <summary>
                 <span>Lịch sử hồ sơ</span>
@@ -298,7 +352,7 @@ export default function ActivityApplications() {
             {detail.activityId && <ActivityXpSetup key={`xp-${detail.activityId}`} activityId={detail.activityId} semester={detail.period} />}
           </section>
         )}
-        <Button disabled={busy} onClick={() => setRevision((x) => x + 1)}>
+        <Button disabled={busy} onClick={() => detail && !activityId ? open(detail.id) : setRevision((x) => x + 1)}>
           Tải lại hồ sơ
         </Button>
       </div>
