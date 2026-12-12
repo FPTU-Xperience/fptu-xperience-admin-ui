@@ -34,6 +34,9 @@ export default function CampusActivities() {
   const { season, setSeason } = useWorkspace();
   const linkedActivity = Number(searchParams.get('activity')) || null;
   const appliedLink = useRef(null);
+  const fundingPanel = useRef(null);
+  const opensFunding = searchParams.get('funding') === '1';
+  const linkedReservation = searchParams.get('reservation');
   const clubQuery = useOperationQuery(
     () => api.clubs.list(clubDirectoryParams(user, { page: 1, pageSize: 100 })),
     `${user?.id}:${user?.campusCode}:campus-handover-clubs`,
@@ -54,6 +57,12 @@ export default function CampusActivities() {
     row && !row.clubId && !row.fundingReservationId && row.status === 'Completed'
       ? `${base}/${row.id}/report`
       : null;
+
+  useEffect(() => {
+    if (!opensFunding || !fundingPanel.current) return;
+    fundingPanel.current.open = true;
+    if (!linkedReservation) fundingPanel.current.querySelector('summary')?.focus();
+  }, [opensFunding, linkedReservation]);
 
   useEffect(() => {
     let active = true;
@@ -173,9 +182,9 @@ export default function CampusActivities() {
           Tải lại
         </Button>
       </div>
-      <details id="campus-raw-funding">
+      <details id="campus-raw-funding" ref={fundingPanel}>
         <summary>Quỹ điểm thô hoạt động cấp cơ sở</summary>
-        <RawFundingPanel clubId={0} onChanged={() => setFundingRevision((value) => value + 1)} />
+        <RawFundingPanel clubId={0} followFundingLink={opensFunding} onChanged={() => setFundingRevision((value) => value + 1)} />
       </details>
       {canEditDraft && (
         <form
@@ -371,6 +380,7 @@ export default function CampusActivities() {
           key={`club-report-${row.id}`}
           activityId={row.id}
           clubId={row.clubId}
+          semesterId={row.semesterId}
           funded={Boolean(row.fundingReservationId)}
           fundingRevision={fundingRevision}
         />

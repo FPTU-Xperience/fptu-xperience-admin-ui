@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../../services/api.js';
 import { Button, Field } from '../../components/ui/index.js';
 import { useOperationQuery } from '../../hooks/useOperationQuery.js';
+import { canonicalSemesterCode } from '../../utils/semesters.js';
 import ClosingDutyXpReview from './ClosingDutyXpReview.jsx';
 import './ActivityLifecycle.css';
 
@@ -76,7 +77,7 @@ export function ActivityClosingPolicy({ clubId }) {
   );
 }
 
-function ClosingFundingStatus({ reservationId, clubId, fundingRevision }) {
+function ClosingFundingStatus({ reservationId, clubId, semesterId, fundingRevision }) {
   const { data, loading, error, retry } = useOperationQuery(
     () => reservationId ? api.request(`/api/v1/raw-funding/reservations/${encodeURIComponent(reservationId)}`) : null,
     `${reservationId ?? ''}:${fundingRevision}`,
@@ -86,25 +87,25 @@ function ClosingFundingStatus({ reservationId, clubId, fundingRevision }) {
     : data?.pendingCandidateMessages > 0 ? `Đang đồng bộ ${data.pendingCandidateMessages} kết quả trước khi quyết toán.`
     : data?.status === 'RESERVED' && data.closingApproved ? 'Chờ quyết toán XP.'
     : 'Xem hồ sơ quỹ để xác nhận tình trạng quyết toán.';
+  const campusFunding = Number(clubId) === 0;
+  const fundingPath = campusFunding ? '/ctsv/activities' : `/ctsv/clubs/${encodeURIComponent(clubId)}`;
+  const fundingQuery = new URLSearchParams(
+    campusFunding ? { view: 'school', funding: '1' } : { view: 'raw-funding' },
+  );
+  if (semesterId) fundingQuery.set('semester', canonicalSemesterCode(semesterId));
+  if (reservationId) fundingQuery.set('reservation', reservationId);
   return (
     <section className="activity-lifecycle-section closing-funding-status" aria-label="Quyết toán XP">
       <h4>Quyết toán XP</h4>
       {reservationId && loading ? <p role="status">Đang tải tình trạng quyết toán…</p>
         : error ? <><p role="alert">Chưa tải được tình trạng quyết toán.</p><Button onClick={retry}>Thử lại</Button></>
         : <p role="status">{message}</p>}
-      {clubId === 0 ? (
-        <Button variant="secondary" onClick={() => {
-          const panel = document.getElementById('campus-raw-funding');
-          if (!panel) return;
-          panel.open = true;
-          panel.querySelector('summary')?.focus();
-        }}>Mở quỹ điểm thô</Button>
-      ) : <Link to="/ctsv/clubs?view=bonus">Mở quỹ điểm thô</Link>}
+      <Link to={`${fundingPath}?${fundingQuery}`}>Mở quỹ điểm thô</Link>
     </section>
   );
 }
 
-export default function ActivityClosingReportReview({ activityId, clubId, funded = false, fundingRevision = 0, onReviewed }) {
+export default function ActivityClosingReportReview({ activityId, clubId, semesterId, funded = false, fundingRevision = 0, onReviewed }) {
   const path = `/api/activities/${activityId}/closing-report`;
   const { data, busy, error, save } = useClosingRequest(path);
   const report = data?.report;
@@ -129,7 +130,7 @@ export default function ActivityClosingReportReview({ activityId, clubId, funded
           <ConfirmedRoles key={report?.version || 'pending'} activityId={activityId} />
           {report?.status === 'APPROVED' && (
             requiresSettlement
-              ? <ClosingFundingStatus reservationId={data.fundingReservationId} clubId={clubId} fundingRevision={fundingRevision} />
+              ? <ClosingFundingStatus reservationId={data.fundingReservationId} clubId={clubId} semesterId={semesterId} fundingRevision={fundingRevision} />
               : <ClosingDutyXpReview activityId={activityId} />
           )}
           {data.canSubmit && <form key={`submit-${report?.version || 'new'}`} onSubmit={event => {

@@ -1,7 +1,7 @@
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, CircleAlert, ClipboardList, History, Wallet } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Badge, Button, Modal } from '../../components/ui/index.js';
 import api from '../../services/api.js';
 import { fundingActivityStatus, fundingSource, readFundingActivity } from './raw-funding-activities.js';
@@ -65,17 +65,23 @@ const capacitySegments = [
   ['available', 'XP còn khả dụng'],
 ];
 
-export default function RawFundingPanel({ clubId, campus, semesterId, onChanged }) {
+export default function RawFundingPanel({ clubId, campus, semesterId, followFundingLink = false, onChanged }) {
   const blockId = useId();
+  const [search, setSearch] = useSearchParams();
   const { state, season, setSeason: setSemester } = useWorkspace();
-  const semester = semesterId ?? season;
+  const linkedSemester = followFundingLink ? search.get('semester') : null;
+  const linkedId = followFundingLink ? search.get('reservation') : null;
+  const linkedReservation = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(linkedId ?? '')
+    ? linkedId.toLowerCase()
+    : null;
+  const semester = semesterId ?? (linkedSemester || season);
   const semesters = state.seasons;
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [activityMetadata, setActivityMetadata] = useState({});
   const [detail, setDetail] = useState(null);
   const [reservation, setReservation] = useState(null);
-  const selected = reservation?.id;
+  const selected = linkedReservation ?? reservation?.id;
   const [decisions, setDecisions] = useState({});
   const [shortfallResolution, setShortfallResolution] = useState('');
   const [reason, setReason] = useState('');
@@ -92,6 +98,11 @@ export default function RawFundingPanel({ clubId, campus, semesterId, onChanged 
     if (busy) {
       event?.preventDefault();
       return;
+    }
+    if (linkedReservation) {
+      const next = new URLSearchParams(search);
+      next.delete('reservation');
+      setSearch(next, { replace: true });
     }
     setReservation(null);
     setDetail(null);
@@ -229,8 +240,9 @@ export default function RawFundingPanel({ clubId, campus, semesterId, onChanged 
   const blocked =
     needsClosing || waitingForSync || (detail?.status === 'RESERVED' && !detail.canSettle);
   const selectedMetadata = activityMetadata[selected];
-  const selectedName = reservation && reservationName(
-    { ...reservation, activityId: detail?.activityId ?? reservation.activityId },
+  const selectedRow = reservation ?? data?.reservations.find((row) => row.id === selected);
+  const selectedName = selected && reservationName(
+    { ...selectedRow, activityId: detail?.activityId ?? selectedRow?.activityId },
     selectedMetadata,
   );
   return (
@@ -248,6 +260,11 @@ export default function RawFundingPanel({ clubId, campus, semesterId, onChanged 
               setSemester(e.target.value);
               setPage(1);
               closeReservation();
+              if (linkedSemester) {
+                const next = new URLSearchParams(search);
+                next.delete('semester');
+                setSearch(next, { replace: true });
+              }
             }}
           >
             <option value="">Chọn học kỳ</option>
@@ -259,7 +276,7 @@ export default function RawFundingPanel({ clubId, campus, semesterId, onChanged 
           </select>
         </label>}
       </header>
-      {visibleError && !reservation && (
+      {visibleError && !selected && (
         <div className="raw-funding-alert raw-funding-alert--error" role="alert">
           {visibleError}{' '}
           <button
@@ -482,7 +499,7 @@ export default function RawFundingPanel({ clubId, campus, semesterId, onChanged 
           </section>
         </>
       )}
-      {reservation && (
+      {selected && (
         <Modal
           title={`Quyết toán · ${selectedName.title || selectedName.reference || 'Khoản phân bổ'}`}
           description={[selectedName.title && selectedName.reference, 'Quỹ điểm thô', semester].filter(Boolean).join(' · ')}

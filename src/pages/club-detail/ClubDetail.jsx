@@ -140,7 +140,7 @@ function ClubRecord({ clubId }) {
                 </>
               )}
               {active === 'members' && <ClubMembers clubId={clubId} />}
-              {active === 'raw-funding' && <RawFundingPanel key={clubId} clubId={clubId} />}
+              {active === 'raw-funding' && <RawFundingPanel key={clubId} clubId={clubId} followFundingLink />}
               {active === 'continuity' && <ClubContinuityPanel key={clubId} clubId={clubId} club={profile.data} onChanged={profile.retry} />}
               {active === 'reports' && (
                 <ClubReports reportScope="club" clubId={clubId} clubName={club.name} />

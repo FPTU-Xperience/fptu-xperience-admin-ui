@@ -108,6 +108,7 @@ function RecapsForSemester({ season }) {
             <ActivityClosingReportReview
               activityId={selected.activityId}
               clubId={selected.clubId}
+              semesterId={season}
               onReviewed={result.retry}
             />
           </div>
