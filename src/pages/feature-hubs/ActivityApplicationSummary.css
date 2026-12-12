@@ -303,6 +303,17 @@
   margin-bottom: 0;
 }
 
+.activity-review-blocker {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #fff7ed;
+  color: #9a3412;
+}
+
+.activity-review-blocker p { margin: 0; }
+
 .activity-review-history {
   border-top: 1px solid var(--review-line);
 }

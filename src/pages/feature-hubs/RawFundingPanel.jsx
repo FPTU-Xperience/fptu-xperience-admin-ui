@@ -65,9 +65,10 @@ const capacitySegments = [
   ['available', 'XP còn khả dụng'],
 ];
 
-export default function RawFundingPanel({ clubId, campus, onChanged }) {
+export default function RawFundingPanel({ clubId, campus, semesterId, onChanged }) {
   const blockId = useId();
-  const { state, season: semester, setSeason: setSemester } = useWorkspace();
+  const { state, season, setSeason: setSemester } = useWorkspace();
+  const semester = semesterId ?? season;
   const semesters = state.seasons;
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
@@ -238,7 +239,7 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
         <h3>
           <Wallet size={20} aria-hidden="true" /> Quỹ điểm thô theo học kỳ
         </h3>
-        <label>
+        {semesterId ? <span>Học kỳ {semesterId}</span> : <label>
           Học kỳ{' '}
           <select
             value={semester}
@@ -256,7 +257,7 @@ export default function RawFundingPanel({ clubId, campus, onChanged }) {
               </option>
             ))}
           </select>
-        </label>
+        </label>}
       </header>
       {visibleError && !reservation && (
         <div className="raw-funding-alert raw-funding-alert--error" role="alert">
