@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import api from '../../services/api.js';
 import { loadCampusActivities } from '../../services/campus-activities.js';
 import { Field } from '../../components/ui/index.js';
+import { canonicalSemesterCode } from '../../utils/semesters.js';
 
 const pillars = [
   ['Academic', 'Học thuật'],
@@ -26,7 +27,7 @@ export default function QuestCriteriaEditor({ season, value, onChange, locked })
         if (active)
           setOptions({
             policies: policies.items,
-            activities: activities.filter((row) => row.semesterId === season),
+            activities: activities.filter((row) => canonicalSemesterCode(row.semesterId) === canonicalSemesterCode(season)),
           });
       })
       .catch((issue) => {
@@ -45,12 +46,15 @@ export default function QuestCriteriaEditor({ season, value, onChange, locked })
     ruleVersion: 'LOW_AXIS_QUEST_V1',
   };
   const change = (key, next) => onChange({ ...criteria, [key]: next });
+  const selected = criteria.eligibleActivityIds;
+  const activityOptions = [...options.activities, ...selected.filter((id) => !options.activities.some((row) => row.id === id))
+    .map((id) => ({ id, title: `Hoạt động đã lưu (#${id})` }))];
   return (
     <fieldset disabled={locked} className="quests-criteria">
       <legend>Tiêu chí hoàn thành đã xác minh</legend>
       {locked && <p>Đã có sinh viên tham gia; tiêu chí và hạn hoàn thành được khóa.</p>}
       {error && <p role="alert">{error}</p>}
-      <Field label="Trụ cột">
+      <Field label="Trụ cột dùng để tính điểm" hint="Hệ thống dùng trụ cột này để đối chiếu điểm từ các đóng góp đã xác minh.">
         <select
           value={criteria.targetPillar}
           onChange={(e) => change('targetPillar', e.target.value)}
@@ -75,31 +79,20 @@ export default function QuestCriteriaEditor({ season, value, onChange, locked })
           ))}
         </select>
       </Field>
-      <Field label="Hoạt động cấp trường đủ điều kiện" className="quests-criteria-activities">
-        <select
-          multiple
-          value={criteria.eligibleActivityIds.map(String)}
-          onChange={(e) =>
-            change(
-              'eligibleActivityIds',
-              [...e.target.selectedOptions].map((option) => Number(option.value)),
-            )
-          }
-        >
-          {options.activities.map((row) => (
-            <option key={row.id} value={row.id}>
-              #{row.id} · {row.title}
-            </option>
+      <fieldset className="quests-criteria-activities">
+        <legend>Hoạt động cấp trường đủ điều kiện</legend>
+        <span className="quests-selection-count" aria-live="polite">Đã chọn {selected.length} hoạt động</span>
+        <div className="quests-activity-options">
+          {activityOptions.map(({ id, title }) => (
+            <label key={id}>
+              <input type="checkbox" checked={selected.includes(id)} onChange={(event) => change('eligibleActivityIds',
+                event.target.checked ? [...selected, id] : selected.filter((value) => value !== id))} />
+              <span>{title}</span>
+            </label>
           ))}
-          {criteria.eligibleActivityIds
-            .filter((id) => !options.activities.some((row) => row.id === id))
-            .map((id) => (
-              <option key={id} value={id}>
-                Hoạt động #{id}
-              </option>
-            ))}
-        </select>
-      </Field>
+          {!activityOptions.length && <p>Chưa có hoạt động cấp trường trong học kỳ này.</p>}
+        </div>
+      </fieldset>
       <Field label="Số đóng góp tối thiểu">
         <input
           type="number"
