@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, ClipboardList, RefreshCw } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import { CalendarClock, Send } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { clubDirectoryParams } from '../../utils/club-scope.js';
 import { canonicalSemesterCode } from '../../utils/semesters.js';
+import { seasonLabel } from '../../utils/format.js';
 import { useOperationQuery } from '../../hooks/useOperationQuery.js';
 import api from '../../services/api.js';
 import { loadCampusActivities } from '../../services/campus-activities.js';
@@ -50,9 +52,11 @@ export default function CampusActivities() {
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const [fundingRevision, setFundingRevision] = useState(0);
+  const [publicationDraft, setPublicationDraft] = useState(null);
   const lock = useRef(false);
   const pending = useRef(null);
   const row = rows.find((item) => item.id === selected);
+  const publishAt = publicationDraft?.version === row?.version ? publicationDraft?.value : local(row?.publishAtUtc);
   const reportPath =
     row && !row.clubId && !row.fundingReservationId && row.status === 'Completed'
       ? `${base}/${row.id}/report`
@@ -210,7 +214,7 @@ export default function CampusActivities() {
                 title: f.get('title'),
                 description: f.get('description'),
                 location: f.get('location'),
-                semesterId: f.get('semester'),
+                semesterId: row?.semesterId || season,
                 startTimeUtc: utc(start),
                 endTimeUtc: utc(end),
                 capacity: f.get('capacity') ? Number(f.get('capacity')) : null,
@@ -250,8 +254,8 @@ export default function CampusActivities() {
             </section>
             <section className="campus-draft-section campus-draft-schedule">
               <h5><CalendarDays size={17} aria-hidden="true" /> Lịch và quy mô</h5>
-              <Field label="Mã học kỳ">
-                <input name="semester" required maxLength={40} defaultValue={row?.semesterId || season} />
+              <Field label="Học kỳ">
+                <input readOnly value={seasonLabel(row?.semesterId || season)} />
               </Field>
               <div>
                 <p className="campus-draft-timezone" id="campus-draft-timezone">Giờ Việt Nam (UTC+7)</p>
@@ -286,14 +290,13 @@ export default function CampusActivities() {
                     defaultValue={row?.capacity ?? ''}
                   />
                 </Field>
-                <Field label="Dự toán điểm thô">
+                <Field label="Dự toán điểm thô (XP)" hint="Để trống nếu không đề xuất quỹ. Có dự toán thì cần giữ quỹ trước khi công khai.">
                   <input
                     name="rawBudget"
                     type="number"
                     min="0.0001"
                     step="0.0001"
                     max="1000000000"
-                    required
                     defaultValue={row?.rawBudget ?? ''}
                   />
                 </Field>
@@ -451,6 +454,7 @@ export default function CampusActivities() {
           )}
           <form
             key={`publish-${row.version}`}
+            className="activity-publication-form"
             onSubmit={(event) => {
               event.preventDefault();
               if (requiresFundingApproval) return;
@@ -468,14 +472,19 @@ export default function CampusActivities() {
               );
             }}
           >
-            <Field label="Hẹn công khai (giờ Việt Nam, tùy chọn)">
+            <header className="activity-publication-heading">
+              <CalendarClock size={20} aria-hidden="true" />
+              <div><h4>Công khai hoạt động</h4><span>Giờ Việt Nam (UTC+7)</span></div>
+            </header>
+            <Field className="activity-publication-time" label="Hẹn công khai (tùy chọn)" hint="Để trống để công khai ngay.">
               <input
                 name="publishAt"
                 type="datetime-local"
-                defaultValue={local(row.publishAtUtc)}
+                value={publishAt ?? ''}
+                onChange={(event) => setPublicationDraft({ version: row.version, value: event.target.value })}
               />
             </Field>
-            <Field label="Mở đăng ký (giờ Việt Nam)">
+            <Field label="Mở đăng ký">
               <input
                 name="opens"
                 type="datetime-local"
@@ -483,7 +492,7 @@ export default function CampusActivities() {
                 defaultValue={local(row.registrationOpensAt)}
               />
             </Field>
-            <Field label="Đóng đăng ký (giờ Việt Nam)">
+            <Field label="Đóng đăng ký">
               <input
                 name="closes"
                 type="datetime-local"
@@ -491,10 +500,12 @@ export default function CampusActivities() {
                 defaultValue={local(row.registrationClosesAt)}
               />
             </Field>
-            {requiresFundingApproval && <p role="status">Duyệt và giữ quỹ điểm thô trước khi công khai hoạt động.</p>}
-            <Button type="submit" disabled={busy || requiresFundingApproval}>
-              Lưu mốc công khai
-            </Button>
+            <footer className="activity-publication-footer">
+              {requiresFundingApproval && <p role="status">Duyệt và giữ quỹ điểm thô trước khi công khai hoạt động.</p>}
+              <Button type="submit" variant="primary" icon={publishAt ? CalendarClock : Send} disabled={busy || requiresFundingApproval}>
+                {publishAt ? 'Lưu lịch công khai' : 'Công khai ngay'}
+              </Button>
+            </footer>
           </form>
           {row.publishAtUtc && (
             <Button

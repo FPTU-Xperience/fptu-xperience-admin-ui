@@ -308,6 +308,7 @@ function QuestForm({ quest, season, onClose, onSave }) {
 
   return (
     <Modal
+      wide
       title={quest.id ? 'Chỉnh sửa nhiệm vụ' : 'Tạo nhiệm vụ toàn trường'}
       description={`Học kỳ ${seasonLabel(season)} · Lưu bản nháp trước khi công bố.`}
       onClose={onClose}
@@ -327,27 +328,27 @@ function QuestForm({ quest, season, onClose, onSave }) {
               ))}
             </select>
           </Field>
-          <Field label="Lĩnh vực">
+          <Field label="Lĩnh vực giới thiệu" hint="Nhãn phân loại nội dung trong danh sách nhiệm vụ.">
             <select {...bind('category')}>
               {['Khám phá', 'Công nghệ', 'Nghệ thuật', 'Thể thao', 'Tình nguyện'].map((t) => (
                 <option key={t}>{t}</option>
               ))}
             </select>
           </Field>
-          <Field label="Đối tượng" className="quests-field">
+          <Field label="Đối tượng">
             <select {...bind('scope')}>
               <option>Toàn bộ sinh viên</option>
               <option>Sinh viên chưa tham gia CLB</option>
               <option>Tân sinh viên</option>
             </select>
           </Field>
-          <p>
+          <p className="quests-editor-note">
             Nhiệm vụ ghi nhận đóng góp đã xác minh, không cộng thêm XP hay tự trao quà vật phẩm.
           </p>
-          <Field label="Mục tiêu lượt đăng ký *">
+          <Field label="Mục tiêu lượt đăng ký *" hint="Mốc để theo dõi tiến độ. Sinh viên vẫn có thể tham gia sau khi đạt mốc.">
             <input required type="number" min={1} max={10000} step={1} {...bind('target')} />
           </Field>
-          <Field label="Hạn hoàn thành *" className="quests-field">
+          <Field label="Hạn hoàn thành *">
             <input required type="date" disabled={quest.joined > 0} {...bind('deadline')} />
           </Field>
         </div>

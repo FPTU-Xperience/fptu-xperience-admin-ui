@@ -34,3 +34,9 @@
 .activity-contest summary { padding: 12px 0; cursor: pointer; font-weight: 600; }
 .activity-contest :is(button, input, select, textarea, summary):focus-visible { outline: 2px solid #f97316; outline-offset: 3px; }
 @media (max-width: 600px) { .activity-contest { padding: 20px; } .activity-contest fieldset { padding: 16px; } .activity-contest-grid, .activity-contest-prize { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+
+.activity-contest .activity-contest-score fieldset { background: #f8fafc; margin: 0; }
+.activity-contest-score-note { background: #edf2f7; border-radius: 8px; color: #45566c; padding: 9px 12px; }
+.activity-contest-score .activity-contest-score-evidence { grid-column: 1 / -1; }
+.activity-contest-score footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; border-top: 1px solid #e2e8f0; margin-top: 12px; padding-top: 8px; }
+.activity-contest-score footer p { color: #516176; }

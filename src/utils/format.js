@@ -16,6 +16,10 @@ export const date = (value) => {
   if (isNaN(d.getTime())) return '—';
   return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short' }).format(d);
 };
+export const vietnamDateTime = (value) => {
+  if (!value || !Number.isFinite(Date.parse(value))) return '—';
+  return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(value));
+};
 export const normalize = (value) =>
   String(value ?? '')
     .normalize('NFD')

@@ -109,6 +109,7 @@
   padding: .4rem .55rem;
 }
 .booking-admin-checkbox { display: flex; align-items: center; gap: .5rem; padding: .4rem 0; }
+.booking-admin-checkbox input[type='checkbox'] { width: 1rem; flex: 0 0 auto; }
 .booking-admin-maps, .booking-admin-maps section {
   display: grid;
   gap: .85rem;
@@ -231,3 +232,44 @@
   pointer-events: none;
 }
 .booking-admin-venue-options { max-height: 16rem; overflow: auto; padding: .25rem .5rem; }
+.booking-review-toolbar { padding-bottom: .8rem; border-bottom: 1px solid var(--booking-admin-border); }
+.booking-admin-venue-options { display: grid; gap: .45rem; padding: .2rem; }
+.booking-room-choice {
+  min-height: 3.35rem;
+  padding: .55rem .75rem;
+  gap: .75rem;
+  border: 1px solid var(--booking-admin-border);
+  border-radius: .65rem;
+  cursor: pointer;
+}
+.booking-room-choice:has(input:checked) { border-color: #e7a47e; background: #fff7ef; }
+.booking-room-choice:has(input:focus-visible) { outline: 2px solid #c26738; outline-offset: 2px; }
+.booking-room-choice:has(input:disabled) { cursor: default; }
+.booking-room-choice > span:nth-child(2) { display: grid; flex: 1; gap: .15rem; min-width: 0; overflow-wrap: anywhere; }
+.booking-room-choice > .booking-admin-badge { flex-shrink: 0; }
+.booking-application {
+  padding: 1rem;
+  border: 1px solid var(--booking-admin-border);
+  border-radius: .85rem;
+  background: #fff;
+}
+.booking-application-heading { display: flex; align-items: center; gap: .7rem; }
+.booking-application-heading h4 { margin: 0; font-weight: 700; }
+.booking-application-icon {
+  display: grid;
+  flex: 0 0 2.5rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: .65rem;
+  background: #fff2e8;
+  color: #a8461d;
+}
+.booking-application-rooms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .75rem;
+  margin: 0;
+}
+.booking-application-rooms > div { background: var(--booking-admin-bg); border-radius: .65rem; padding: .65rem .8rem; }
+.booking-application-rooms dt { font-size: .8rem; color: var(--booking-admin-muted); }
+.booking-application-rooms dd { margin: .2rem 0 0; font-weight: 650; overflow-wrap: anywhere; }

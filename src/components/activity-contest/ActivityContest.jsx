@@ -54,11 +54,17 @@ export default function ActivityContest({ api, activityId, clubId, contest, sett
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState('');
+  const scoreCode = useRef(null);
   const lock = useRef(false),
     pending = useRef(null);
   useEffect(() => {
     if (data) setForm({ ...empty, ...data, prizes: data.prizes || [] });
   }, [data]);
+  useEffect(() => {
+    if (!selected) return;
+    scoreCode.current?.focus();
+    scoreCode.current?.closest('form')?.scrollIntoView({ block: 'center' });
+  }, [selected]);
   useEffect(() => {
     let active = true;
     setCatalog([]);
@@ -353,7 +359,12 @@ export default function ActivityContest({ api, activityId, clubId, contest, sett
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() => setSelected(String(row.userId))}
+                          onClick={() => {
+                            if (selected === String(row.userId)) {
+                              scoreCode.current?.focus();
+                              scoreCode.current?.closest('form')?.scrollIntoView({ block: 'center' });
+                            } else setSelected(String(row.userId));
+                          }}
                         >
                           Chấm điểm
                         </button>
@@ -373,6 +384,8 @@ export default function ActivityContest({ api, activityId, clubId, contest, sett
           </div>
           {settings && data.canScore && selected && (
             <form
+              className="activity-contest-score"
+              key={selected}
               onSubmit={(event) => {
                 event.preventDefault();
                 const fields = new FormData(event.currentTarget);
@@ -391,9 +404,10 @@ export default function ActivityContest({ api, activityId, clubId, contest, sett
                 <legend>
                   Chấm cho {data.standings.find((x) => String(x.userId) === selected)?.displayName}
                 </legend>
+                <p className="activity-contest-score-note">Dùng lại loại kết quả và mã lượt chấm để sửa điểm đã ghi. Lịch sử chỉnh sửa được lưu.</p>
                 <div className="activity-contest-grid">
                   <label>
-                    Loại action
+                    Loại kết quả
                     <select name="kind">
                       {Object.entries(labels).map(([key, title]) => (
                         <option key={key} value={key}>
@@ -403,8 +417,9 @@ export default function ActivityContest({ api, activityId, clubId, contest, sett
                     </select>
                   </label>
                   <label>
-                    Mã vòng / bài / action
+                    Mã lượt chấm
                     <input
+                      ref={scoreCode}
                       name="actionKey"
                       maxLength="100"
                       required
@@ -422,7 +437,7 @@ export default function ActivityContest({ api, activityId, clubId, contest, sett
                       required
                     />
                   </label>
-                  <label>
+                  <label className="activity-contest-score-evidence">
                     Minh chứng / kết quả nguồn
                     <input name="evidence" minLength="3" maxLength="1000" required />
                   </label>
@@ -431,11 +446,10 @@ export default function ActivityContest({ api, activityId, clubId, contest, sett
                   Lý do / nhận xét
                   <textarea name="reason" minLength="5" maxLength="1000" required />
                 </label>
-                <p>
-                  Điểm phạt dùng số âm. Sửa điểm bằng cùng loại và mã action; lịch sử cũ được giữ
-                  lại.
-                </p>
-                <button type="submit">Xác nhận điểm thi</button>
+                <footer>
+                  <button type="submit">Xác nhận điểm thi</button>
+                  <p>Nhập số âm khi chấm điểm phạt.</p>
+                </footer>
               </fieldset>
             </form>
           )}

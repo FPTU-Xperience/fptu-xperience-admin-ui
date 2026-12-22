@@ -19,6 +19,7 @@ import CampusActivities from './CampusActivities.jsx';
 import ActivityXpSetup from './ActivityXpSetup.jsx';
 import ActivityContestPanel from '../../components/activity-contest/ActivityContestPanel.jsx';
 import RawFundingPanel from './RawFundingPanel.jsx';
+import { ApplicationBooking } from './ActivityBookingDesk.jsx';
 import './ActivityLifecycle.css';
 
 const contracts = createImplementedContracts(api);
@@ -318,6 +319,9 @@ export default function ActivityApplications() {
             {fundingOpen && fundingBlocked && detail.period && (
               <RawFundingPanel key={`${detail.clubId}:${detail.period}`} clubId={detail.clubId} semesterId={detail.period} />
             )}
+            {detail.venueIds?.length > 0 || detail.booking?.request ? (
+              <ApplicationBooking key={`${detail.id}:${detail.version}:${detail.booking?.request?.version}`} booking={detail.booking} location={detail.location} />
+            ) : null}
             {confirmReject && <Modal title="Từ chối và đóng hồ sơ?" onClose={() => setConfirmReject(false)}>
               <p>CLB sẽ không thể chỉnh sửa hoặc gửi lại hồ sơ này sau khi bị từ chối.</p>
               <div className="activity-lifecycle-actions">

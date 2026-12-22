@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
-import { Building2, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Package, Plus, RefreshCw, Timer } from 'lucide-react';
+import { Building2, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, DoorOpen, Package, Plus, RefreshCw, Timer } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useCampusScope } from '../../hooks/useCampusScope.js';
 import { selectedCampus } from '../../services/campus-scope.js';
@@ -16,6 +16,7 @@ const statuses = {
   SESSION_CHANGED: 'Phiên đã thay đổi', EXPIRED: 'Hết hạn',
 };
 const venueStatuses = { ...statuses, CONFIRMED: 'Đã xác nhận', UNAVAILABLE: 'Không bố trí được', NOT_REQUESTED: 'Chỉ mượn thiết bị' };
+const venueTypeLabel = (value) => ({ CLASSROOM: 'Phòng học' })[String(value).toUpperCase()] || value;
 const weekdays = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
 const issues = {
   STALE_VERSION: 'Yêu cầu đã thay đổi. Mở lại từ danh sách để xem phiên bản mới.',
@@ -56,6 +57,8 @@ function ReviewDialog({ row, catalog, onClose, onSaved }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [cancel, setCancel] = useState(false);
+  const [venueSelection, setVenueSelection] = useState(null);
+  const [quantities, setQuantities] = useState({});
   const lock = useRef(false);
   const canReview = row.canManage && !['STALE_VERSION', 'SESSION_CHANGED'].includes(error.code);
   const requested = row.requestedVenueIds ?? (row.requestedVenueId ? [row.requestedVenueId] : []);
@@ -75,7 +78,7 @@ function ReviewDialog({ row, catalog, onClose, onSaved }) {
 
   const decide = async (event) => {
     event.preventDefault();
-    if (lock.current) return;
+    if (lock.current || (!cancel && (!stock || unavailableSelection))) return;
     const fields = new FormData(event.currentTarget);
     const equipment = row.equipment.map((line) => ({
       equipmentId: line.equipmentId, quantity: Number(fields.get(`equipment-${line.equipmentId}`)),
@@ -88,7 +91,7 @@ function ReviewDialog({ row, catalog, onClose, onSaved }) {
         method: 'PUT',
         body: { version: row.version, venueIds: fields.getAll('venue').map(Number), equipment, cancel },
       });
-      onSaved(saved.status === 'CANCELLED' ? 'Đã hủy yêu cầu và giải phóng tài nguyên.' : 'Đã lưu kết quả xử lý.');
+      onSaved(saved.status === 'CANCELLED' ? 'Đã hủy yêu cầu và giải phóng tài nguyên.' : 'Đã lưu kết quả xử lý.', saved);
     } catch (issue) {
       setError(issue);
     } finally {
@@ -98,6 +101,8 @@ function ReviewDialog({ row, catalog, onClose, onSaved }) {
   };
   const isAvailable = (venue) => (venue.isBookable || confirmed.includes(venue.id)) && !stock?.reservedVenueIds.includes(venue.id);
   const venues = catalog.venues.filter((venue) => venue.isBookable || preferredVenues.includes(venue.id));
+  const selectedVenues = venueSelection ?? preferredVenues.filter((id) => venues.some((venue) => venue.id === id && isAvailable(venue)));
+  const unavailableSelection = stock && selectedVenues.some((id) => !venues.some((venue) => venue.id === id && isAvailable(venue)));
 
   return (
     <Modal wide title={`Yêu cầu #${row.id} · ${row.activityTitle}`}
@@ -107,32 +112,40 @@ function ReviewDialog({ row, catalog, onClose, onSaved }) {
         else onClose();
       }}>
       <form className="booking-admin-dialog" onSubmit={decide}>
-        <div className="booking-admin-row">
-          <Badge status={row.status} />
-          {row.isLate && <Badge status="PENDING">Gửi sau cutoff</Badge>}
-          <small>Gửi {dateTime(row.requestedAtUtc)}{row.cutoffAtUtc && ` · Hạn nhận ${dateTime(row.cutoffAtUtc)}`}</small>
+        <div className="booking-admin-toolbar booking-review-toolbar">
+          <div className="booking-admin-row">
+            <Badge status={row.status} />
+            {row.isLate && <Badge status="PENDING">Gửi sau hạn</Badge>}
+            <small>Gửi {dateTime(row.requestedAtUtc)}{row.cutoffAtUtc && ` · Hạn nhận ${dateTime(row.cutoffAtUtc)}`}</small>
+          </div>
+          {canReview && !cancel && (
+            <Button type="button" disabled={busy} icon={RefreshCw} onClick={() => {
+              setError('');
+              setStock(null);
+              setRevision((value) => value + 1);
+            }}>Kiểm tra lại khả dụng</Button>
+          )}
         </div>
         {error && <p role="alert" className="booking-admin-notice">{describe(error)}</p>}
         {canReview && !stock && !error && <p role="status">Đang kiểm tra phòng và tồn kho theo khung giờ…</p>}
-        {canReview && !cancel && (
-          <Button type="button" disabled={busy} icon={RefreshCw} onClick={() => {
-            setError('');
-            setRevision((value) => value + 1);
-          }}>Kiểm tra lại khả dụng</Button>
-        )}
         {!cancel && (
-          <fieldset key={revision} disabled={!canReview || !stock || busy}>
+          <fieldset disabled={!canReview || !stock || busy}>
             <legend>Phân bổ địa điểm</legend>
-            <p><strong>Ưu tiên của CLB:</strong> {venueLabels(catalog.venues, requested) || row.requestedVenueType || 'Không yêu cầu địa điểm'}</p>
+            <p><strong>Ưu tiên của CLB:</strong> {venueLabels(catalog.venues, requested) || venueTypeLabel(row.requestedVenueType) || 'Không yêu cầu địa điểm'}</p>
             {confirmed.length > 0 && <p><strong>Đã bố trí:</strong> {venueLabels(catalog.venues, confirmed)}</p>}
             {wantsVenue && stock && canReview && (
               <div className="booking-admin-venue-options" role="group" aria-label="Phòng xác nhận">
+                  {unavailableSelection && <p role="alert">Phòng đã chọn vừa hết chỗ. Bỏ chọn phòng đó và chọn lại trước khi lưu.</p>}
                   {venues.map((venue) => (
-                    <label key={venue.id} className="booking-admin-checkbox">
-                      <input type="checkbox" name="venue" value={venue.id} disabled={!isAvailable(venue)}
-                        defaultChecked={preferredVenues.includes(venue.id) && isAvailable(venue)} />
-                      {[venue.name, venue.code, venue.venueType, venue.building, venue.capacity > 0 && `${venue.capacity} chỗ`,
-                        !venue.isBookable ? 'Ngừng nhận đặt' : !isAvailable(venue) && 'Đã có lịch'].filter(Boolean).join(' · ')}
+                    <label key={venue.id} className="booking-admin-checkbox booking-room-choice">
+                      <input type="checkbox" name="venue" value={venue.id}
+                        disabled={!isAvailable(venue) && !selectedVenues.includes(venue.id)} checked={selectedVenues.includes(venue.id)}
+                        onChange={(event) => setVenueSelection(event.target.checked
+                          ? [...selectedVenues, venue.id] : selectedVenues.filter((id) => id !== venue.id))} />
+                      <span><strong>{venue.name}</strong>
+                        <small>{[venue.code, venueTypeLabel(venue.venueType), venue.building, venue.capacity > 0 && `${venue.capacity} chỗ`].filter(Boolean).join(' · ')}</small>
+                      </span>
+                      {!venue.isBookable || !isAvailable(venue) ? <Badge status="PENDING">{venue.isBookable ? 'Đã có lịch' : 'Ngừng nhận đặt'}</Badge> : null}
                     </label>
                   ))}
               </div>
@@ -140,7 +153,7 @@ function ReviewDialog({ row, catalog, onClose, onSaved }) {
           </fieldset>
         )}
         {!cancel && row.equipment.length > 0 && (
-          <fieldset key={`equipment-${revision}`} disabled={busy}>
+          <fieldset disabled={!canReview || !stock || busy}>
             <legend>Phân bổ thiết bị</legend>
             <div className="booking-admin-table">
               <table>
@@ -156,7 +169,8 @@ function ReviewDialog({ row, catalog, onClose, onSaved }) {
                         <td>{canReview ? (stock ? available : '—') : row.status === 'CONFIRMED' ? line.confirmedQuantity : '—'}</td>
                         <td>{canReview && stock ? (
                           <input type="number" min={0} max={limit} step={1} required aria-label={`Số lượng cấp ${name}`}
-                            name={`equipment-${line.equipmentId}`} defaultValue={Math.min(line.confirmedQuantity ?? limit, limit)} />
+                            name={`equipment-${line.equipmentId}`} value={quantities[line.equipmentId] ?? Math.min(line.confirmedQuantity ?? limit, limit)}
+                            onChange={(event) => setQuantities((current) => ({ ...current, [line.equipmentId]: event.target.value }))} />
                         ) : line.missingQuantity ?? '—'}</td>
                       </tr>
                     );
@@ -177,7 +191,7 @@ function ReviewDialog({ row, catalog, onClose, onSaved }) {
           ) : (
             <>
               <Button type="button" variant="danger-soft" disabled={busy} onClick={() => setCancel(true)}>Hủy yêu cầu</Button>
-              <Button type="submit" variant="primary" disabled={!stock} busy={busy}>Lưu kết quả</Button>
+              <Button type="submit" variant="primary" disabled={!stock || unavailableSelection} busy={busy}>Lưu kết quả</Button>
             </>
           ))}
         </div>
@@ -443,7 +457,7 @@ function CampusDesk({ campus, userId, mapsOnly }) {
               <Field label="Lọc yêu cầu" className="booking-admin-filter"><select value={filter} onChange={(event) => setFilter(event.target.value)}>
                 <option value="">Tất cả trạng thái</option>
                 {Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                <option value="LATE">Gửi sau cutoff</option>
+                <option value="LATE">Gửi sau hạn</option>
               </select></Field>
               {visible.length === 0 ? <p className="booking-admin-empty">{rows.length ? 'Không có yêu cầu phù hợp bộ lọc.' : 'Chưa có yêu cầu trong tuần này.'}</p> : (
                 <div className="booking-admin-requests">
@@ -470,7 +484,7 @@ function CampusDesk({ campus, userId, mapsOnly }) {
                 <Button icon={Plus} onClick={() => setEditor({ kind })}>Thêm {title.toLowerCase()}</Button></header>
               {data[kind].length ? data[kind].map((item) => (
                 <article key={item.id} className="booking-admin-toolbar">
-                  <div><strong>{item.name}</strong><p>{[item.code, item.venueType, item.building, item.floor && `Tầng ${item.floor}`,
+                  <div><strong>{item.name}</strong><p>{[item.code, venueTypeLabel(item.venueType), item.building, item.floor && `Tầng ${item.floor}`,
                     kind === 'venues' ? `${item.capacity} chỗ` : `${item.quantity} trong kho`].filter(Boolean).join(' · ')}</p></div>
                   <Badge status={item.isBookable ? 'CONFIRMED' : 'CANCELLED'}>{item.isBookable ? 'Đang nhận' : 'Ngừng nhận'}</Badge>
                   <Button onClick={() => setEditor({ kind, item })}>Chỉnh sửa</Button>
@@ -490,6 +504,47 @@ function CampusDesk({ campus, userId, mapsOnly }) {
           onClose={() => setEditor(null)} onSaved={saved} />}
     </div>
   );
+}
+
+export function ApplicationBooking({ booking, location }) {
+  const [updated, setUpdated] = useState(null);
+  const [catalog, setCatalog] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const row = updated?.request ?? booking?.request;
+  const confirmed = updated?.confirmedVenues ?? booking?.confirmedVenues;
+  const review = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      setCatalog(await api.request(`${base}/campuses/${encodeURIComponent(row.campusCode)}/catalog`));
+    } catch (issue) {
+      setError(describe(issue));
+    } finally {
+      setLoading(false);
+    }
+  };
+  return <section aria-label="Đặt phòng theo hồ sơ" className="booking-admin booking-application">
+    <header className="booking-admin-toolbar">
+      <div className="booking-application-heading">
+        <span className="booking-application-icon"><DoorOpen size={20} aria-hidden="true" /></span>
+        <div><h4>Đặt phòng theo hồ sơ</h4><small>{row ? `Yêu cầu #${row.id}` : 'Chưa có yêu cầu cho phiên bản này'}</small></div>
+      </div>
+      {row && <div className="booking-admin-row">
+        <span role="status"><Badge status={row.venueStatus || row.status}>{venueStatuses[row.venueStatus] || statuses[row.status]}</Badge></span>
+        <Button type="button" busy={loading} onClick={review}>{row.canManage ? 'Xử lý đặt phòng' : 'Xem kết quả đặt phòng'}</Button>
+      </div>}
+    </header>
+    <dl className="booking-application-rooms">
+      <div><dt>Phòng đề xuất</dt><dd>{location || '—'}</dd></div>
+      <div><dt>Phòng xác nhận</dt><dd>{confirmed?.length ? confirmed.join(', ') : '—'}</dd></div>
+    </dl>
+    {error && <p role="alert">{error}</p>}
+    {catalog && <ReviewDialog row={row} catalog={catalog} onClose={() => setCatalog(null)} onSaved={(_, saved) => {
+      setUpdated({ request: saved, confirmedVenues: confirmedRooms(saved).map((id) => venueLabel(catalog.venues, id)) });
+      setCatalog(null);
+    }} />}
+  </section>;
 }
 
 export default function ActivityBookingDesk({ mapsOnly = false }) {
