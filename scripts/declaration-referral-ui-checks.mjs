@@ -27,6 +27,31 @@ export async function checkDeclarationReferrals({ open, evaluate, delay, call, d
   );
   await wait(`document.querySelector('main').textContent.includes('Chứng chỉ qua CLB')`);
   assert.equal(await evaluate(`document.querySelector('main tbody tr td:first-child button').textContent.trim()`), 'Xét duyệt');
+  for (const width of [1528, 1280, 1024, 375, 320]) {
+    await call('Emulation.setDeviceMetricsOverride', {
+      width, height: 1000, deviceScaleFactor: 1, mobile: false,
+    });
+    await delay(80);
+    const layout = await evaluate(`(() => {
+      const table = document.querySelector('.declarations-queue-table');
+      const row = table.tBodies[0].rows[0];
+      const button = row.querySelector('button');
+      const label = document.createRange();
+      label.selectNodeContents(button);
+      const bounds = table.parentElement.getBoundingClientRect();
+      return {
+        lines: label.getClientRects().length,
+        fits: button.scrollWidth <= button.clientWidth && [...row.cells].every(cell => {
+          const rect = cell.getBoundingClientRect();
+          return rect.width > 0 && rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1;
+        }),
+      };
+    })()`);
+    assert.deepEqual(layout, { lines: 1, fits: true }, 'Review action and columns at ' + width);
+  }
+  await call('Emulation.setDeviceMetricsOverride', {
+    width: 1280, height: 1000, deviceScaleFactor: 1, mobile: false,
+  });
   await evaluate(
     `(()=>{const e=document.querySelector('select[aria-label="Hình thức gửi hồ sơ"]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,'CLUB');e.dispatchEvent(new Event('change',{bubbles:true}));})()`,
   );

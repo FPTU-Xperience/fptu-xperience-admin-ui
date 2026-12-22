@@ -399,7 +399,8 @@ export function DeclarationsQueue() {
                 id="declarations-query"
                 name="query"
                 className="declarations-queue-input"
-                placeholder="Tìm sinh viên, mã SV, trải nghiệm trong trang này…"
+                aria-label="Tìm sinh viên, mã SV, trải nghiệm trong trang này"
+                placeholder="Tìm sinh viên, mã SV, trải nghiệm…"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -436,48 +437,48 @@ export function DeclarationsQueue() {
             />
           ) : (
             <div className="declarations-queue-content-7">
-              <table className="declarations-queue-table">
-                <thead>
-                  <tr>
-                    <th className="declarations-queue-column">XỬ LÝ</th>
-                    <th className="declarations-queue-column">SINH VIÊN</th>
-                    <th className="declarations-queue-column">TRẢI NGHIỆM</th>
-                    <th className="declarations-queue-column">CHIỀU NL</th>
-                    <th className="declarations-queue-column">XPERIENCE POINT</th>
-                    <th className="declarations-queue-column">MINH CHỨNG</th>
-                    <th className="declarations-queue-column">TRẠNG THÁI</th>
-                    <th className="declarations-queue-column">NGÀY NỘP</th>
+              <table className="declarations-queue-table" role="table" aria-label="Trải nghiệm tự khai">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th scope="col" role="columnheader">Xử lý</th>
+                    <th scope="col" role="columnheader">Sinh viên</th>
+                    <th scope="col" role="columnheader">Trải nghiệm</th>
+                    <th scope="col" role="columnheader">Năng lực</th>
+                    <th scope="col" role="columnheader" title="Xperience Point">XP</th>
+                    <th scope="col" role="columnheader">Minh chứng</th>
+                    <th scope="col" role="columnheader">Trạng thái</th>
+                    <th scope="col" role="columnheader">Ngày nộp</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {filtered.map((d) => (
-                    <tr key={d.id} className="declarations-queue-row">
-                      <td className="declarations-queue-cell">
-                        <Button size="sm" variant={d.canFinalReview ? 'primary' : 'secondary'} onClick={() => openReview(d)}>
+                    <tr key={d.id} role="row">
+                      <td role="cell" className="declaration-action">
+                        <Button variant={d.canFinalReview ? 'primary' : 'secondary'} onClick={() => openReview(d)}>
                           {d.canFinalReview ? 'Xét duyệt' : 'Chi tiết'}
                         </Button>
                       </td>
-                      <td className="declarations-queue-cell">
+                      <td role="cell" className="declaration-student" data-label="Sinh viên">
                         <strong className="declarations-queue-value">{d.studentName || '—'}</strong>
-                        <small className="declarations-queue-caption">{d.studentCode || '—'}</small>
+                        {d.studentCode && <small className="declarations-queue-caption">{d.studentCode}</small>}
                       </td>
-                      <td className="declarations-queue-cell">
+                      <td role="cell" className="declaration-experience">
                         <span className="declarations-queue-text-2">
                           {d.activityName || d.activity || '—'}
                         </span>
                         <small className="declarations-queue-caption">
-                          {d.referenceLabel} · {d.referenceStateLabel}
+                          {d.referringClubId ? `${d.referenceLabel} · ${d.referenceStateLabel}` : d.referenceLabel}
                         </small>
                       </td>
-                      <td className="declarations-queue-cell">
+                      <td role="cell" data-label="Năng lực">
                         <span
                           className="declarations-queue-text-3"
-                          style={{ background: capabilityColor(d.capability) }}
+                          style={{ borderColor: capabilityColor(d.capability) }}
                         >
                           {capabilityLabel(d.capability)}
                         </span>
                       </td>
-                      <td className="declarations-queue-cell">
+                      <td role="cell" data-label="XP">
                         <span className="declarations-queue-text-4">
                           {typeof d.awardedScore === 'number'
                             ? d.awardedScore
@@ -485,7 +486,7 @@ export function DeclarationsQueue() {
                         </span>
                         <span className="declarations-queue-text-5">{d.proposedFormula || ''}</span>
                       </td>
-                      <td className="declarations-queue-cell">
+                      <td role="cell" data-label="Minh chứng">
                         {(d.evidenceUrls || []).length > 0 ? (
                           <div className="declarations-queue-content-8">
                             {(d.evidenceUrls || []).slice(0, 2).map((url, i) => (
@@ -509,18 +510,18 @@ export function DeclarationsQueue() {
                         ) : (
                           <span className="declarations-queue-text-7">
                             {d.evidenceRefs?.length
-                              ? `${d.evidenceRefs.length} tệp riêng tư · mở chi tiết để xem`
-                              : 'Không có minh chứng'}
+                              ? `${d.evidenceRefs.length} tệp riêng tư`
+                              : 'Không có'}
                           </span>
                         )}
                       </td>
-                      <td className="declarations-queue-cell">
+                      <td role="cell" className="declaration-status" data-label="Trạng thái">
                         <Badge tone={STATUS_TONES[d.status] || 'neutral'}>
                           {d.status === 'SUBMITTED' && !d.canFinalReview ? 'Đã nộp' : STATUS_LABELS[d.status] || d.status}
                         </Badge>
                         {d.reviewBlocker && <small className="declarations-queue-review-note">{d.reviewBlocker}</small>}
                       </td>
-                      <td className="declarations-queue-cell-2">
+                      <td role="cell" data-label="Ngày nộp">
                         {date(d.submittedAt || d.createdAt)}
                       </td>
                     </tr>
