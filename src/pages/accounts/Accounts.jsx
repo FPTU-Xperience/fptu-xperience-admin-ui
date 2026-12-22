@@ -9,11 +9,17 @@ import {
   ArrowUpDown,
   Check,
   CircleAlert,
+  ChevronDown,
+  SlidersHorizontal,
   Plus,
+  RefreshCw,
+  RotateCcw,
+  GraduationCap,
   Users,
   UserCheck,
   LockKeyhole,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { ROLES, date, normalize, number } from '../../utils/format.js';
 import api from '../../services/api.js';
 import { CAMPUS_OPTIONS, useAuth } from '../../context/AuthContext.jsx';
@@ -50,7 +56,7 @@ const accountCollator = new Intl.Collator('vi', { sensitivity: 'base', numeric: 
 const statusLabel = (value) =>
   ({ active: 'Hoạt động', locked: 'Đã khóa', inactive: 'Ngừng hoạt động' })[value] || value;
 
-export default function Accounts() {
+export default function Accounts({ roleInfo }) {
   const { user } = useAuth();
   const requestSequence = useRef(0);
   const [accounts, setAccounts] = useState([]);
@@ -74,6 +80,7 @@ export default function Accounts() {
     direction: sortDir === 'desc' ? 'desc' : 'asc',
   };
   const [creating, setCreating] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   async function fetchAccounts() {
     const current = ++requestSequence.current;
     setLoading(true);
@@ -132,9 +139,10 @@ export default function Accounts() {
   return (
     <>
       <PageHeader
-        title="Quản lý tài khoản"
-        description="Theo dõi trạng thái tài khoản và tạo tài khoản Công tác sinh viên."
+        title="Tài khoản"
+        description="Tra cứu người dùng, vai trò và trạng thái truy cập hệ thống."
       >
+        {roleInfo}
         <Button icon={Plus} variant="primary" onClick={() => setCreating(true)}>
           Tạo tài khoản CTSV
         </Button>
@@ -144,7 +152,6 @@ export default function Accounts() {
           label="Tổng tài khoản"
           value={number(accounts.length)}
           icon={Users}
-          note="Quản lý tài khoản và quyền truy cập"
           tone="blue"
         />
         <StatCard
@@ -157,20 +164,25 @@ export default function Accounts() {
           label="Đã khóa"
           value={number(accounts.filter((a) => a.status === 'locked').length)}
           icon={LockKeyhole}
+          tone="red"
         />
         <StatCard
           label="Tài khoản CTSV"
           value={number(accounts.filter((a) => a.role === 'STUDENT_AFFAIR').length)}
-          icon={Users}
+          icon={GraduationCap}
           tone="purple"
         />
       </div>
-      <Panel>
+      <Panel className={`accounts-directory${toolsOpen ? ' tools-open' : ''}`}>
         <div className="accounts-content-3">
-          <h2 className="accounts-heading">
-            Danh sách tài khoản <span className="accounts-text-2">{accounts.length}</span>
-          </h2>
-          <Button onClick={fetchAccounts} disabled={loading}>
+          <nav className="feature-workspace-tabs accounts-directory-nav" aria-label="Các mục Tài khoản">
+            <h2 className="accounts-heading">
+              <Link to="?view=accounts" aria-current="page" title="Xem toàn bộ tài khoản">
+                Danh sách tài khoản
+              </Link>
+            </h2>
+          </nav>
+          <Button icon={RefreshCw} onClick={fetchAccounts} busy={loading}>
             Tải lại
           </Button>
         </div>
@@ -200,10 +212,22 @@ export default function Accounts() {
             className="accounts-search-box"
             value={query}
             onChange={setQuery}
-            placeholder="Tìm họ tên, mã tài khoản hoặc email…"
+            placeholder="Tìm tên, mã hoặc email…"
             label="Tìm tài khoản"
           />
+          <Button
+            className="accounts-tools-toggle"
+            icon={SlidersHorizontal}
+            aria-expanded={toolsOpen}
+            aria-controls={filtered.length && !loading ? 'accounts-status-options accounts-sort-options' : 'accounts-status-options'}
+            onClick={() => setToolsOpen((open) => !open)}
+          >
+            {status !== 'all' ? statusLabel(status) : 'Lọc và sắp xếp'}
+            {sort.key && (sort.direction === 'asc' ? <ArrowUp size={14} /> : <ArrowDown size={14} />)}
+            <ChevronDown size={15} aria-hidden="true" />
+          </Button>
           <div
+            id="accounts-status-options"
             className="accounts-status-filters"
             role="group"
             aria-label="Lọc trạng thái tài khoản"
@@ -221,6 +245,11 @@ export default function Accounts() {
               </button>
             ))}
           </div>
+          {(query || status !== 'all' || tab !== 'all' || sort.key) && (
+            <Button icon={RotateCcw} onClick={() => update({ query: '', status: 'all', tab: 'all', sortBy: '', sortDir: 'asc' })}>
+              Đặt lại
+            </Button>
+          )}
         </div>
         {loading ? (
           <div className="accounts-content-7">
@@ -229,9 +258,9 @@ export default function Accounts() {
           </div>
         ) : filtered.length ? (
           <div className="accounts-content-9">
-            <table className="accounts-table">
-              <thead>
-                <tr>
+            <table className="accounts-table" role="table" aria-label="Danh sách tài khoản">
+              <thead role="rowgroup" id="accounts-sort-options">
+                <tr role="row">
                   {accountColumns.map((column) => {
                     const active = sort.key === column.key;
                     const nextDirection =
@@ -244,6 +273,7 @@ export default function Accounts() {
                     return (
                       <th
                         key={column.key}
+                        role="columnheader"
                         scope="col"
                         className="accounts-column-2 accounts-column-sortable"
                         aria-sort={
@@ -265,19 +295,19 @@ export default function Accounts() {
                   })}
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {visible.map((account) => (
-                  <tr key={account.id}>
-                    <td className="accounts-cell">
+                  <tr key={account.id} role="row">
+                    <td className="accounts-cell" role="cell">
                       <div className="accounts-content-10">
                         <Avatar
                           name={account.fullName}
                           color={
                             account.role === 'SYSTEM_ADMIN'
-                              ? '#7862b5'
+                              ? '#69449e'
                               : account.role === 'STUDENT_AFFAIR'
-                                ? '#d88145'
-                                : '#5b85a8'
+                                ? '#a74512'
+                                : '#2f6399'
                           }
                         />
                         <div>
@@ -292,7 +322,7 @@ export default function Accounts() {
                         </div>
                       </div>
                     </td>
-                    <td className="accounts-cell">
+                    <td className="accounts-cell" role="cell">
                       <Badge
                         tone={
                           account.role === 'SYSTEM_ADMIN'
@@ -302,15 +332,17 @@ export default function Accounts() {
                               : 'neutral'
                         }
                       >
-                        {ROLES[account.role] || 'Chưa có role hợp lệ'}
+                        {ROLES[account.role] || 'Chưa có vai trò hợp lệ'}
                       </Badge>
                     </td>
-                    <td className="accounts-cell">
-                      <Badge tone={account.status === 'active' ? 'green' : 'neutral'} dot>
+                    <td className="accounts-cell" role="cell">
+                      <Badge tone={account.status === 'active' ? 'green' : account.status === 'locked' ? 'red' : 'neutral'} dot>
                         {statusLabel(account.status)}
                       </Badge>
                     </td>
-                    <td className="accounts-cell-2">{date(account.joinedAt)}</td>
+                    <td className="accounts-cell-2" role="cell">
+                      <span className="accounts-date-label">Ngày thêm </span>{date(account.joinedAt)}
+                    </td>
                   </tr>
                 ))}
               </tbody>

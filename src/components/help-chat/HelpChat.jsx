@@ -158,8 +158,9 @@ export default function HelpChat({ ask, resolveTarget, conversationScope }) {
 
     return <>
         <button ref={launcher} className="help-chat-launcher" type="button" aria-controls={panelId}
+            title="Hỏi trợ lý" aria-label="Hỏi trợ lý"
             aria-expanded={open} onClick={() => open ? close() : setOpen(true)}>
-            <MessageCircle size={17} aria-hidden="true" /> Hỏi trợ lý
+            <MessageCircle size={19} aria-hidden="true" /> <span>Hỏi trợ lý</span>
         </button>
         <section hidden={!open} id={panelId} className="help-chat" aria-labelledby={titleId} onKeyDown={(event) => {
             if (event.key === 'Escape') {

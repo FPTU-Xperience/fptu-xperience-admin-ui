@@ -18,14 +18,8 @@
   .feature-workspace-heading span {
     @apply mt-2 block text-xs leading-relaxed text-muted;
   }
-  .feature-workspace-heading .feature-workspace-semester {
-    @apply rounded-full border border-orange-200 bg-orange-50 px-3 py-1.5 text-orange-800;
-  }
   .feature-workspace-tabs {
     @apply mb-6 flex max-w-full gap-1 overflow-x-auto border-b border-border;
-  }
-  .feature-workspace-tabs > button {
-    @apply self-center shrink-0;
   }
   .feature-workspace-tabs a {
     @apply shrink-0 border-b-2 border-transparent px-3 py-3 text-xs text-slate-500 transition-colors hover:text-accent;

@@ -2,7 +2,10 @@ import { featureTabs } from '../../routes/navigation.js';
 import './WorkInbox.css';
 import { useListQuery } from '../../hooks/useListQuery.js';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowRight, Inbox, RefreshCw, Search, TriangleAlert } from 'lucide-react';
+import {
+  ArrowRight, ChartNoAxesCombined, CircleCheck, Clock3, FileCheck2, FileText,
+  Inbox, RefreshCw, Search, TriangleAlert, UsersRound,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { loadWorkInbox } from '../../workflows/work-inbox.js';
@@ -15,7 +18,8 @@ import FeatureWorkspace, {
 } from '../../components/workflow/feature-workspace/FeatureWorkspace.jsx';
 import { Button, Field, Panel, Pagination } from '../../components/ui/index.js';
 
-const tabs = featureTabs.work;
+const tabIcons = { actionable: Inbox, waiting: Clock3, completed: CircleCheck, overview: ChartNoAxesCombined };
+const tabs = featureTabs.work.map((tab) => ({ ...tab, icon: tabIcons[tab.id] }));
 const pageSize = 20;
 const vietnamOffset = 7 * 60 * 60 * 1000;
 const oneDay = 24 * 60 * 60 * 1000;
@@ -68,8 +72,17 @@ function WorkInboxTable({ items, label, returnTo }) {
         {items.map((row) => (
           <tr key={row.id} role="row">
             <td role="cell" className="work-inbox-record">
-              <strong>{row.title}</strong>
-              <small>{row.kind}</small>
+              <div className="work-inbox-identity">
+                <span className="work-inbox-symbol" data-source={row.sourceId}>
+                  {row.sourceId === 'reports' ? <FileText size={18} aria-hidden="true" />
+                    : row.sourceId === 'declarations' ? <FileCheck2 size={18} aria-hidden="true" />
+                    : <UsersRound size={18} aria-hidden="true" />}
+                </span>
+                <div>
+                  <strong>{row.title}</strong>
+                  <small>{row.kind}</small>
+                </div>
+              </div>
             </td>
             <td role="cell" className="work-inbox-owner">
               <span className="work-inbox-mobile-label">Người phụ trách</span>
@@ -149,37 +162,35 @@ export default function WorkInbox({ overview }) {
   const apiRows = sources.flatMap((source) =>
     source.rows.map((row) => ({
       ...row,
+      sourceId: source.id,
       kind: source.label,
       due: deadlineInfo(row.deadline, now),
     })),
   );
-  const items = apiRows.filter(
+  const matching = apiRows.filter(
     (r) =>
       (selectedKind === 'all' || r.kind === selectedKind) &&
-      (!search || normalize(`${r.title} ${r.owner}`).includes(search)) &&
-      (!urgent || r.due?.hasPassed),
+      (!search || normalize(`${r.title} ${r.owner}`).includes(search)),
   );
+  const pastDue = matching.filter((row) => row.due?.hasPassed);
+  const items = urgent ? pastDue : matching;
   const safePage = Math.min(page, Math.max(1, Math.ceil(items.length / pageSize)));
   const unavailable = live.error || (sources.length > 0 && issues.length === sources.length);
   return (
     <FeatureWorkspace
       title="Việc cần xử lý"
-      description="Theo dõi hồ sơ và công việc cần xử lý."
+      description="Theo dõi hồ sơ, thời hạn và phản hồi của sinh viên, câu lạc bộ."
       tabs={tabs}
       active={active}
+      headerAction={active !== 'overview' && (
+        <Button icon={RefreshCw} busy={loading} onClick={live.retry}>Tải lại</Button>
+      )}
     >
       {active === 'overview' ? (
         overview
       ) : (
         <div className="work-inbox">
-          <Panel
-            title={label}
-            action={
-              <Button icon={RefreshCw} busy={loading} onClick={live.retry}>
-                Tải lại
-              </Button>
-            }
-          >
+          <Panel>
             <div className="work-inbox-toolbar">
               <div className="work-inbox-filters">
                 <Field label="Tìm hồ sơ / người phụ trách">
@@ -189,7 +200,7 @@ export default function WorkInbox({ overview }) {
                       type="search"
                       value={query}
                       onChange={(e) => setQuery(e.target.value, { replace: true })}
-                      placeholder="Tên hoạt động, CLB, sinh viên…"
+                      placeholder="Hoạt động, CLB, sinh viên…"
                     />
                   </span>
                 </Field>
@@ -207,14 +218,16 @@ export default function WorkInbox({ overview }) {
                 </Field>
               </div>
               <div className="work-inbox-filter-actions">
-                <label className="work-inbox-urgent">
+                <label className="work-inbox-urgent" data-urgent={active !== 'completed' && pastDue.length > 0}>
                   <input
                     name="urgentOnly"
+                    aria-label="Chỉ hồ sơ có hạn đã qua"
                     type="checkbox"
                     checked={urgent}
                     onChange={(e) => setUrgent(e.target.checked)}
                   />
-                  Chỉ hồ sơ có hạn đã qua
+                  {active === 'completed' ? 'Hạn đã qua' : 'Quá hạn'}
+                  {!loading && !unavailable && <strong>{number(pastDue.length)}</strong>}
                 </label>
                 {filtered && (
                   <Button

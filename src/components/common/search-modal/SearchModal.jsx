@@ -1,7 +1,7 @@
 import './SearchModal.css';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, ArrowRight, Compass, Command } from 'lucide-react';
+import { Search, ArrowRight, Compass } from 'lucide-react';
 import { Modal } from '../../ui/index.js';
 import { normalize } from '../../../utils/format.js';
 
@@ -10,6 +10,7 @@ export function SearchModal({ nav, onClose }) {
   const [focusedIndex, setFocusedIndex] = useState(0);
   const navigate = useNavigate();
   const inputRef = useRef(null);
+  const resultsRef = useRef(null);
 
   const filtered = useMemo(() => {
     if (!query.trim()) return nav;
@@ -24,10 +25,15 @@ export function SearchModal({ nav, onClose }) {
   // Reset focus when results change
   useEffect(() => {
     setFocusedIndex(0);
-  }, [filtered.length]);
+  }, [query]);
+
+  useEffect(() => {
+    resultsRef.current?.querySelector('.focused')?.scrollIntoView({ block: 'nearest' });
+  }, [focusedIndex, query]);
 
   // Keyboard navigation
   function handleKeyDown(e) {
+    if (!filtered.length || e.nativeEvent.isComposing) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setFocusedIndex((i) => Math.min(i + 1, filtered.length - 1));
@@ -76,13 +82,11 @@ export function SearchModal({ nav, onClose }) {
             placeholder="Nhập tên chức năng…"
             aria-label="Tìm kiếm chức năng"
           />
-          <kbd className="search-kbd">
-            <Command className="search-modal-command" /> K
-          </kbd>
+          <kbd className="search-kbd">Esc</kbd>
         </div>
 
         {/* Results */}
-        <div className="search-modal-content-2">
+        <div className="search-modal-content-2" ref={resultsRef}>
           {filtered.length === 0 ? (
             /* Empty state */
             <div className="search-modal-content-3">
@@ -106,7 +110,6 @@ export function SearchModal({ nav, onClose }) {
                     <item.icon size={18} />
                   </div>
                   <span className="search-result-label">{item.label}</span>
-                  <span className="search-result-path">{item.path}</span>
                   <ArrowRight className="search-result-arrow" />
                 </button>
               ))}

@@ -28,6 +28,7 @@ export default function AppLayout({ children }) {
   const nav = navigationFor(admin);
   const location = useLocation();
   const [mobile, setMobile] = useState(false);
+  const [compact, setCompact] = useState(false);
   const [search, setSearch] = useState(false);
   const [notifications, setNotifications] = useState(false);
   const inbox = useNotificationInbox(notificationsApi, user?.id);
@@ -71,7 +72,7 @@ export default function AppLayout({ children }) {
   }, [mobile]);
 
   return (
-    <div className="app-layout-content">
+    <div className="app-layout-content" data-compact={compact}>
       {/* Skip link */}
       <a
         href="#main-content"
@@ -102,6 +103,8 @@ export default function AppLayout({ children }) {
           admin={admin}
           current={current}
           season={season}
+          compact={compact}
+          onToggleSidebar={() => setCompact((value) => !value)}
           onSeasonChange={setSeason}
           onOpenMenu={() => setMobile(true)}
           onOpenSearch={() => {
@@ -110,7 +113,18 @@ export default function AppLayout({ children }) {
           }}
           onOpenNotifications={() => setNotifications(true)}
           unreadNotifications={inbox.unreadCount}
-        />
+        >
+          <GuidedHelp
+            inline
+            plan={adminGuidePlan(location.pathname, role)}
+            routeKey={location.pathname + location.search}
+            accountKey={user?.id}
+          />
+          {helpChatEnabled && <HelpChat key={JSON.stringify([user?.id, role, chatSession?.length === 36 ? chatSession : null])}
+            conversationScope={/^[\da-f-]{36}$/i.test(chatSession ?? '') ? role + ':' + chatSession : undefined}
+            ask={(question, signal) => askAdminHelp(api, location, question, signal)}
+            resolveTarget={(button) => resolveAdminHelpTarget(admin, button)} />}
+        </Topbar>
 
         <main id="main-content" tabIndex={-1} className="app-layout-main">
           {children}
@@ -148,15 +162,6 @@ export default function AppLayout({ children }) {
       {/* Modals */}
       {search && <SearchModal nav={searchNavigationFor(admin)} onClose={() => setSearch(false)} />}
       {notifications && <NotificationsModal inbox={inbox} campusWorkspace={!admin} onClose={() => setNotifications(false)} />}
-      <GuidedHelp
-        plan={adminGuidePlan(location.pathname, role)}
-        routeKey={location.pathname + location.search}
-        accountKey={user?.id}
-      />
-      {helpChatEnabled && <HelpChat key={JSON.stringify([user?.id, role, chatSession?.length === 36 ? chatSession : null])}
-        conversationScope={/^[\da-f-]{36}$/i.test(chatSession ?? '') ? role + ':' + chatSession : undefined}
-        ask={(question, signal) => askAdminHelp(api, location, question, signal)}
-        resolveTarget={(button) => resolveAdminHelpTarget(admin, button)} />}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import './FeatureWorkspace.css';
 import { EmbeddedPageContext } from './embedded-page.js';
 export { useEmbeddedPage } from './embedded-page.js';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { useWorkspace } from '../../../context/WorkspaceContext.jsx';
+import { useEffect, useRef } from 'react';
 
 export function useFeatureView(tabs) {
   const [search] = useSearchParams();
@@ -13,11 +13,21 @@ export default function FeatureWorkspace({
   description,
   tabs,
   active,
-  tabAction,
+  headerAction,
   children,
 }) {
-  const location = useLocation(),
-    { season } = useWorkspace();
+  const location = useLocation();
+  const tabList = useRef(null);
+  useEffect(() => {
+    const list = tabList.current;
+    const link = list?.querySelector('[aria-current="page"]');
+    if (!link) return;
+    // Keep deep-linked sections visible without moving the page vertically.
+    const item = link.getBoundingClientRect();
+    const bounds = list.getBoundingClientRect();
+    if (item.left < bounds.left) list.scrollLeft += item.left - bounds.left;
+    if (item.right > bounds.right) list.scrollLeft += item.right - bounds.right;
+  }, [active]);
   return (
     <section className="feature-workspace">
       <header className="feature-workspace-heading">
@@ -25,9 +35,9 @@ export default function FeatureWorkspace({
           <h1>{title}</h1>
           <span>{description}</span>
         </div>
-        {season && <span className="feature-workspace-semester">Đang xem: {season}</span>}
+        {headerAction}
       </header>
-      <nav className="feature-workspace-tabs" aria-label={`Các mục ${title}`}>
+      <nav ref={tabList} className="feature-workspace-tabs" aria-label={`Các mục ${title}`}>
         {tabs.map((tab) => (
           <Link
             key={tab.id}
@@ -43,10 +53,10 @@ export default function FeatureWorkspace({
               })(),
             }}
           >
+            {tab.icon && <tab.icon size={17} aria-hidden="true" />}
             {tab.label}
           </Link>
         ))}
-        {tabAction}
       </nav>
       <EmbeddedPageContext.Provider value={true}>
         <div className="feature-workspace-body">{children}</div>

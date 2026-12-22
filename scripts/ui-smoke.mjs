@@ -21,7 +21,7 @@ const clubs=[{id:1,name:'Câu lạc bộ Công nghệ FPT',code:'FPT-TECH',categ
 const users=[user||{id:1,fullName:'Khách',roles:[]},{id:2,username:'SE000002',fullName:'Sinh viên kiểm thử',email:'student@example.test',roles:['STUDENT'],clubIds:[],isActive:true}];
 const radar={semesterCode:'FALL2026',academicYear:'2026-2027',averageERI:32,averageD:30,averageJ:0.4,averageM:1.1,pillars:['Học thuật','Kỹ năng','Cộng đồng','Thể chất','Toàn cầu','Đạo đức'].map((name,i)=>({pillarName:name,averageSaturatedScore:20+i*5})),profileTitlesDistribution:[],campusesComparison:[]};
 const data={'auth.me':user,'auth.adminMe':user,'auth.ctsvMe':user,'seasons.list':semesters,'seasons.getActive':semesters[0],'users.list':{items:users,totalItems:users.length},'users.roles':['SYSTEM_ADMIN','STUDENT_AFFAIR','STUDENT'],'roles.list':[],'roles.stats':{ADMIN:1,STUDENT_AFFAIRS_ADMIN:1,CLUB_MANAGER:0,CLUB_MEMBER:1},'clubs.list':clubs,'clubs.getById':clubs[0],'clubs.members.list':{items:[{id:8,userId:2,fullName:'Sinh viên kiểm thử',email:'student@example.test',role:'STUDENT',status:'APPROVED'}],page:1,pageSize:20,totalItems:1,totalPages:1},'reports.list':{items:[],total:0},'clubs.categories.list':[{id:1,name:'Công nghệ'}],'clubs.applications.list':[],'studentAffairs.radar.overview':radar,'studentAffairs.benchmarks.getActive':null,'studentAffairs.students.radar':radar,'admin.health.stats':{accounts:2,clubs:1,audit:0},'admin.settings.get':{},'notifications.inbox':[{id:1,title:'Thông báo kiểm thử',message:'Nội dung từ API fixture',createdAtUtc:'2026-10-15T00:00:00Z',isRead:false}]};
-const fixture=(parts=[])=>new Proxy(function(){},{get:(_,key)=>key==='then'?undefined:fixture([...parts,key]),apply:(_,self,args)=>{const key=parts.join('.');window.__calls.push({key,args});if(window.__declarationsFixture&&key.startsWith('studentAffairs.declarations.'))return window.__declarationsFixture[key.split('.').pop()](...args);if(key==='getAccessToken')return user?'qa-token':null;if(key==='getRefreshToken')return null;if(['clearTokens','setToken','setRefreshToken'].includes(key))return;const fail=(failure==='semesters'&&key==='seasons.list')||(failure==='benchmark'&&key==='studentAffairs.benchmarks.getActive')||(failure==='save'&&key==='seasons.create')||(failure==='notifications'&&key==='notifications.inbox')||(failure==='reports'&&key==='reports.list')||(failure==='club'&&key==='clubs.getById')||(key==='users.create'&&window.__failAccountCreate);if(fail)return Promise.reject(Object.assign(Error('Lỗi API kiểm thử'),{status:503}));if(key==='clubs.getById')return Promise.resolve({...clubs[0],id:Number(args[0]),name:Number(args[0])===1?clubs[0].name:'CLB thứ hai kiểm thử'});if(key==='get')return Promise.resolve([]);return Promise.resolve(key in data?data[key]:[]);}});
+const fixture=(parts=[])=>new Proxy(function(){},{get:(_,key)=>key==='then'?undefined:fixture([...parts,key]),apply:(_,self,args)=>{const key=parts.join('.');window.__calls.push({key,args});if(window.__declarationsFixture&&key.startsWith('studentAffairs.declarations.'))return window.__declarationsFixture[key.split('.').pop()](...args);if(key==='getAccessToken')return user?'qa-token':null;if(key==='getRefreshToken')return null;if(['clearTokens','setToken','setRefreshToken'].includes(key))return;const fail=(failure==='semesters'&&key==='seasons.list')||(failure==='benchmark'&&key==='studentAffairs.benchmarks.list')||(failure==='save'&&key==='seasons.create')||(failure==='notifications'&&key==='notifications.inbox')||(failure==='reports'&&key==='reports.list')||(failure==='club'&&key==='clubs.getById')||(key==='users.create'&&window.__failAccountCreate);if(fail)return Promise.reject(Object.assign(Error('Lỗi API kiểm thử'),{status:503}));if(key==='clubs.getById')return Promise.resolve({...clubs[0],id:Number(args[0]),name:Number(args[0])===1?clubs[0].name:'CLB thứ hai kiểm thử'});if(key==='get')return Promise.resolve(data[args[0]] ?? []);return Promise.resolve(key in data?data[key]:[]);}});
 window.__api=fixture();window.__qaUser=user;
 </script><script type="module" src="/src/main.jsx"></script></body></html>`;
 const server = await createServer({
@@ -340,11 +340,12 @@ try {
 
     await open('/ctsv/rubrics', 'staff', 375, 'benchmark');
     assert.ok(await evaluate(`document.body.textContent.includes('Lỗi API kiểm thử')`));
-    assert.ok(
-      await evaluate(
-        `[...document.querySelectorAll('button')].find(e=>e.textContent.includes('Tạo Benchmark mới')).disabled`,
-      ),
-    );
+    assert.equal(await evaluate('location.hash'), '#/ctsv/policies?view=effective');
+    assert.ok(await evaluate("document.querySelector('main [role=alert]').textContent.includes('Lỗi API kiểm thử')"));
+    assert.equal(await evaluate("document.querySelector('main fieldset, main form')"), null);
+    await evaluate(`document.querySelector('main .workflow-body button').click()`);
+    await delay(150);
+    assert.ok(await evaluate(`window.__calls.filter(item=>item.key==='studentAffairs.benchmarks.list').length >= 2`));
     await open('/ctsv/clubs', 'staff', 375, 'semesters');
     assert.ok(await evaluate(`document.body.textContent.includes('Không thể tải học kỳ')`));
     await open('/ctsv/clubs', 'staff', 375);
@@ -366,21 +367,29 @@ try {
       'rgb(255, 255, 255)',
     );
 
-    await open('/ctsv/rubrics', 'staff', 375);
-    await evaluate(
-      `[...document.querySelectorAll('button')].find(e=>e.textContent.includes('Tạo Benchmark mới')).click()`,
-    );
-    await delay(100);
-    assert.ok(await evaluate(`!!document.querySelector('dialog[open] form')`));
+    // The former rubrics page now resolves to a semester-scoped policy viewer for CTSV.
+    await open('/ctsv/work', 'staff', 1280);
+    await evaluate(`
+      data['studentAffairs.benchmarks.list']=[
+        {id:42,semesterCode:'FALL2026'}, {id:43,semesterCode:'SPRING2027'}
+      ];
+      data['/api/v1/student-affairs/benchmarks/42/policy']={
+        approvalStatus:'APPROVED', versions:[{policyVersion:6,semesterId:'FALL2026'}]
+      };
+      location.hash='/ctsv/rubrics';
+    `);
+    await delay(350);
     assert.deepEqual(runtimeErrors, []);
-    const weights = await evaluate(
-      `[...document.querySelectorAll('dialog input[type="number"]')].slice(0,6).map(e=>Number(e.value))`,
-    );
-    assert.equal(weights.length, 6);
-    assert.equal(
-      weights.reduce((sum, value) => sum + value, 0),
-      100,
-    );
+    assert.ok(await evaluate(`document.querySelector('.experience-policy-panel-card').textContent.includes('Phiên bản 6')`));
+    assert.equal(await evaluate(`document.querySelectorAll('.experience-policy-panel-fieldset').length`), 0);
+    assert.equal(await evaluate(`window.__calls.some(c=>c.args[0]==='/api/v1/student-affairs/benchmarks/43/policy')`), false);
+    await evaluate(`document.querySelector('.topbar-toggle').click()`);
+    await delay(100);
+    assert.equal(await evaluate(`document.querySelector('.topbar-toggle').getAttribute('aria-expanded')`), 'false');
+    assert.ok(await evaluate(`document.querySelector('#app-sidebar').offsetWidth < 100 && document.querySelector('.sidebar-nav-link-2').offsetWidth > 0`));
+    await evaluate(`document.querySelector('.topbar-toggle').click()`);
+    await delay(100);
+    assert.ok(await evaluate(`document.querySelector('#app-sidebar').offsetWidth > 200`));
 
     await open('/ctsv/seasons', 'staff', 375, 'save');
     await evaluate(
@@ -441,7 +450,7 @@ try {
     await delay(150);
     assert.equal(await evaluate(`document.body.style.overflow`), '');
     assert.ok(await evaluate(`document.querySelector('#app-sidebar').inert`));
-    console.log('PASS CSS cascade, benchmark draft, failed save and nested overlay cleanup');
+    console.log('PASS CSS cascade, scoped policies, compact sidebar, failed save and nested overlay cleanup');
 
     await (
       await import('./account-table-ui-checks.mjs')

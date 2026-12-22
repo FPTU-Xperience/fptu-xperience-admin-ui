@@ -8,7 +8,7 @@ import FeatureWorkspace, {
   useFeatureView,
 } from '../../components/workflow/feature-workspace/FeatureWorkspace.jsx';
 import ExperiencePolicyPanel from '../../components/experience-policy-panel/ExperiencePolicyPanel.jsx';
-import { Button, Panel, IconButton, Modal } from '../../components/ui/index.js';
+import { Button, Panel, Modal } from '../../components/ui/index.js';
 import { WorkflowBody } from '../../components/workflow/workflow-primitives/WorkflowPrimitives.jsx';
 import { useOperationQuery } from '../../hooks/useOperationQuery.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -188,22 +188,18 @@ export function PoliciesHub() {
 export function AccountsHub() {
   const [rolesOpen, setRolesOpen] = useState(false);
   return (
-    <FeatureWorkspace
-      title="Tài khoản"
-      description="Admin theo dõi trạng thái và tạo tài khoản CTSV. Hai vai trò có không gian làm việc riêng."
-      tabs={featureTabs.accounts}
-      active="accounts"
-      tabAction={
-        <IconButton icon={Info} label="Thông tin vai trò" onClick={() => setRolesOpen(true)} />
-      }
-    >
-      <Accounts />
+    <>
+      <Accounts roleInfo={
+        <Button icon={Info} aria-label="Thông tin vai trò" onClick={() => setRolesOpen(true)}>
+          Thông tin vai trò
+        </Button>
+      } />
       {rolesOpen && (
         <Modal wide title="Thông tin vai trò" onClose={() => setRolesOpen(false)}>
           <RoleMatrix />
         </Modal>
       )}
-    </FeatureWorkspace>
+    </>
   );
 }
 export function ConfigurationHub() {

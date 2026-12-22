@@ -103,7 +103,10 @@ export default function CampusRewards() {
         pageSize: 12,
       })
       .then((value) => {
-        if (active) setData(value);
+        if (!active) return;
+        if (!Array.isArray(value) && !Array.isArray(value?.items))
+          throw new Error('Không đọc được danh sách phần thưởng. Vui lòng tải lại.');
+        setData(Array.isArray(value) ? { items: value, totalPages: 1 } : value);
       })
       .catch((e) => {
         if (active) {
@@ -299,7 +302,7 @@ export default function CampusRewards() {
       )}
       {loading ? (
         <p role="status">Đang tải phần thưởng…</p>
-      ) : !data?.items.length ? (
+      ) : error ? null : !data?.items.length ? (
         <div className="campus-rewards-empty">
           <Gift size={32} />
           <h3>Chưa có phần thưởng</h3>

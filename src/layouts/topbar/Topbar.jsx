@@ -1,11 +1,14 @@
 import './Topbar.css';
-import { Bell, ChevronRight, Command, Menu, Search } from 'lucide-react';
+import { Bell, ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
 import { IconButton } from '../../components/ui/index.js';
 import ContextBar from '../context-bar/ContextBar.jsx';
 import { useAuth, CAMPUS_OPTIONS } from '../../context/AuthContext.jsx';
 
 export default function Topbar({
   admin,
+  compact,
+  onToggleSidebar,
+  children,
   current,
   season,
   onSeasonChange,
@@ -21,8 +24,16 @@ export default function Topbar({
       {/* Breadcrumb */}
       <div className="topbar-content">
         <span className="topbar-text">
-          <IconButton icon={Menu} label="Mở điều hướng" onClick={onOpenMenu} />
+          <IconButton icon={Menu} label="Mở điều hướng" aria-controls="app-sidebar" onClick={onOpenMenu} />
         </span>
+        <IconButton
+          className="topbar-toggle"
+          icon={compact ? PanelLeftOpen : PanelLeftClose}
+          label={compact ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+          aria-expanded={!compact}
+          aria-controls="app-sidebar"
+          onClick={onToggleSidebar}
+        />
         <span className="topbar-text-2">{admin ? 'Quản trị hệ thống' : 'Công tác sinh viên'}</span>
         <ChevronRight size={14} className="topbar-chevron-right" />
         <strong className="topbar-value">{current?.label}</strong>
@@ -30,17 +41,17 @@ export default function Topbar({
 
       {/* Actions */}
       <div className="topbar-content-2">
-        <ContextBar admin={admin} season={season} onSeasonChange={onSeasonChange} />
         {/* Quick search */}
         <button aria-label="Tìm nhanh" onClick={onOpenSearch} className="topbar-button">
           <Search size={16} />
-          <span className="topbar-text-3">Tìm nhanh…</span>
+          <span className="topbar-text-3">Tìm chức năng</span>
           <kbd className="topbar-shortcut">
-            <Command size={10} />K
+            {/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}
           </kbd>
         </button>
-
+        <ContextBar admin={admin} season={season} onSeasonChange={onSeasonChange} />
         <span className="topbar-text-4" />
+        {children}
 
         {/* Notifications */}
         <button

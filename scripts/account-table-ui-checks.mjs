@@ -194,11 +194,17 @@ export async function checkAccountTable({ open, evaluate, delay, call, directory
       await evaluate('document.documentElement.scrollWidth <= innerWidth'),
       `accounts ${width} overflow`,
     );
+    const compact = await evaluate(`document.querySelector('.accounts-tools-toggle').offsetWidth > 0`);
+    if (compact) {
+      await click('.accounts-tools-toggle');
+      assert.ok(await evaluate(`document.querySelector('.accounts-sort-button').offsetWidth > 0`));
+    }
     assert.ok(
       await evaluate(
-        `[...document.querySelectorAll('.accounts-status-chip')].every(e=>e.getBoundingClientRect().right<=innerWidth)`,
+        `[...document.querySelectorAll('.accounts-status-chip')].every(e=>e.offsetWidth>0 && e.getBoundingClientRect().right<=innerWidth)`,
       ),
     );
+    if (compact) await click('.accounts-tools-toggle');
     if ([375, 1280].includes(width)) {
       const shot = await call('Page.captureScreenshot', {
         format: 'png',

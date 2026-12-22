@@ -1,6 +1,6 @@
 import './Sidebar.css';
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { navigationItemFor } from '../../../routes/navigation.js';
 import { ChevronRight, LogOut, X } from 'lucide-react';
 import Brand from '../brand/Brand.jsx';
@@ -93,13 +93,14 @@ export default function Sidebar({ nav, mobile, onClose }) {
         <X size={18} aria-hidden="true" />
       </button>
       {/* Brand */}
-      <NavLink
+      <Link
         to={nav[0]?.path || '/'}
+        onClick={onClose}
         className="sidebar-nav-link"
         aria-label="ClubHub Admin - Trang chủ"
       >
         <Brand />
-      </NavLink>
+      </Link>
 
       {/* Navigation */}
       <nav aria-label="Điều hướng chính" className="sidebar-navigation">
@@ -109,6 +110,9 @@ export default function Sidebar({ nav, mobile, onClose }) {
             <div className="sidebar-page-row">
               <NavLink
                 to={path}
+                title={label}
+                aria-label={label}
+                onClick={onClose}
                 className={({ isActive }) =>
                   `sidebar-nav-link-2 ${
                     isActive || current?.path === path
@@ -140,7 +144,7 @@ export default function Sidebar({ nav, mobile, onClose }) {
                     current?.path === path &&
                     (selectedView === tab.id || (!selectedView && index === 0));
                   return (
-                    <NavLink
+                    <Link
                       key={tab.id}
                       to={`${path}?view=${tab.id}`}
                       onClick={onClose}
@@ -148,7 +152,7 @@ export default function Sidebar({ nav, mobile, onClose }) {
                       className={`sidebar-subnav-link${active ? ' is-current' : ''}`}
                     >
                       {tab.label}
-                    </NavLink>
+                    </Link>
                   );
                 })}
               </div>
@@ -178,7 +182,6 @@ export default function Sidebar({ nav, mobile, onClose }) {
           >
             <LogOut size={16} />
           </button>
-          <span className="sidebar-text-2" />
         </div>
       </div>
     </aside>
