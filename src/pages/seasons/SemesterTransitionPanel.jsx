@@ -20,6 +20,14 @@ export default function SemesterTransitionPanel({ campusWorkspace = false }) {
     </Panel>
   );
   if (!semester) return null;
+  const preparationStarts = new Date(semester.preparationStarts);
+  const starts = new Date(semester.starts);
+  if (!semester.id || !Number.isFinite(preparationStarts.getTime()) || !Number.isFinite(starts.getTime())) return (
+    <Panel>
+      <p role="alert">Máy chủ chưa trả về lịch chuyển kỳ hợp lệ.</p>
+      <Button onClick={transition.retry}>Thử lại</Button>
+    </Panel>
+  );
 
   const items = [
     ['Danh sách sinh viên', semester.rosterReady, '/ctsv/semesters?view=students'],
@@ -43,7 +51,7 @@ export default function SemesterTransitionPanel({ campusWorkspace = false }) {
   return (
     <Panel>
       <h2>Chuyển sang {semester.label || semester.semesterCode}</h2>
-      <p>Chuẩn bị từ {localDate.format(new Date(semester.preparationStarts))}. Tự bắt đầu ngày {localDate.format(new Date(semester.starts))}.</p>
+      <p>Chuẩn bị từ {localDate.format(preparationStarts)}. Tự bắt đầu ngày {localDate.format(starts)}.</p>
       {semester.phase === 'START_PENDING' && <p role="status">Đang hoàn tất dữ liệu để kích hoạt học kỳ.</p>}
       {semester.phase !== 'PLANNED' && (
         <>
