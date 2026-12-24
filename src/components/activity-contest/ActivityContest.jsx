@@ -150,7 +150,7 @@ export default function ActivityContest({ api, activityId, clubId, contest, sett
             save('PUT', '', {
               expectedVersion: data.version,
               enabled: form.enabled,
-              attendancePoints: Number(form.attendancePoints),
+              attendancePoints: data.requiresAttendance === false ? 0 : Number(form.attendancePoints),
               verifiedActionPoints: Number(form.verifiedActionPoints),
               maxJudgePoints: Number(form.maxJudgePoints),
               prizes: form.prizes.map((p) => ({
@@ -177,7 +177,7 @@ export default function ActivityContest({ api, activityId, clubId, contest, sett
                 <div className="activity-contest-grid">
                   {[
                     ['maxJudgePoints', 'Điểm tối đa mỗi action chấm thi'],
-                    ['attendancePoints', 'Điểm mỗi phiên điểm danh đã xác minh'],
+                    ...(data.requiresAttendance === false ? [] : [['attendancePoints', 'Điểm mỗi phiên điểm danh đã xác minh']]),
                     ['verifiedActionPoints', 'Điểm mỗi action hoàn thành đã xác minh'],
                   ].map(([key, title]) => (
                     <label key={key}>
