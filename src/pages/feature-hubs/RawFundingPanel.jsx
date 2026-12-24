@@ -51,6 +51,8 @@ const scales = {
 };
 const kinds = {
   GRANT: 'Cấp quỹ',
+  POOL_TRANSFER_IN: 'Mở quỹ tổng campus',
+  POOL_TRANSFER_OUT: 'Chuyển về quỹ tổng campus',
   RESERVE: 'Giữ quỹ',
   AWARD: 'Ghi điểm',
   SETTLE: 'Quyết toán',

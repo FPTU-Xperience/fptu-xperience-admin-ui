@@ -4,6 +4,7 @@ import { watchNotificationInbox } from './notification-stream.js';
 const loadingState = { status: 'loading', items: [], unreadCount: 0 };
 
 export function adminNotificationTarget(path, campusWorkspace) {
+  if (path === '/ctsv/semesters?view=rollover') return campusWorkspace ? path : '/admin/configuration?view=platform';
   if (!campusWorkspace || typeof path !== 'string') return null;
   if (path === '/ctsv/clubs?view=reports') return path;
   const match = /^\/(activity|activities|club|reports)\/([1-9]\d*)$/.exec(path);

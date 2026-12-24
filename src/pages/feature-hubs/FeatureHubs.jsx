@@ -35,6 +35,7 @@ import CampusActivities from './CampusActivities.jsx';
 import './ActivityLifecycle.css';
 import ActivityBookingDesk from './ActivityBookingDesk.jsx';
 import AcademicCalendar from '../seasons/AcademicCalendar.jsx';
+import SemesterTransitionPanel from '../seasons/SemesterTransitionPanel.jsx';
 import VerificationAssignmentsPanel from '../../components/verification-assignments-panel/VerificationAssignmentsPanel.jsx';
 import ClubKpi from './ClubKpi.jsx';
 import ClubFinanceReview from './ClubFinanceReview.jsx';
@@ -57,7 +58,12 @@ export function SemesterHub() {
       )}
       {active === 'deadlines' && <Seasons section="deadlines" />}
       {active === 'students' && <StudentRoster />}
-      {active === 'rollover' && <ClubOperations mode="continuity" />}
+      {active === 'rollover' && (
+        <>
+          <SemesterTransitionPanel campusWorkspace />
+          <ClubOperations mode="continuity" />
+        </>
+      )}
     </FeatureWorkspace>
   );
 }
@@ -212,6 +218,7 @@ export function ConfigurationHub() {
       tabs={tabs}
       active={active}
     >
+      {active === 'platform' && <SemesterTransitionPanel />}
       {active === 'verifiers' ? (
         <VerificationAssignmentsPanel />
       ) : active === 'campus-maps' ? (

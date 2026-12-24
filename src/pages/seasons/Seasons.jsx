@@ -188,7 +188,9 @@ export function Seasons({ section = 'all' }) {
                 >
                   {season === s.id ? 'Đang xem học kỳ này' : 'Xem dữ liệu học kỳ'}
                 </Button>
-                {s.id !== currentSeason && (
+                {s.id !== currentSeason && s.start && Date.parse(`${s.start}T00:00:00+07:00`) > Date.now() ? (
+                  <p>Học kỳ sẽ tự bắt đầu vào ngày đã đặt.</p>
+                ) : s.id !== currentSeason && (
                   <Button
                     disabled={activating}
                     onClick={async () => {
