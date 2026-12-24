@@ -316,6 +316,9 @@ export default function ActivityApplications() {
                 </section>
               )}
             </ActivityApplicationSummary>
+            {detail.isContest && detail.contestRequiresAttendance != null && (
+              <p><strong>Cuộc thi</strong> · {detail.contestRequiresAttendance ? 'Yêu cầu điểm danh' : 'Nộp bài trực tuyến'}</p>
+            )}
             {fundingOpen && fundingBlocked && detail.period && (
               <RawFundingPanel key={`${detail.clubId}:${detail.period}`} clubId={detail.clubId} semesterId={detail.period} />
             )}
