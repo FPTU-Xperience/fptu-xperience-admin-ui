@@ -3,7 +3,7 @@ const messages = {
   ACTION_AWARD_LIMIT_BELOW_PLAN:
     'Giới hạn lượt cấp XP thấp hơn số lượt dự kiến. Kiểm tra từng phần việc và chọn Yêu cầu bổ sung để CLB cập nhật.',
   RAW_FUNDING_NOT_GRANTED:
-    'CLB chưa được cấp quỹ điểm thô trong học kỳ của hồ sơ. Kiểm tra và cấp quỹ trước khi duyệt.',
+    'Cơ sở chưa được cấp quỹ điểm chung cho học kỳ này. Cấp điểm trước khi duyệt hồ sơ.',
   RAW_BUDGET_EXCEEDED:
     'Dự toán vượt số điểm thô đang khả dụng. Kiểm tra số dư hoặc yêu cầu CLB điều chỉnh dự toán.',
   RAW_POLICY_REQUIRED:

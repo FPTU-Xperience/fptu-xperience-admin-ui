@@ -279,11 +279,11 @@ export default function ActivityApplications() {
                   <h4 id="activity-review-decision-title">Quyết định xét duyệt</h4>
                   {reviewIssue && <div className="activity-review-blocker" role="alert">
                     <p>{reviewIssue.message}</p>
-                    {fundingBlocked && <p>Hồ sơ vẫn chờ duyệt. Có thể cập nhật quỹ cho {detailClubName} · {detail.period} rồi duyệt lại.</p>}
+                    {fundingBlocked && <p>Hồ sơ vẫn chờ duyệt. Kiểm tra quỹ chung của cơ sở cho học kỳ {detail.period} rồi duyệt lại.</p>}
                   </div>}
                   {fundingBlocked && detail.period && (
                     <Button aria-expanded={fundingOpen} onClick={() => setFundingOpen(open => !open)}>
-                      {fundingOpen ? 'Thu gọn quỹ điểm thô' : 'Mở quỹ điểm thô'}
+                      {fundingOpen ? 'Thu gọn thông tin quỹ' : 'Xem quỹ điểm chung'}
                     </Button>
                   )}
                   <Field label="Lý do quyết định" hint="Bắt buộc khi yêu cầu bổ sung hoặc từ chối.">

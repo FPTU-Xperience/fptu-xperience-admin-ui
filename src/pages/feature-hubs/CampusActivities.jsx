@@ -187,8 +187,8 @@ export default function CampusActivities() {
         </Button>
       </div>
       <details id="campus-raw-funding" ref={fundingPanel}>
-        <summary>Quỹ điểm thô hoạt động cấp cơ sở</summary>
-        <RawFundingPanel clubId={0} followFundingLink={opensFunding} onChanged={() => setFundingRevision((value) => value + 1)} />
+        <summary>Quỹ điểm chung của cơ sở</summary>
+        <RawFundingPanel clubId={0} campus={opensFunding ? searchParams.get('campus') || undefined : undefined} followFundingLink={opensFunding} onChanged={() => setFundingRevision((value) => value + 1)} />
       </details>
       {canEditDraft && (
         <form

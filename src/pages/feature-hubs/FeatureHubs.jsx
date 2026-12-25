@@ -31,6 +31,7 @@ import { StudentRoster } from '../student-roster/StudentRoster.jsx';
 import ActivityApplications from './ActivityApplications.jsx';
 import ActivityRecapQueue from './ActivityRecapQueue.jsx';
 import ClubOperations from './ClubOperations.jsx';
+import RawFundingPanel from './RawFundingPanel.jsx';
 import CampusActivities from './CampusActivities.jsx';
 import './ActivityLifecycle.css';
 import ActivityBookingDesk from './ActivityBookingDesk.jsx';
@@ -61,7 +62,7 @@ export function SemesterHub() {
       {active === 'rollover' && (
         <>
           <SemesterTransitionPanel campusWorkspace />
-          <ClubOperations mode="continuity" />
+          <ClubOperations />
         </>
       )}
     </FeatureWorkspace>
@@ -90,8 +91,8 @@ export function ClubsHub() {
           {formation ? <Clubs formationOnly /> : <ClubRequests />}
         </>
       )}
-      {active === 'leadership' && <ClubOperations mode="continuity" />}
-      {active === 'bonus' && <ClubOperations mode="funding" />}
+      {active === 'leadership' && <ClubOperations />}
+      {active === 'bonus' && <RawFundingPanel clubId={0} />}
       {active === 'finance' && <ClubFinanceReview />}
     </FeatureWorkspace>
   );
