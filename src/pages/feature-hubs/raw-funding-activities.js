@@ -22,7 +22,8 @@ export async function readFundingActivity(api, row, clubId, signal) {
   const application = !activityId && applicationId
     ? await request(`/api/activity-applications/${applicationId}`)
     : null;
-  const plan = application && Number(application.id) === applicationId && Number(application.clubId) === Number(clubId)
+  const plan = application && Number(application.id) === applicationId
+    && (Number(clubId) === 0 || Number(application.clubId) === Number(clubId))
     ? application : null;
   const linkedId = activityId ?? plan?.activityId;
   if (!linkedId) return { plan };

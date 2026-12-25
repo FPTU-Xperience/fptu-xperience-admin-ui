@@ -34,7 +34,7 @@ export const clubDetailTabs = [
   { id: 'activities', label: 'Hoạt động' },
   { id: 'requests', label: 'Hồ sơ & yêu cầu' },
   { id: 'leadership', label: 'Lãnh đạo' },
-  { id: 'raw-funding', label: 'Quỹ điểm thô' },
+  { id: 'raw-funding', label: 'Quỹ điểm chung' },
   { id: 'continuity', label: 'Chuyển kỳ & kế nhiệm' },
 ];
 

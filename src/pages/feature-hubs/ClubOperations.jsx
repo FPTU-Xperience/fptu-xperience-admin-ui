@@ -6,10 +6,9 @@ import { Button, Field, Panel } from '../../components/ui/index.js';
 import { WorkflowBody } from '../../components/workflow/workflow-primitives/WorkflowPrimitives.jsx';
 import { OperationState } from '../../components/operations/operation-state/OperationState.jsx';
 import ClubContinuityPanel from '../club-detail/ClubContinuityPanel.jsx';
-import RawFundingPanel from './RawFundingPanel.jsx';
 import { clubDirectoryParams } from '../../utils/club-scope.js';
 
-export default function ClubOperations({ mode }) {
+export default function ClubOperations() {
   const { user } = useAuth();
   const [page, setPage] = useState(1);
   const [clubId, setClubId] = useState('');
@@ -26,7 +25,7 @@ export default function ClubOperations({ mode }) {
   const rows = Array.isArray(clubs.data) ? clubs.data : clubs.data?.items || [];
   const total = clubs.data?.totalItems ?? clubs.data?.total;
   return (
-    <Panel title={mode === 'funding' ? 'Quỹ điểm thô CLB' : 'Chuyển kỳ & kế nhiệm CLB'}>
+    <Panel title="Chuyển kỳ & kế nhiệm CLB">
       <WorkflowBody>
         <OperationState {...clubs} onRetry={clubs.retry}>
           <Field label="Câu lạc bộ">
@@ -65,17 +64,14 @@ export default function ClubOperations({ mode }) {
         </OperationState>
         {clubId && (
           <OperationState {...profile} onRetry={profile.retry}>
-            {profile.data &&
-              (mode === 'funding' ? (
-                <RawFundingPanel key={clubId} clubId={clubId} />
-              ) : (
-                <ClubContinuityPanel
-                  key={clubId}
-                  clubId={clubId}
-                  club={profile.data}
-                  onChanged={profile.retry}
-                />
-              ))}
+            {profile.data && (
+              <ClubContinuityPanel
+                key={clubId}
+                clubId={clubId}
+                club={profile.data}
+                onChanged={profile.retry}
+              />
+            )}
           </OperationState>
         )}
       </WorkflowBody>

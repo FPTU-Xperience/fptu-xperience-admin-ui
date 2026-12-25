@@ -77,7 +77,7 @@ export function ActivityClosingPolicy({ clubId }) {
   );
 }
 
-function ClosingFundingStatus({ reservationId, clubId, semesterId, fundingRevision }) {
+function ClosingFundingStatus({ reservationId, semesterId, fundingRevision }) {
   const { data, loading, error, retry } = useOperationQuery(
     () => reservationId ? api.request(`/api/v1/raw-funding/reservations/${encodeURIComponent(reservationId)}`) : null,
     `${reservationId ?? ''}:${fundingRevision}`,
@@ -87,20 +87,17 @@ function ClosingFundingStatus({ reservationId, clubId, semesterId, fundingRevisi
     : data?.pendingCandidateMessages > 0 ? `Đang đồng bộ ${data.pendingCandidateMessages} kết quả trước khi quyết toán.`
     : data?.status === 'RESERVED' && data.closingApproved ? 'Chờ quyết toán XP.'
     : 'Xem hồ sơ quỹ để xác nhận tình trạng quyết toán.';
-  const campusFunding = Number(clubId) === 0;
-  const fundingPath = campusFunding ? '/ctsv/activities' : `/ctsv/clubs/${encodeURIComponent(clubId)}`;
-  const fundingQuery = new URLSearchParams(
-    campusFunding ? { view: 'school', funding: '1' } : { view: 'raw-funding' },
-  );
+  const fundingQuery = new URLSearchParams({ view: 'school', funding: '1' });
   if (semesterId) fundingQuery.set('semester', canonicalSemesterCode(semesterId));
   if (reservationId) fundingQuery.set('reservation', reservationId);
+  if (data?.campusCode) fundingQuery.set('campus', data.campusCode);
   return (
     <section className="activity-lifecycle-section closing-funding-status" aria-label="Quyết toán XP">
       <h4>Quyết toán XP</h4>
       {reservationId && loading ? <p role="status">Đang tải tình trạng quyết toán…</p>
         : error ? <><p role="alert">Chưa tải được tình trạng quyết toán.</p><Button onClick={retry}>Thử lại</Button></>
         : <p role="status">{message}</p>}
-      <Link to={`${fundingPath}?${fundingQuery}`}>Mở quỹ điểm thô</Link>
+      <Link to={`/ctsv/activities?${fundingQuery}`}>Mở quỹ điểm chung</Link>
     </section>
   );
 }
@@ -130,7 +127,7 @@ export default function ActivityClosingReportReview({ activityId, clubId, semest
           <ConfirmedRoles key={report?.version || 'pending'} activityId={activityId} />
           {report?.status === 'APPROVED' && (
             requiresSettlement
-              ? <ClosingFundingStatus reservationId={data.fundingReservationId} clubId={clubId} semesterId={semesterId} fundingRevision={fundingRevision} />
+              ? <ClosingFundingStatus reservationId={data.fundingReservationId} semesterId={semesterId} fundingRevision={fundingRevision} />
               : <ClosingDutyXpReview activityId={activityId} />
           )}
           {data.canSubmit && <form key={`submit-${report?.version || 'new'}`} onSubmit={event => {

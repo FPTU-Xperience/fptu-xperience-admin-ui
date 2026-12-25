@@ -69,6 +69,7 @@ const capacitySegments = [
 
 export default function RawFundingPanel({ clubId, campus, semesterId, followFundingLink = false, onChanged }) {
   const blockId = useId();
+  const centralPool = Number(clubId) === 0;
   const [search, setSearch] = useSearchParams();
   const { state, season, setSeason: setSemester } = useWorkspace();
   const linkedSemester = followFundingLink ? search.get('semester') : null;
@@ -83,7 +84,7 @@ export default function RawFundingPanel({ clubId, campus, semesterId, followFund
   const [activityMetadata, setActivityMetadata] = useState({});
   const [detail, setDetail] = useState(null);
   const [reservation, setReservation] = useState(null);
-  const selected = linkedReservation ?? reservation?.id;
+  const selected = centralPool ? linkedReservation ?? reservation?.id : null;
   const [decisions, setDecisions] = useState({});
   const [shortfallResolution, setShortfallResolution] = useState('');
   const [reason, setReason] = useState('');
@@ -234,7 +235,7 @@ export default function RawFundingPanel({ clubId, campus, semesterId, followFund
       ),
     );
   const closingPath = detail?.activityId
-    ? `/ctsv/activities?view=${Number(clubId) === 0 ? 'school' : 'club'}&activity=${detail.activityId}`
+    ? `/ctsv/activities?view=${fundingSource(detail).applicationId ? 'club' : 'school'}&activity=${detail.activityId}`
     : null;
   const reasonReady = reason.trim().length >= 5;
   const needsClosing = detail?.status === 'RESERVED' && !detail.closingApproved;
@@ -247,11 +248,25 @@ export default function RawFundingPanel({ clubId, campus, semesterId, followFund
     { ...selectedRow, activityId: detail?.activityId ?? selectedRow?.activityId },
     selectedMetadata,
   );
+  const centralQuery = new URLSearchParams({ view: 'school', funding: '1' });
+  if (semester) centralQuery.set('semester', semester);
+  if (data?.campus) centralQuery.set('campus', data.campus);
+  if (linkedReservation) centralQuery.set('reservation', linkedReservation);
+  if (!centralPool) {
+    return (
+      <section className="raw-funding-panel" aria-label="Quỹ điểm chung của cơ sở">
+        <h3>Quỹ điểm chung của cơ sở</h3>
+        <p>CTSV giữ điểm từ quỹ chung khi duyệt kế hoạch và quyết toán sau báo cáo.</p>
+        {error && <p role="alert">{error}</p>}
+        <Link to={`/ctsv/activities?${centralQuery}`}>Mở quỹ chung của cơ sở</Link>
+      </section>
+    );
+  }
   return (
     <section className="raw-funding-panel raw-funding-panel--budget" aria-label="Quỹ điểm thô">
       <header className="raw-funding-heading">
         <h3>
-          <Wallet size={20} aria-hidden="true" /> Quỹ điểm thô theo học kỳ
+          <Wallet size={20} aria-hidden="true" /> Quỹ điểm chung của cơ sở
         </h3>
         {semesterId ? <span>Học kỳ {semesterId}</span> : <label>
           Học kỳ{' '}
@@ -321,7 +336,7 @@ export default function RawFundingPanel({ clubId, campus, semesterId, followFund
               onSubmit={(e) => {
                 e.preventDefault();
                 const fields = new FormData(e.currentTarget);
-                mutate(`/api/v1/raw-funding/${clubId}/grants`, {
+                mutate('/api/v1/raw-funding/0/grants', {
                   semesterId: semester,
                   campus: data.campus,
                   expectedVersion: data.version,
