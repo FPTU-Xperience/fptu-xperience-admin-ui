@@ -182,11 +182,15 @@ export default function ActivityApplicationSummary({ detail, clubName, scheduleE
                 <p>Điểm thực tế được quyết toán sau khi tổng kết và kết quả đóng góp được duyệt.</p>
               </>
             ) : <p>Hồ sơ không đề xuất quỹ điểm.</p>}
-            <p>
-              {detail.scoringStatus === 'DEFERRED_BY_PRODUCT_OWNER'
-                ? 'Tạm hoãn tính điểm. Duyệt kế hoạch sẽ chưa cấp XP.'
-                : 'Xem chính sách nguồn trước khi xử lý điểm.'}
-            </p>
+            {detail.withoutXp ? (
+              <p>Hoạt động không giữ quỹ hay cấp XP.</p>
+            ) : (
+              <p>
+                {detail.scoringStatus === 'DEFERRED_BY_PRODUCT_OWNER'
+                  ? 'Tạm hoãn tính điểm. Duyệt kế hoạch sẽ chưa cấp XP.'
+                  : 'Xem chính sách nguồn trước khi xử lý điểm.'}
+              </p>
+            )}
           </section>
         </div>
         {children}
