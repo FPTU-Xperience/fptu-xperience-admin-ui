@@ -1,3 +1,5 @@
+import { vietnamDateTime } from '../../utils/format.js';
+import { validSettings } from '../../utils/settings.js';
 import './SystemSettings.css';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -59,63 +61,44 @@ export function SystemSettings({ type, integrationSection = 'all', healthSection
   const saveLock = useRef(false);
   const [saving, setSaving] = useState(false);
 
-  // Data stats
-  const [stats, setStats] = useState({
-    accounts: 0,
-    ledger: 0,
-    audit: 0,
-    clubs: 0,
-  });
-  const [loading, setLoading] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState(null);
+  const current = result?.type === type && result.attempt === attempt ? result : null;
+  const loading = !current;
+  const loadError = current?.failed;
+  const loaded = !loadError && current;
+  const stats = loaded?.stats;
 
-  // Fetch stats or settings from API
   useEffect(() => {
-    if (type === 'health') {
-      async function fetchStats() {
-        setLoading(true);
-        try {
-          const res = await api.admin.health.stats();
-          setStats({
-            accounts: res?.accounts || 0,
-            ledger: res?.ledger || 0,
-            audit: res?.audit || 0,
-            clubs: res?.clubs || 0,
-          });
-        } catch (err) {
-          console.error('Failed to fetch stats:', err);
-        } finally {
-          setLoading(false);
+    let active = true;
+    async function load() {
+      try {
+        if (type === 'health') {
+          const stats = await api.admin.health.stats();
+          if (!active) return;
+          if (!stats || !['accounts', 'clubs', 'audit'].some((key) => Number.isFinite(stats[key])))
+            throw new Error('Thiếu số liệu vận hành.');
+          setResult({ type, attempt, stats, at: new Date().toISOString() });
+          return;
         }
+        const s = await api.admin.settings.get();
+        if (!active) return;
+        if (!validSettings(s)) throw new Error('Thiếu cấu hình.');
+        setCapture(s.discoveryCapture ?? null);
+        setSavedCapture(s.discoveryCapture ?? null);
+        setForm(Object.fromEntries(Object.keys(DEFAULT_SETTINGS).map((key) => [key, s[key] ?? ''])));
+        setResult({ type, attempt });
+      } catch {
+        if (active) setResult({ type, attempt, failed: true });
       }
-      fetchStats();
-    } else {
-      async function fetchSettings() {
-        try {
-          const s = await api.admin.settings.get();
-          if (s) {
-            setCapture(s.discoveryCapture ?? null);
-            setSavedCapture(s.discoveryCapture ?? null);
-            setForm({
-              googleDomain: s.googleDomain || 'fpt.edu.vn',
-              timetableUrl: s.timetableUrl || '',
-              inAppNotifications: s.inAppNotifications ?? true,
-              emailNotifications: s.emailNotifications ?? true,
-              digest: s.digest || 'weekly',
-              rateLimit: s.rateLimit || 100,
-              retention: s.retention || 365,
-            });
-          }
-        } catch (err) {
-          console.error('Failed to fetch settings:', err);
-        }
-      }
-      fetchSettings();
     }
-  }, [type]);
+    load();
+    return () => { active = false; };
+  }, [type, attempt]);
 
   async function submit(e) {
     e.preventDefault();
-    if (saveLock.current) return;
+    if (saveLock.current || !loaded || type === 'health') return;
     saveLock.current = true;
     setSaving(true);
     try {
@@ -155,28 +138,42 @@ export function SystemSettings({ type, integrationSection = 'all', healthSection
         description={titles[type][1]}
       />
 
+      {loadError && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 p-4">
+          {type === 'health' ? 'Không tải được số liệu vận hành.' : 'Không tải được cấu hình đầy đủ. Chức năng lưu tạm khóa.'}
+          <Button onClick={() => setAttempt((n) => n + 1)}>Thử lại</Button>
+        </div>
+      )}
+      {loading && <p role="status" className="p-4">Đang tải {type === 'health' ? 'số liệu vận hành' : 'cấu hình'}…</p>}
+      {type === 'health' && loaded && healthSection !== 'connections' && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <p>Tải số liệu lúc {vietnamDateTime(loaded.at)} (giờ Việt Nam)</p>
+          <Button onClick={() => setAttempt((n) => n + 1)}>Tải lại số liệu</Button>
+          <p className="w-full">Số tài khoản và CLB có thể là số liệu thay thế khi nguồn thống kê chưa sẵn sàng.</p>
+        </div>
+      )}
       {type === 'health' ? (
         <>
           {/* Stats Grid */}
-          {healthSection !== 'connections' && (
+          {loaded && healthSection !== 'connections' && (
             <div className="system-settings-content-2">
               <StatCard
                 label="Tài khoản trong hệ thống"
-                value={loading ? '-' : stats.accounts}
+                value={Number.isFinite(stats.accounts) ? stats.accounts : 'Chưa có số liệu'}
                 icon={Users}
                 note="Tài khoản đã đăng ký"
                 tone="blue"
               />
               <StatCard
                 label="Câu lạc bộ"
-                value={loading ? '-' : stats.clubs}
+                value={Number.isFinite(stats.clubs) ? stats.clubs : 'Chưa có số liệu'}
                 icon={Database}
                 note="Câu lạc bộ đang hoạt động"
                 tone="green"
               />
               <StatCard
                 label="Sự kiện nhật ký"
-                value={loading ? '-' : stats.audit}
+                value={Number.isFinite(stats.audit) ? stats.audit : 'Chưa có số liệu'}
                 icon={ScrollText}
                 note="Các thay đổi đã ghi nhận"
               />
@@ -187,7 +184,7 @@ export function SystemSettings({ type, integrationSection = 'all', healthSection
           {healthSection !== 'overview' && (
             <Panel
               title="Trạng thái dịch vụ"
-              description="Theo dõi kết nối các dịch vụ."
+              description="Danh mục tích hợp. Chưa có kết quả kiểm tra trực tiếp hoặc thời điểm kiểm tra dịch vụ."
             >
               <div className="system-settings-content-3">
                 {[
@@ -226,7 +223,7 @@ export function SystemSettings({ type, integrationSection = 'all', healthSection
                       <small className="system-settings-caption">{desc}</small>
                     </div>
                     <Badge tone="neutral">
-                      {healthEndpoint ? 'Chưa kiểm tra' : 'Chưa tích hợp'}
+                      {healthEndpoint ? 'Chưa kiểm tra' : 'Chưa xác minh tích hợp'}
                     </Badge>
                   </div>
                 ))}
@@ -235,7 +232,7 @@ export function SystemSettings({ type, integrationSection = 'all', healthSection
           )}
         </>
       ) : (
-        <form onSubmit={submit}>
+        loaded && <form onSubmit={submit}>
           {type === 'integrations' ? (
             /* Integrations Grid */
             <div className="system-settings-content-6">

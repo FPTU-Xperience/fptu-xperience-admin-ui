@@ -14,11 +14,11 @@
   }
 
   .button-danger {
-    @apply bg-[#d34f4f] text-white border-[#d34f4f];
+    @apply bg-[#b83535] text-white border-[#b83535];
   }
 
   .button-danger-soft {
-    @apply text-[#c25151] bg-[#fff3f2] border-[#f5dbd9];
+    @apply text-[#a83232] bg-[#fff3f2] border-[#f5dbd9];
   }
 
   .button-spinner {

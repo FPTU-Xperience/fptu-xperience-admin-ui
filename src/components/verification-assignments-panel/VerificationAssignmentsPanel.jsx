@@ -1,3 +1,4 @@
+import { vietnamDateTime } from '../../utils/format.js';
 import './VerificationAssignmentsPanel.css';
 import { useEffect, useRef, useState } from 'react';
 import api, { workflowRequest } from '../../services/api.js';
@@ -21,15 +22,43 @@ const capabilities = {
 };
 const utc = (value) => (value ? new Date(`${value}:00+07:00`).toISOString() : null);
 
+function scopeLabel(row, clubs) {
+  if (row.sourceType === 'CLUB') {
+    const name = clubs.find((club) => String(club.id) === String(row.clubId))?.name;
+    return name || `CLB #${row.clubId}`;
+  }
+  return (
+    { EXTERNAL: 'Trải nghiệm ngoài CLB', REAL_WORLD: 'Thực chiến' }[row.sourceType] ||
+    row.sourceType
+  );
+}
+
+function grantCapabilities(row) {
+  try {
+    const keys = row.capabilities ?? JSON.parse(row.capabilitiesJson);
+    if (Array.isArray(keys) && keys.length)
+      return keys.map((key) => capabilities[key] || key).join(', ');
+  } catch {
+    /* The API may omit the capability list. */
+  }
+  return 'Chưa xác định';
+}
+
+function grantStatus(row) {
+  if (row.isRevoked) return 'Đã thu hồi';
+  const now = Date.now();
+  if (Date.parse(row.expiresAt) <= now) return 'Đã hết hạn';
+  if (Date.parse(row.startsAt) > now) return 'Chưa đến hạn';
+  return 'Theo thời hạn phân công';
+}
+
 export default function VerificationAssignmentsPanel() {
   const { user } = useAuth();
   const [rows, setRows] = useState(null),
     [clubs, setClubs] = useState([]),
     [users, setUsers] = useState([]);
   const [search, setSearch] = useState(''),
-    [draft, setDraft] = useState(blank),
-    [reason, setReason] = useState(''),
-    [expiry, setExpiry] = useState('');
+    [draft, setDraft] = useState(blank);
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [attempt, retry] = useState(0);
@@ -39,7 +68,10 @@ export default function VerificationAssignmentsPanel() {
     let active = true;
     setRows(null);
     setError('');
-    Promise.all([api.get('/api/verification-assignments'), api.clubs.list(clubDirectoryParams(user, { pageSize: 100 }))]).then(
+    Promise.all([
+      api.get('/api/verification-assignments'),
+      api.clubs.list(clubDirectoryParams(user, { pageSize: 100 })),
+    ]).then(
       ([grants, catalog]) => {
         if (active) {
           setRows(grants);
@@ -211,60 +243,85 @@ export default function VerificationAssignmentsPanel() {
           </fieldset>
         </form>
         <h3>Phân công đã lưu</h3>
-        <Field label="Lý do điều chỉnh / thu hồi">
-          <input
-            maxLength={1000}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-          />
-        </Field>
-        <Field label="Hạn mới (để trống giữ hạn hiện tại)">
-          <input
-            type="datetime-local"
-            value={expiry}
-            onChange={(event) => setExpiry(event.target.value)}
-          />
-        </Field>
+        {!rows && !error && <p role="status">Đang tải phân công…</p>}
+        {rows?.length === 0 && <p>Chưa có phân công.</p>}
         {rows?.map((row) => (
-          <article key={row.id} className="verification-assignments-panel-card">
-            <p>
-              Tài khoản #{row.userId} · {row.sourceType}
-              {row.clubId ? ` · CLB #${row.clubId}` : ''} ·{' '}
-              {row.isRevoked ? 'Đã thu hồi' : 'Có hiệu lực theo thời hạn'}
-            </p>
-            <p>
-              {row.startsAt} → {row.expiresAt || 'Chưa đặt hạn'}
-            </p>
-            <p>{row.reason}</p>
-            <Button
-              disabled={busy || !reason.trim()}
-              onClick={() =>
-                run(`/api/verification-assignments/${row.id}`, 'PATCH', {
-                  expectedVersion: row.version,
-                  isRevoked: !row.isRevoked,
-                  reason,
-                  ...(expiry ? { expiresAt: utc(expiry) } : {}),
-                })
-              }
-            >
-              {row.isRevoked ? 'Khôi phục phân công' : 'Thu hồi phân công'}
-            </Button>
-            <Button
-              disabled={busy || !reason.trim() || !expiry}
-              onClick={() =>
-                run(`/api/verification-assignments/${row.id}`, 'PATCH', {
-                  expectedVersion: row.version,
-                  isRevoked: row.isRevoked,
-                  reason,
-                  expiresAt: utc(expiry),
-                })
-              }
-            >
-              Đổi hạn
-            </Button>
-          </article>
+          <AssignmentCard key={row.id} {...{ row, clubs, users, run, busy }} />
         ))}
       </div>
     </Panel>
+  );
+}
+
+function AssignmentCard({ row, clubs, users, run, busy }) {
+  const [reason, setReason] = useState('');
+  const [expiry, setExpiry] = useState('');
+  return (
+    <article className="verification-assignments-panel-card">
+      <h4>
+        {row.fullName ||
+          users.find((item) => String(item.id) === String(row.userId))?.fullName ||
+          `Tài khoản #${row.userId}`}
+      </h4>
+      <p>
+        {scopeLabel(row, clubs)} · <strong>{grantStatus(row)}</strong>
+      </p>
+      <p>Quyền · {grantCapabilities(row)}</p>
+      <p>
+        Giờ Việt Nam · {vietnamDateTime(row.startsAt)} →{' '}
+        {row.expiresAt ? vietnamDateTime(row.expiresAt) : 'Chưa đặt hạn'}
+      </p>
+      <p>Lý do · {row.reason}</p>
+      <details>
+        <summary className="ui-link">Chi tiết và điều chỉnh</summary>
+        <p>
+          Mã phân công · {row.id} · Tài khoản #{row.userId}
+          {row.clubId && ` · CLB #${row.clubId}`}
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Lý do điều chỉnh / thu hồi">
+            <input
+              maxLength={1000}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+            />
+          </Field>
+          <Field label="Hạn mới (để trống giữ hạn hiện tại)">
+            <input
+              type="datetime-local"
+              value={expiry}
+              onChange={(event) => setExpiry(event.target.value)}
+            />
+          </Field>
+
+          <Button
+            disabled={busy || !reason.trim()}
+            onClick={() =>
+              run(`/api/verification-assignments/${row.id}`, 'PATCH', {
+                expectedVersion: row.version,
+                isRevoked: !row.isRevoked,
+                reason,
+                ...(expiry ? { expiresAt: utc(expiry) } : {}),
+              })
+            }
+          >
+            {row.isRevoked ? 'Khôi phục phân công' : 'Thu hồi phân công'}
+          </Button>
+          <Button
+            disabled={busy || !reason.trim() || !expiry}
+            onClick={() =>
+              run(`/api/verification-assignments/${row.id}`, 'PATCH', {
+                expectedVersion: row.version,
+                isRevoked: row.isRevoked,
+                reason,
+                expiresAt: utc(expiry),
+              })
+            }
+          >
+            Đổi hạn
+          </Button>
+        </div>
+      </details>
+    </article>
   );
 }

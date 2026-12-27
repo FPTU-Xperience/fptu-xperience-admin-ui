@@ -1,7 +1,7 @@
 import './AppLayout.css';
 import './WorkspaceDesign.css';
-import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { useLocation, useNavigationType } from 'react-router-dom';
 import { Check, ShieldAlert, X } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { navigationFor, navigationItemFor, searchNavigationFor } from '../../routes/navigation.js';
@@ -27,6 +27,14 @@ export default function AppLayout({ children }) {
   const admin = role === 'SYSTEM_ADMIN';
   const nav = navigationFor(admin);
   const location = useLocation();
+  const navigationType = useNavigationType();
+  const view = new URLSearchParams(location.search).get('view');
+  useLayoutEffect(() => {
+    if (navigationType === 'POP' || location.hash || document.querySelector('dialog[open]')) return;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    document.getElementById('main-content')?.focus({ preventScroll: true });
+  }, [location.pathname, view]);
+
   const [mobile, setMobile] = useState(false);
   const [compact, setCompact] = useState(false);
   const [search, setSearch] = useState(false);
@@ -52,7 +60,7 @@ export default function AppLayout({ children }) {
     return () => window.removeEventListener('keydown', listener);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!mobile) return;
     const wide = window.matchMedia('(min-width: 1024px)');
     if (wide.matches) {

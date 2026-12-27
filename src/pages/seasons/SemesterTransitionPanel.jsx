@@ -15,8 +15,10 @@ export default function SemesterTransitionPanel({ campusWorkspace = false }) {
   if (transition.loading || (transition.error?.status === 403)) return null;
   if (transition.error) return (
     <Panel>
+      <div className="flex flex-wrap items-center justify-between gap-4 p-5">
       <p role="alert">Chưa tải được trạng thái chuyển kỳ.</p>
       <Button onClick={transition.retry}>Thử lại</Button>
+      </div>
     </Panel>
   );
   if (!semester) return null;
@@ -24,8 +26,10 @@ export default function SemesterTransitionPanel({ campusWorkspace = false }) {
   const starts = new Date(semester.starts);
   if (!semester.id || !Number.isFinite(preparationStarts.getTime()) || !Number.isFinite(starts.getTime())) return (
     <Panel>
+      <div className="flex flex-wrap items-center justify-between gap-4 p-5">
       <p role="alert">Máy chủ chưa trả về lịch chuyển kỳ hợp lệ.</p>
       <Button onClick={transition.retry}>Thử lại</Button>
+      </div>
     </Panel>
   );
 

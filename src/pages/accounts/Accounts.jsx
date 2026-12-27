@@ -150,25 +150,25 @@ export default function Accounts({ roleInfo }) {
       <div className="accounts-content">
         <StatCard
           label="Tổng tài khoản"
-          value={number(accounts.length)}
+          value={loading ? <span className="ui-placeholder" aria-label="Đang tải" /> : error ? '—' : number(accounts.length)}
           icon={Users}
           tone="blue"
         />
         <StatCard
           label="Đang hoạt động"
-          value={number(accounts.filter((a) => a.status === 'active').length)}
+          value={loading ? <span className="ui-placeholder" aria-label="Đang tải" /> : error ? '—' : number(accounts.filter((a) => a.status === 'active').length)}
           icon={UserCheck}
           tone="green"
         />
         <StatCard
           label="Đã khóa"
-          value={number(accounts.filter((a) => a.status === 'locked').length)}
+          value={loading ? <span className="ui-placeholder" aria-label="Đang tải" /> : error ? '—' : number(accounts.filter((a) => a.status === 'locked').length)}
           icon={LockKeyhole}
           tone="red"
         />
         <StatCard
           label="Tài khoản CTSV"
-          value={number(accounts.filter((a) => a.role === 'STUDENT_AFFAIR').length)}
+          value={loading ? <span className="ui-placeholder" aria-label="Đang tải" /> : error ? '—' : number(accounts.filter((a) => a.role === 'STUDENT_AFFAIR').length)}
           icon={GraduationCap}
           tone="purple"
         />
@@ -199,11 +199,11 @@ export default function Accounts({ roleInfo }) {
           active={tab}
           onChange={setTab}
           items={[
-            { id: 'all', label: 'Tất cả', count: accounts.length },
+            { id: 'all', label: 'Tất cả', count: loading ? <span className="ui-placeholder" aria-label="Đang tải" /> : error ? undefined : accounts.length },
             ...Object.entries(ROLES).map(([id, label]) => ({
               id,
               label,
-              count: accounts.filter((a) => a.role === id).length,
+              count: loading ? <span className="ui-placeholder" aria-label="Đang tải" /> : error ? undefined : accounts.filter((a) => a.role === id).length,
             })),
           ]}
         />
@@ -256,7 +256,7 @@ export default function Accounts({ roleInfo }) {
             <div className="accounts-content-8" />
             Đang tải danh sách tài khoản...
           </div>
-        ) : filtered.length ? (
+        ) : error ? null : filtered.length ? (
           <div className="accounts-content-9">
             <table className="accounts-table" role="table" aria-label="Danh sách tài khoản">
               <thead role="rowgroup" id="accounts-sort-options">
@@ -354,7 +354,7 @@ export default function Accounts({ roleInfo }) {
             description="Thử tìm theo email, mã tài khoản hoặc bỏ bớt bộ lọc."
           />
         )}
-        <Pagination page={safePage} total={filtered.length} onChange={setPage} />
+        {!loading && !error && <Pagination page={safePage} total={filtered.length} onChange={setPage} />}
       </Panel>
       {creating && (
         <CreateCTSVAccount

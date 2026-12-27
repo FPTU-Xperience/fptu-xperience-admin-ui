@@ -1,9 +1,14 @@
+import { seasonLabel, vietnamDateTime } from '../../utils/format.js';
 import './ExperiencePolicyPanel.css';
 import { useEffect, useRef, useState } from 'react';
 import api, { workflowRequest } from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { isAdmin } from '../../utils/access.js';
 import { Button, Field, Panel } from '../ui/index.js';
+
+const approvalLabel = (status) => ({ APPROVED: 'Đã phê duyệt', DRAFT: 'Bản nháp', PENDING: 'Chờ duyệt', REJECTED: 'Đã từ chối' })[status] || status;
+const environmentLabel = (value) => ({ PROJECT: 'Dự án', PRODUCTION: 'Chính thức', DEVELOPMENT: 'Phát triển', STAGING: 'Kiểm thử', TEST: 'Kiểm thử' })[value?.toUpperCase()] || value;
+const policyScope = (value) => ({ PERIOD: 'Theo học kỳ', GLOBAL: 'Toàn hệ thống', CAMPUS: 'Cơ sở', CLUB: 'Câu lạc bộ' })[value] || value;
 
 export default function ExperiencePolicyPanel({ benchmarkId, onChanged, historyOnly = false }) {
   const { user } = useAuth();
@@ -74,7 +79,7 @@ export default function ExperiencePolicyPanel({ benchmarkId, onChanged, historyO
   return (
     <Panel
       title={historyOnly ? 'Lịch sử chính sách' : 'Phiên bản chính sách trải nghiệm'}
-      description="Lưu snapshot đã phê duyệt riêng với thao tác khóa benchmark. Phê duyệt chỉ được gửi khi người vận hành xác nhận các tham số đã thống nhất."
+      description={historyOnly ? 'Các phiên bản đã phê duyệt của học kỳ đang xem.' : 'Đối chiếu học kỳ, môi trường, phạm vi và thời điểm áp dụng của từng phiên bản.'}
     >
       <div className="experience-policy-panel-content">
         {error && <p role="alert">{error}</p>}
@@ -84,16 +89,23 @@ export default function ExperiencePolicyPanel({ benchmarkId, onChanged, historyO
         </Button>
         {policy && (
           <>
-            <p>Trạng thái: {policy.approvalStatus}</p>
+            <p>Trạng thái phê duyệt · {approvalLabel(policy.approvalStatus)}</p>
+            {policy.versions?.length === 0 && <p>Chưa có phiên bản đã phê duyệt.</p>}
             {policy.versions?.map((version) => (
               <article className="experience-policy-panel-card" key={version.policyVersion}>
-                <p>
-                  {version.environment} · {version.scope} · {version.semesterId} ·{' '}
-                  {version.effectiveAt}
-                </p>
+                <strong>{seasonLabel(version.semesterId) || 'Chưa rõ học kỳ'} · {policyScope(version.scope) || 'Chưa rõ phạm vi'}</strong>
+                {version.effectiveAt && <p>Áp dụng từ {vietnamDateTime(version.effectiveAt)} (giờ Việt Nam)</p>}
+                {version.approvedAt && <p>Phê duyệt lúc {vietnamDateTime(version.approvedAt)} (giờ Việt Nam)</p>}
+                {version.environment && <p>Môi trường · {environmentLabel(version.environment)}</p>}
                 <p>{version.approvalBasis}</p>
-                <p>{version.indexFormulaVersion === 'ERI_MEAN_PIELOU_LINEAR_W_V2' ? 'Hệ số +1: W tuyến tính có trần' : 'Hệ số +1: công thức M của snapshot cũ'}</p>
-                <small>Phiên bản {version.policyVersion}</small>
+                <p>{version.indexFormulaVersion === 'ERI_MEAN_PIELOU_LINEAR_W_V2' ? 'Hệ số +1: W tuyến tính có trần' : 'Hệ số +1: công thức M của phiên bản cũ'}</p>
+                <details>
+                  <summary className="ui-link cursor-pointer">{Number.isInteger(version.policyVersion) ? `Phiên bản ${version.policyVersion}` : 'Chi tiết phiên bản'}</summary>
+                  <p className="break-all">Mã phiên bản · {version.policyVersion}</p>
+                  <p>Môi trường · {version.environment}</p>
+                  <p>Phạm vi · {version.scope}</p>
+                  <p>Thời điểm gốc · {version.effectiveAt}</p>
+                </details>
               </article>
             ))}
             {isAdmin(user) && !historyOnly && (

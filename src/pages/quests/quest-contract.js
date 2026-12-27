@@ -34,3 +34,10 @@ export function questPayload(form, original, semester) {
     });
   return payload;
 }
+
+const questLabels = {
+  Community: 'Cộng đồng', Entrepreneurship: 'Khởi nghiệp', Research: 'Nghiên cứu',
+  CultureSports: 'Văn hóa và thể thao', Global: 'Quốc tế', Academic: 'Học tập',
+  Individual: 'Cá nhân', Group: 'Theo nhóm', Campaign: 'Chiến dịch',
+};
+export const questLabel = (value) => Object.hasOwn(questLabels, value) ? questLabels[value] : value;

@@ -24,8 +24,9 @@ const rowErrors = {
   STUDENT_NOT_ELIGIBLE: 'Kiểm tra loại tài khoản. Dòng ACTIVE cần tài khoản sinh viên đang hoạt động và không bị khóa.',
 };
 
-function RosterPreview({ preview, expired, stale, busy, onCancel, onCommit }) {
-  const valid = preview.canCommit && preview.rowCount > 0;
+function RosterPreview({ available, context, preview, expired, stale, busy, onCancel, onCommit }) {
+  const [confirmed, setConfirmed] = useState(false);
+  const valid = available && confirmed && preview.canCommit && preview.rowCount > 0;
   const unchanged = preview.unchanged ?? preview.rowCount - preview.additions - preview.updates;
   const hasChanges = preview.additions > 0 || preview.updates > 0 || preview.omissions > 0;
 
@@ -83,6 +84,12 @@ function RosterPreview({ preview, expired, stale, busy, onCancel, onCommit }) {
       {preview.rowCount === 0 && <p className="roster-preview-alert" role="alert">CSV chưa có bản ghi sinh viên.</p>}
       {expired && <p className="roster-preview-alert" role="alert">Bản xem trước đã hết hạn. Chọn lại tệp để xem trước mới.</p>}
       {stale && <p className="roster-preview-alert" role="alert">Danh sách đã thay đổi. Chọn lại tệp để đối chiếu với bản mới nhất.</p>}
+      {!available && <p role="status">Cần tải lại danh sách hiện tại để đối chiếu trước khi xác nhận.</p>}
+      {preview.canCommit && !expired && !stale && <label className="flex items-start gap-3 py-3">
+        <input type="checkbox" checked={confirmed} disabled={busy || !available}
+          onChange={(event) => setConfirmed(event.target.checked)} />
+        <span>Tôi đã kiểm tra tệp và đồng ý thay toàn bộ danh sách sinh viên trong phạm vi <strong>{context}</strong>.</span>
+      </label>}
       <div className="roster-preview-footer">
         <span>{!expired && `Có hiệu lực đến ${expiry.format(new Date(preview.expiresAt))}`}</span>
         <div className="roster-import-actions">
@@ -187,7 +194,7 @@ export function StudentRoster() {
     }
   };
   const commit = async () => {
-    if (!currentPreview?.canCommit || !(currentPreview.rowCount > 0) || stalePreview || lock.current) return;
+    if (!currentList || !currentPreview?.canCommit || !(currentPreview.rowCount > 0) || stalePreview || lock.current) return;
     if (previewExpired || previewDeadline <= Date.now()) {
       setExpiredPreview(preview);
       return;
@@ -241,7 +248,7 @@ export function StudentRoster() {
               <FileUp className="roster-file-icon" size={22} aria-hidden="true" />
               <div>
                 <strong>{fileName || 'Tệp danh sách sinh viên'}</strong>
-                <p id="roster-file-hint">CSV UTF-8, tối đa 5 MB. Dùng email trường và trạng thái ACTIVE hoặc INACTIVE.</p>
+                <p id="roster-file-hint">Tệp sẽ thay toàn bộ danh sách của cơ sở và học kỳ đã chọn sau khi xác nhận. CSV UTF-8, tối đa 5 MB. Dùng email trường và trạng thái ACTIVE hoặc INACTIVE.</p>
               </div>
             </div>
             <div className="roster-import-actions">
@@ -276,6 +283,9 @@ export function StudentRoster() {
           {notice && <p className="roster-preview-status" role="status"><CheckCircle2 size={17} aria-hidden="true" />{notice}</p>}
           {currentPreview && (
             <RosterPreview
+            key={currentPreview.commitKey}
+            available={!!currentList}
+            context={`${campus} · ${season} · ${fileName}`}
               preview={currentPreview}
               expired={previewExpired}
               stale={stalePreview}

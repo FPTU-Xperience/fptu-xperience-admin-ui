@@ -20,7 +20,7 @@ const semesters=[{semesterCode:'FALL2026',label:'Fall 2026',start:'2026-08-15',e
 const clubs=[{id:1,name:'Câu lạc bộ Công nghệ FPT',code:'FPT-TECH',category:'Công nghệ',memberCount:12,isActive:true,isRecruiting:true}];
 const users=[user||{id:1,fullName:'Khách',roles:[]},{id:2,username:'SE000002',fullName:'Sinh viên kiểm thử',email:'student@example.test',roles:['STUDENT'],clubIds:[],isActive:true}];
 const radar={semesterCode:'FALL2026',academicYear:'2026-2027',averageERI:32,averageD:30,averageJ:0.4,averageM:1.1,pillars:['Học thuật','Kỹ năng','Cộng đồng','Thể chất','Toàn cầu','Đạo đức'].map((name,i)=>({pillarName:name,averageSaturatedScore:20+i*5})),profileTitlesDistribution:[],campusesComparison:[]};
-const data={'auth.me':user,'auth.adminMe':user,'auth.ctsvMe':user,'seasons.list':semesters,'seasons.getActive':semesters[0],'users.list':{items:users,totalItems:users.length},'users.roles':['SYSTEM_ADMIN','STUDENT_AFFAIR','STUDENT'],'roles.list':[],'roles.stats':{ADMIN:1,STUDENT_AFFAIRS_ADMIN:1,CLUB_MANAGER:0,CLUB_MEMBER:1},'clubs.list':clubs,'clubs.getById':clubs[0],'clubs.members.list':{items:[{id:8,userId:2,fullName:'Sinh viên kiểm thử',email:'student@example.test',role:'STUDENT',status:'APPROVED'}],page:1,pageSize:20,totalItems:1,totalPages:1},'reports.list':{items:[],total:0},'clubs.categories.list':[{id:1,name:'Công nghệ'}],'clubs.applications.list':[],'studentAffairs.radar.overview':radar,'studentAffairs.benchmarks.getActive':null,'studentAffairs.students.radar':radar,'admin.health.stats':{accounts:2,clubs:1,audit:0},'admin.settings.get':{},'notifications.inbox':[{id:1,title:'Thông báo kiểm thử',message:'Nội dung từ API fixture',createdAtUtc:'2026-10-15T00:00:00Z',isRead:false}]};
+const data={'auth.me':user,'auth.adminMe':user,'auth.ctsvMe':user,'seasons.list':semesters,'seasons.getActive':semesters[0],'users.list':{items:users,totalItems:users.length},'users.roles':['SYSTEM_ADMIN','STUDENT_AFFAIR','STUDENT'],'roles.list':[],'roles.stats':{ADMIN:1,STUDENT_AFFAIRS_ADMIN:1,CLUB_MANAGER:0,CLUB_MEMBER:1},'clubs.list':clubs,'clubs.getById':clubs[0],'clubs.members.list':{items:[{id:8,userId:2,fullName:'Sinh viên kiểm thử',email:'student@example.test',role:'STUDENT',status:'APPROVED'}],page:1,pageSize:20,totalItems:1,totalPages:1},'reports.list':{items:[],total:0},'clubs.categories.list':[{id:1,name:'Công nghệ'}],'clubs.applications.list':[],'studentAffairs.radar.overview':radar,'studentAffairs.benchmarks.getActive':null,'studentAffairs.students.radar':radar,'admin.health.stats':{accounts:2,clubs:1,audit:0},'admin.settings.get':{googleDomain:'example.test',timetableUrl:null,inAppNotifications:true,emailNotifications:false,digest:'weekly',rateLimit:100,retention:365},'notifications.inbox':[{id:1,title:'Thông báo kiểm thử',message:'Nội dung từ API fixture',createdAtUtc:'2026-10-15T00:00:00Z',isRead:false}]};
 const fixture=(parts=[])=>new Proxy(function(){},{get:(_,key)=>key==='then'?undefined:fixture([...parts,key]),apply:(_,self,args)=>{const key=parts.join('.');window.__calls.push({key,args});if(window.__declarationsFixture&&key.startsWith('studentAffairs.declarations.'))return window.__declarationsFixture[key.split('.').pop()](...args);if(key==='getAccessToken')return user?'qa-token':null;if(key==='getRefreshToken')return null;if(['clearTokens','setToken','setRefreshToken'].includes(key))return;const fail=(failure==='semesters'&&key==='seasons.list')||(failure==='benchmark'&&key==='studentAffairs.benchmarks.list')||(failure==='save'&&key==='seasons.create')||(failure==='notifications'&&key==='notifications.inbox')||(failure==='reports'&&key==='reports.list')||(failure==='club'&&key==='clubs.getById')||(key==='users.create'&&window.__failAccountCreate);if(fail)return Promise.reject(Object.assign(Error('Lỗi API kiểm thử'),{status:503}));if(key==='clubs.getById')return Promise.resolve({...clubs[0],id:Number(args[0]),name:Number(args[0])===1?clubs[0].name:'CLB thứ hai kiểm thử'});if(key==='get')return Promise.resolve(data[args[0]] ?? []);return Promise.resolve(key in data?data[key]:[]);}});
 window.__api=fixture();window.__qaUser=user;
 </script><script type="module" src="/src/main.jsx"></script></body></html>`;
@@ -127,7 +127,7 @@ try {
     runtimeErrors.length = 0;
     await call('Emulation.setDeviceMetricsOverride', {
       width,
-      height: 1000,
+      height: width === 1024 || width === 512 ? 576 : 1000,
       deviceScaleFactor: 1,
       mobile: false,
     });
@@ -177,7 +177,7 @@ try {
     ).checkDeclarationReferrals({ open, evaluate, delay, call, directory });
     assert.deepEqual(runtimeErrors, []);
   } else if (!process.env.UI_SMOKE_ONLY_GUIDE) {
-    const widths = [320, 375, 414, 768, 1280];
+    const widths = [320, 375, 414, 512, 768, 1024, 1280];
     const legacyStaffRoutes = [
       'overview',
       'clubs',
@@ -215,7 +215,7 @@ try {
       '/ctsv/activities?view=club&source=mock',
       '/ctsv/monitoring?view=anomalies&source=mock',
       '/ctsv/monitoring?view=reconciliation&source=mock',
-      ...['overview', 'members', 'reports', 'activities', 'requests', 'leadership', 'bonus'].map(
+      ...['overview', 'members', 'reports', 'activities', 'requests', 'leadership', 'raw-funding', 'continuity'].map(
         (view) => `/ctsv/clubs/1?view=${view}`,
       ),
       '/ctsv/clubs/1?view=activities&source=mock',
@@ -258,7 +258,7 @@ try {
           '/ctsv/work?view=actionable',
           '/ctsv/activities?view=club&source=mock',
           '/ctsv/clubs/1?view=overview',
-          '/ctsv/clubs/1?view=bonus',
+          '/ctsv/clubs/1?view=raw-funding',
           '/admin/accounts?view=accounts',
         ].includes(route)
       ) {

@@ -1,4 +1,4 @@
-import { errorMessage } from './error-message.js';
+import { responseMessage } from './error-message.js';
 /**
  * API client cho FPTU Xperience Admin UI.
  * Kết nối đến ClubReportHub Backend API (port 7000).
@@ -68,15 +68,7 @@ async function downloadBlob(endpoint, defaultFileName) {
   });
 
   if (!response.ok) {
-    let errorMessage = `Download failed with status ${response.status}`;
-    try {
-      const data = await response.json();
-      errorMessage = typeof data.message === 'string' ? data.message : errorMessage;
-    } catch {
-      const text = await response.text();
-      if (text) errorMessage = text;
-    }
-    const err = new Error(errorMessage);
+    const err = new Error(responseMessage(null, response.status));
     err.status = response.status;
     throw err;
   }
@@ -129,15 +121,7 @@ async function downloadBytes(endpoint) {
   });
 
   if (!response.ok) {
-    let errorMessage = `Download failed with status ${response.status}`;
-    try {
-      const data = await response.json();
-      errorMessage = typeof data.message === 'string' ? data.message : errorMessage;
-    } catch {
-      const text = await response.text();
-      if (text) errorMessage = text;
-    }
-    const err = new Error(errorMessage);
+    const err = new Error(responseMessage(null, response.status));
     err.status = response.status;
     throw err;
   }
@@ -151,6 +135,23 @@ async function downloadBytes(endpoint) {
 // =============================================================================
 
 async function request(path, options = {}) {
+  try {
+    return await sendRequest(path, options);
+  } catch (error) {
+    if (error.name === 'AbortError' || error.status) throw error;
+    if (error.name === 'TimeoutError' || error instanceof TypeError) {
+      const message = error.name === 'TimeoutError'
+        ? responseMessage(null, 408, options.method)
+        : !options.method || options.method === 'GET'
+          ? 'Không thể kết nối. Hãy kiểm tra kết nối mạng và thử lại.'
+          : responseMessage(null, 0, options.method);
+      throw new Error(message, { cause: error });
+    }
+    throw error;
+  }
+}
+
+async function sendRequest(path, options) {
   const { method = 'GET', body, headers = {}, params, isFormData = false, signal } = options;
 
   const finalHeaders = new Headers(headers);
@@ -197,18 +198,10 @@ async function request(path, options = {}) {
   }
 
   if (!response.ok) {
-    let message = '';
-    if (data && typeof data === 'object') {
-      message = data.message || (typeof data.error === 'object' ? data.error?.message : data.error) || data.detail || JSON.stringify(data)
-    } else {
-      message = text || `API ${response.status}`;
-    }
-
-    // Create error with status for handling in components
-    const err = new Error(message)
-    err.status = response.status
-    err.code = data?.code || data?.error?.code
-    throw err
+    const err = new Error(responseMessage(data, response.status, method));
+    err.status = response.status;
+    err.code = data?.code || data?.error?.code;
+    throw err;
   }
 
   return data;
@@ -508,7 +501,13 @@ export const api = {
   // ---------------------------------------------------------------------------
   finance: {
     proposals: {
-      list: (params) => api.get('/api/finance/proposals', params),
+      list: (params) => request('/api/finance/proposals', {
+        params,
+        signal: AbortSignal.timeout?.(30000),
+      }).catch((error) => {
+        if (error.status === 504) throw Object.assign(new Error('Tải đề xuất quá thời gian chờ. Hãy thử lại.'), { status: 504 });
+        throw error;
+      }),
       getById: (id) => api.get(`/api/finance/proposals/${id}`),
       create: (payload) => api.post('/api/finance/proposals', payload),
       submit: (id) => api.post(`/api/finance/proposals/${id}/submit`),

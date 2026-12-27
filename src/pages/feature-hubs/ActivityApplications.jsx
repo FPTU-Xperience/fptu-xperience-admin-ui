@@ -3,13 +3,13 @@ import { ChevronDown } from 'lucide-react';
 import { useListQuery, usePageBound } from '../../hooks/useListQuery.js';
 import api from '../../services/api.js';
 import { createImplementedContracts } from '../../services/implemented-contracts.js';
-import { statusLabel } from '../../utils/format.js';
+import { statusLabel, vietnamDateTime } from '../../utils/format.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { clubDirectoryParams } from '../../utils/club-scope.js';
 import { activityReviewError } from '../../utils/activity-review-error.js';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Button, Field, Modal, Panel } from '../../components/ui/index.js';
+import { Badge, Button, Field, Modal, Panel } from '../../components/ui/index.js';
 import { PageNavigation } from '../../components/operations/operation-state/OperationState.jsx';
 import ActivityApplicationSummary from './ActivityApplicationSummary.jsx';
 import ActivityRescheduleReview from './ActivityRescheduleReview.jsx';
@@ -36,6 +36,7 @@ export default function ActivityApplications() {
   const linkedId = Number(search.get('activity'));
   const activityId = Number.isSafeInteger(linkedId) && linkedId > 0 ? linkedId : null;
   const [clubs, setClubs] = useState([]);
+  const [clubAttempt, setClubAttempt] = useState(0);
   const [clubsError, setClubsError] = useState('');
   const { clubId, setClubId, page, setPage } = useListQuery(
     { clubId: '', page: 1 },
@@ -53,6 +54,15 @@ export default function ActivityApplications() {
   const [reviewIssue, setReviewIssue] = useState(null);
   const [fundingOpen, setFundingOpen] = useState(false);
   const [confirmReject, setConfirmReject] = useState(false);
+  const [opening, setOpening] = useState(null);
+  const detailPanel = useRef(null);
+  const focusDetail = useRef(false);
+  useEffect(() => {
+    if (!detail || !focusDetail.current) return;
+    focusDetail.current = false;
+    detailPanel.current?.focus({ preventScroll: true });
+    detailPanel.current?.scrollIntoView({ block: 'start' });
+  }, [detail]);
   usePageBound(page, list?.totalPages, Boolean(list) && !detail, setPage);
   const ticket = useRef(0),
     lock = useRef(false),
@@ -72,9 +82,10 @@ export default function ActivityApplications() {
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [user?.id, clubAttempt]);
   useEffect(() => {
     const current = ++ticket.current;
+    setOpening(null);
     setList(null);
     setLinkedActivity(null);
     setDetail(null);
@@ -116,6 +127,7 @@ export default function ActivityApplications() {
   }, [activityId, clubId, season, status, page, revision, user?.id]);
   const open = async (id) => {
     const current = ++ticket.current;
+    setOpening(id);
     setError('');
     setDetail(null);
     setHistory([]);
@@ -130,11 +142,15 @@ export default function ActivityApplications() {
         contracts.applications.history(id),
       ]);
       if (current === ticket.current) {
+        if (String(value?.id) !== String(id)) throw new Error('Hồ sơ không khớp với lựa chọn. Vui lòng tải lại.');
+        focusDetail.current = true;
         setDetail(value);
         setHistory(Array.isArray(audit) ? audit : audit.items || []);
       }
     } catch (issue) {
       if (current === ticket.current) setError(issue.message);
+    } finally {
+      if (current === ticket.current) setOpening(null);
     }
   };
   const review = async (decision) => {
@@ -190,7 +206,7 @@ export default function ActivityApplications() {
       <div className="activity-lifecycle activity-review-workspace">
         {activityId ? (
           <>
-            <Link to="/ctsv/activities?view=club">Về danh sách hoạt động CLB</Link>
+            <Link className="ui-link" to="/ctsv/activities?view=club">Về danh sách hoạt động CLB</Link>
             {linkedActivity && Number(linkedActivity.id) === activityId && (
               <section className="activity-lifecycle-section">
                 <div className="activity-review-title-line">
@@ -240,21 +256,38 @@ export default function ActivityApplications() {
             </select>
           </Field>
         )}
-        {clubsError && <p role="alert">Không tải được bộ lọc CLB. {clubsError}</p>}
+        {clubsError && <p role="alert">Không tải được bộ lọc CLB. {clubsError}{' '}
+          <Button disabled={busy} onClick={() => setClubAttempt((n) => n + 1)}>Thử lại bộ lọc</Button>
+        </p>}
         {clubId && <ActivityClosingPolicy key={clubId} clubId={clubId} />}
         <p>Duyệt kế hoạch sẽ tạo hoạt động ở trạng thái chưa công bố.</p>
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{error} {!list && <Button onClick={() => setRevision((n) => n + 1)}>Thử lại</Button>}</p>}
         {!list && !error && <p role="status">Đang tải hồ sơ…</p>}
         {list && (
           <>
-            <ul>
-              {list.items.map((row) => (
-                <li key={row.id}>
-                  <Button disabled={busy} onClick={() => open(row.id)}>
-                    {row.title || `Hồ sơ ${row.id}`} · {clubs.find((club) => String(club.id) === String(row.clubId))?.name || `CLB #${row.clubId}`} · {row.status === 'SUBMITTED' ? 'Chờ CTSV duyệt' : statusLabel(row.status)}
-                  </Button>
-                </li>
-              ))}
+            <ul className="plan-queue" aria-label="Danh sách hồ sơ kế hoạch">
+              {list.items.map((row) => {
+                const selected = String(opening ?? detail?.id) === String(row.id);
+                const club = clubs.find((item) => String(item.id) === String(row.clubId));
+                const title = row.title || `Hồ sơ ${row.id}`;
+                return (
+                  <li key={row.id} aria-current={selected ? 'true' : undefined}>
+                    <div>
+                      <h3>{title}</h3>
+                      <p>{club?.name || row.clubName || `CLB #${row.clubId}`}</p>
+                      {row.startTimeUtc && <p>Bắt đầu {vietnamDateTime(row.startTimeUtc)}</p>}
+                    </div>
+                    <Badge tone={row.status === 'SUBMITTED' ? 'orange' : 'neutral'}>
+                      {row.status === 'SUBMITTED' ? 'Chờ CTSV duyệt' : statusLabel(row.status)}
+                    </Badge>
+                    <Button disabled={busy || opening === row.id} variant={selected ? 'primary' : 'secondary'}
+                      aria-label={`${selected ? 'Đang xem' : 'Xem hồ sơ'} · ${title}`}
+                      onClick={() => selected ? detailPanel.current?.focus() : open(row.id)}>
+                      {opening === row.id ? 'Đang mở…' : selected ? 'Đang xem' : 'Xem hồ sơ'}
+                    </Button>
+                  </li>
+                );
+              })}
             </ul>
             {!list.items.length && <p>{!clubId || status === 'SUBMITTED' ? 'Không có kế hoạch chờ duyệt.' : 'Không có kế hoạch phù hợp.'}</p>}
             <PageNavigation
@@ -267,8 +300,9 @@ export default function ActivityApplications() {
         )}
         </>}
         {activityId && error && <p role="alert">{error}</p>}
+        {opening != null && <p role="status">Đang tải chi tiết hồ sơ…</p>}
         {detail && (
-          <section className="activity-lifecycle-section activity-review-card" aria-labelledby="activity-review-title">
+          <section ref={detailPanel} tabIndex={-1} className="activity-lifecycle-section activity-review-card" aria-labelledby="activity-review-title">
             <ActivityApplicationSummary
               detail={detail}
               clubName={detailClubName}

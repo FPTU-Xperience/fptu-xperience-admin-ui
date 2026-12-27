@@ -2,10 +2,10 @@
 
 @layer utilities {
   .role-matrix-info {
-    @apply flex min-w-0 flex-col gap-4 text-xs leading-6;
+    @apply flex min-w-0 flex-col gap-4 p-4 sm:p-6 text-[13px] leading-6;
   }
   .role-matrix-role-label {
-    @apply mt-1 block normal-case font-normal text-[#7b8797];
+    @apply mt-1 block normal-case font-normal text-[#52647c];
   }
   .role-matrix-content {
     @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6;
@@ -20,11 +20,11 @@
   }
 
   .role-matrix-column {
-    @apply bg-[#fbfcfd] text-[#7b8797] font-medium text-[9.5px] tracking-[0.5px] px-5 py-[13px] border-y border-[#f0f2f5];
+    @apply bg-[#fbfcfd] text-[#52647c] font-medium text-[12px] tracking-[0.5px] px-5 py-[13px] border-y border-[#f0f2f5];
   }
 
   .role-matrix-column-2 {
-    @apply bg-[#fbfcfd] text-[#7b8797] font-medium text-[9.5px] tracking-[0.5px] px-5 py-[13px] border-y border-[#f0f2f5] w-[80px] text-center;
+    @apply bg-[#fbfcfd] text-[#52647c] font-medium text-[12px] tracking-[0.5px] px-5 py-[13px] border-y border-[#f0f2f5] w-[80px] text-center;
   }
 
   .role-matrix-cell {

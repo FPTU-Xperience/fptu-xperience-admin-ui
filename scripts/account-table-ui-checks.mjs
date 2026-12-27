@@ -146,7 +146,7 @@ export async function checkAccountTable({ open, evaluate, delay, call, directory
   await click('button[aria-label="Thông tin vai trò"]');
   assert.ok(
     await evaluate(
-      `document.querySelector('dialog[open]')?.textContent.includes('Phạm vi của từng role')`,
+      `document.querySelector('dialog[open]')?.textContent.includes('Phạm vi của từng vai trò')`,
     ),
   );
   assert.ok(
@@ -156,7 +156,7 @@ export async function checkAccountTable({ open, evaluate, delay, call, directory
   );
   assert.deepEqual(
     await evaluate(
-      `[...document.querySelectorAll('dialog thead th')].slice(1).map(e=>e.childNodes[0].textContent)`,
+      `[...document.querySelectorAll('dialog thead th')].slice(1).map(e=>e.querySelector('small').textContent)`,
     ),
     ['SYSTEM_ADMIN', 'STUDENT_AFFAIR', 'STUDENT'],
   );

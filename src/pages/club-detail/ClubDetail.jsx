@@ -1,3 +1,4 @@
+import { profileLeader, profileMemberCount } from '../../utils/club-profile.js';
 import ClubViceReview from './ClubViceReview.jsx';
 import ClubContinuityPanel from './ClubContinuityPanel.jsx';
 import RawFundingPanel from '../feature-hubs/RawFundingPanel.jsx';
@@ -112,11 +113,11 @@ function ClubRecord({ clubId }) {
                       <dl className="club-detail-facts">
                         <div>
                           <dt>Chủ nhiệm</dt>
-                          <dd>{club.leader || 'Chưa cập nhật'}</dd>
+                          <dd>{profileLeader(profile.data) || club.leader || 'Chưa cập nhật'}</dd>
                         </div>
                         <div>
                           <dt>Thành viên</dt>
-                          <dd>{profile.data.memberCount ?? 'Chưa có thống kê'}</dd>
+                          <dd>{profileMemberCount(profile.data) ?? 'Chưa có thống kê'}</dd>
                         </div>
                         <div>
                           <dt>Email liên hệ</dt>
@@ -145,7 +146,7 @@ function ClubRecord({ clubId }) {
               {active === 'reports' && (
                 <ClubReports reportScope="club" clubId={clubId} clubName={club.name} />
               )}
-              {active === 'requests' && <ClubRequests clubId={clubId} />}
+              {active === 'requests' && <ClubRequests clubName={club.name} clubId={clubId} />}
               {active === 'activities' && (
                 <ClubReports reportScope="activity" clubId={clubId} clubName={club.name} />
               )}
@@ -154,8 +155,8 @@ function ClubRecord({ clubId }) {
                   <ClubViceReview clubId={clubId} />
                   <Panel title="Chủ nhiệm hiện tại">
                     <WorkflowBody>
-                      <p>{club.leader || 'Chưa có thông tin chủ nhiệm.'}</p>
-                      <Link to={`${root}?view=requests&type=transfer`}>
+                      <p>{profileLeader(profile.data) || club.leader || 'Chưa có thông tin chủ nhiệm.'}</p>
+                      <Link className="ui-link" to={`${root}?view=requests&type=transfer`}>
                         Xử lý hồ sơ chuyển chủ nhiệm →
                       </Link>
                     </WorkflowBody>
@@ -200,7 +201,8 @@ const descriptions = {
   activities: 'Duyệt hồ sơ và báo cáo hoạt động.',
   requests: 'Xét duyệt đề nghị giải thể và chuyển chủ nhiệm.',
   leadership: 'Chuyển kỳ CLB và xử lý đề cử kế nhiệm.',
-  bonus: 'Cấp quỹ, phân bổ và quyết toán điểm thô.',
+  'raw-funding': 'Mở quỹ điểm chung của cơ sở.',
+  continuity: 'Xem trước tác động chuyển kỳ và hồ sơ kế nhiệm.',
 };
 function ClubMembers({ clubId }) {
   const { user } = useAuth();
@@ -216,6 +218,7 @@ function ClubMembers({ clubId }) {
   );
   usePageBound(page, result.data?.totalPages, !result.loading && Boolean(result.data), setPage);
   const roles = {
+    CLUB_OWNER: 'Chủ nhiệm',
     CLUB_MANAGER: 'Chủ nhiệm',
     CLUB_VICE_MANAGER: 'Phó chủ nhiệm',
     CLUB_MEMBER: 'Thành viên',

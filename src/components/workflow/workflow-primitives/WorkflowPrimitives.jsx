@@ -8,7 +8,7 @@ export function WorkflowBody({ children }) {
 }
 export function WorkflowTable({ columns, children, label }) {
   return (
-    <div className="workflow-table-scroll">
+    <div className="workflow-table-scroll" role="region" aria-label={label} tabIndex={0}>
       <table className="workflow-table" aria-label={label}>
         <thead>
           <tr>

@@ -1,3 +1,4 @@
+import { canonicalSemesterCode } from './semesters.js';
 export { ROLE_LABELS as ROLES } from './roles.js';
 export const MAJORS = [
   'Kỹ thuật phần mềm',
@@ -7,8 +8,10 @@ export const MAJORS = [
   'Ngôn ngữ Anh',
 ];
 export const SEASONS = ['FALL2026', 'SUMMER2026'];
-export const seasonLabel = (value) =>
-  ({ FALL2026: 'Fall 2026', SUMMER2026: 'Summer 2026' })[value] || value;
+export const seasonLabel = (value) => {
+  const match = /^(SPRING|SUMMER|FALL)(\d{4})$/.exec(canonicalSemesterCode(value));
+  return match ? match[1][0] + match[1].slice(1).toLowerCase() + ' ' + match[2] : value;
+};
 export const number = (value) => new Intl.NumberFormat('vi-VN').format(value);
 export const date = (value) => {
   if (!value) return '—';
@@ -18,7 +21,10 @@ export const date = (value) => {
 };
 export const vietnamDateTime = (value) => {
   if (!value || !Number.isFinite(Date.parse(value))) return '—';
-  return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(value));
+  return new Intl.DateTimeFormat('vi-VN', {
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    timeZone: 'Asia/Ho_Chi_Minh',
+  }).format(new Date(value));
 };
 export const normalize = (value) =>
   String(value ?? '')

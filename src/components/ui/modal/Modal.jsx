@@ -1,6 +1,6 @@
 import './Modal.css';
 import { useWorkspace } from '../../../context/WorkspaceContext.jsx';
-import { useEffect, useId, useRef } from 'react';
+import { useLayoutEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import { IconButton } from '../button/Button.jsx';
 
@@ -8,13 +8,17 @@ export function Modal({ title, description, children, onClose, wide = false }) {
   const { toast, dismissToast } = useWorkspace() || {};
   const ref = useRef();
   const titleId = useId();
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current;
+    const opener = document.activeElement;
     dialog.showModal();
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
+      // Close while attached so the native dialog can restore its opening control.
       dialog.close();
+      if (opener?.isConnected && document.activeElement === document.body)
+        opener.focus({ preventScroll: true });
       document.body.style.overflow = prev;
     };
   }, []);
@@ -23,7 +27,10 @@ export function Modal({ title, description, children, onClose, wide = false }) {
       className={`modal-root ${wide ? 'modal-wide' : ''}`}
       ref={ref}
       aria-labelledby={titleId}
-      onCancel={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       onClick={(e) => {
         if (e.target === ref.current) {
           const r = ref.current.getBoundingClientRect();

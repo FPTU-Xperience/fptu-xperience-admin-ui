@@ -14,7 +14,7 @@
   }
 
   .audit-content-2 {
-    @apply px-5 py-3 mb-4 p-[14px] border border-[#f2dfdc] bg-[#fff3f2] text-[#bd7970] rounded-[7px] text-[11px];
+    @apply px-5 py-3 mb-4 p-[14px] border border-[#f2dfdc] bg-[#fff3f2] text-[#9b3d31] rounded-[7px] text-[11px];
   }
 
   .audit-text {
@@ -68,4 +68,34 @@
   .audit-cell-3 {
     @apply px-5 py-[15px] border-b border-[#f0f2f5] last:border-b-0 text-[11px] text-[#727b89] whitespace-normal min-w-[200px] max-w-[400px];
   }
+}
+
+.audit-table { table-layout: fixed; white-space: normal; overflow-wrap: anywhere; }
+.audit-table :is(td, th, .audit-text-3, .audit-value) { color: #43536b; font-size: 13px; }
+.audit-table td { vertical-align: top; min-width: 0; max-width: none; }
+.audit-table summary { cursor: pointer; margin-top: 4px; }
+.audit-table pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; padding: 10px; background: #f4f7fa; }
+.audit-content-5 { container-type: inline-size; }
+@container (max-width: 760px) {
+  .audit-table, .audit-table tbody { display: block; }
+  .audit-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .audit-table tbody tr {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 12px;
+    padding: 14px;
+    border: 1px solid #dfe6ef;
+    border-radius: 10px;
+  }
+  .audit-table tbody td { padding: 0; border: none; display: block; }
+  .audit-table tbody td:nth-child(2)::before { content: 'Người thực hiện · '; color: #53627a; }
+  .audit-table tbody td:nth-child(3) { order: -1; }
+  .audit-table .audit-value { font-size: 15px; font-weight: 600; }
 }

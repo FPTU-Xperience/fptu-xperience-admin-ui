@@ -1,3 +1,4 @@
+import { questLabel } from './quest-contract.js';
 import './Quests.css';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -128,11 +129,11 @@ export function Quests() {
           active={tab}
           onChange={setTab}
           items={[
-            { id: 'all', label: 'Tất cả', count: filtered.length },
+            { id: 'all', label: 'Tất cả', count: loading || error ? undefined : quests.length },
             {
               id: 'published',
               label: 'Đã công bố',
-              count: quests.filter((q) => q.status === 'published').length,
+              count: loading || error ? undefined : quests.filter((q) => q.status === 'published').length,
             },
             { id: 'draft', label: 'Bản nháp' },
             { id: 'paused', label: 'Tạm dừng' },
@@ -146,7 +147,7 @@ export function Quests() {
           <div className="quests-content-6" />
           Đang tải nhiệm vụ...
         </div>
-      ) : filtered.length ? (
+      ) : error ? null : filtered.length ? (
         /* Quest Grid */
         <div className="quests-content-7">
           {filtered.map((q) => {
@@ -187,14 +188,14 @@ export function Quests() {
                 {/* Quest Content */}
                 <div className="quests-content-13">
                   <div className="quests-content-14">
-                    {q.category} · {q.kind}
+                    {questLabel(q.category)} · {questLabel(q.kind)}
                   </div>
                   <h2 className="quests-heading-2">{q.name}</h2>
                   <p className="quests-description-2">{q.description || 'Chưa có mô tả'}</p>
 
                   <div className="quests-content-15">
                     <UsersRound size={15} />
-                    {q.scope}
+                    {questLabel(q.scope)}
                   </div>
                   <div className="quests-content-16">
                     <Clock3 size={15} />
@@ -330,8 +331,8 @@ function QuestForm({ quest, season, onClose, onSave }) {
           </Field>
           <Field label="Lĩnh vực giới thiệu" hint="Nhãn phân loại nội dung trong danh sách nhiệm vụ.">
             <select {...bind('category')}>
-              {['Khám phá', 'Công nghệ', 'Nghệ thuật', 'Thể thao', 'Tình nguyện'].map((t) => (
-                <option key={t}>{t}</option>
+                {[...new Set([form.category, 'Khám phá', 'Công nghệ', 'Nghệ thuật', 'Thể thao', 'Tình nguyện'])].map((t) => (
+                  <option key={t} value={t}>{questLabel(t)}</option>
               ))}
             </select>
           </Field>
@@ -348,8 +349,8 @@ function QuestForm({ quest, season, onClose, onSave }) {
           <Field label="Mục tiêu lượt đăng ký *" hint="Mốc để theo dõi tiến độ. Sinh viên vẫn có thể tham gia sau khi đạt mốc.">
             <input required type="number" min={1} max={10000} step={1} {...bind('target')} />
           </Field>
-          <Field label="Hạn hoàn thành *">
-            <input required type="date" disabled={quest.joined > 0} {...bind('deadline')} />
+          <Field label="Hạn hoàn thành *" hint={form.deadline ? 'Ngày đã chọn (ngày/tháng/năm) · ' + form.deadline.slice(0, 10).split('-').reverse().join('/') : 'Chọn ngày trên lịch. Định dạng ô ngày theo trình duyệt.'}>
+            <input lang="vi-VN" required type="date" disabled={quest.joined > 0} {...bind('deadline')} />
           </Field>
         </div>
         <QuestCriteriaEditor

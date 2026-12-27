@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { normalize } from '../../utils/format.js';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useOperationQuery } from '../../hooks/useOperationQuery.js';
 import { clubDirectoryParams } from '../../utils/club-scope.js';
@@ -21,7 +22,21 @@ export default function ClubFinanceReview() {
   const [notice, setNotice] = useState('');
   const lock = useRef(false);
   const selectedClub = options.some((row) => String(row.id) === club) ? club : '';
-  const rows = useOperationQuery(() => selectedClub ? api.finance.proposals.list({ clubId: selectedClub, page, pageSize: 20 }) : null, `${user?.id}:${selectedClub}:${page}:finance`);
+  const rows = useOperationQuery(async () => {
+    if (!selectedClub) return null;
+    const result = await api.finance.proposals.list({ clubId: selectedClub, page, pageSize: 20 });
+    if (!Array.isArray(result?.items)) throw new Error('Không đọc được danh sách đề xuất ngân sách.');
+    return result;
+  }, `${user?.id}:${selectedClub}:${page}:finance`);
+  const [filterText, setFilterText] = useState('');
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (!rows.loading || !selectedClub) return;
+    const timer = setTimeout(() => setSlow(true), 5000);
+    return () => clearTimeout(timer);
+  }, [rows.loading, selectedClub, page]);
+  const matches = options.filter((row) => normalize(row.name).includes(normalize(filterText)));
   const open = (mode, type, row) => { setError(''); setReview({ mode, type, row }); };
   const save = async (event) => {
     event.preventDefault();
@@ -47,12 +62,15 @@ export default function ClubFinanceReview() {
   };
   return <Panel title="Tài chính VND" description="Xét đề xuất ngân sách đã qua cấp CLB và quyết toán có chứng từ. Dữ liệu tài chính được lọc theo CLB.">
     <WorkflowBody>
-      <Field label="Câu lạc bộ"><select value={selectedClub} onChange={(event) => { setClub(event.target.value); setPage(1); setNotice(''); }}>
-        <option value="">Chọn CLB</option>{options.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+      {options.length > 10 && <Field label="Lọc danh sách CLB theo tên">
+          <input type="search" value={filterText} onChange={(e) => { setFilterText(e.target.value); setClub(''); setPage(1); setNotice(''); }} />
+        </Field>}
+        <Field label="Câu lạc bộ"><select value={selectedClub} onChange={(event) => { setClub(event.target.value); setPage(1); setNotice(''); }}>
+        <option value="">{filterText && !matches.length ? 'Không có CLB phù hợp' : 'Chọn CLB'}</option>{matches.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select></Field>
       {clubs.loading && <p role="status">Đang tải CLB…</p>}
       {clubs.error && <><p role="alert">{clubs.error.message}</p><Button onClick={clubs.retry}>Thử lại</Button></>}
-      {selectedClub && rows.loading && <p role="status">Đang tải đề xuất…</p>}
+      {selectedClub && rows.loading && <p role="status">{slow ? 'Đang chờ phản hồi. Bạn có thể tiếp tục chờ hoặc chọn CLB khác.' : 'Đang tải đề xuất…'}</p>}
       {rows.error && <><p role="alert">{rows.error.message}</p><Button onClick={rows.retry}>Thử lại</Button></>}
       {notice && <p role="status">{notice}</p>}
       {rows.data?.items.length === 0 && <p>CLB chưa có đề xuất ngân sách.</p>}
@@ -60,13 +78,13 @@ export default function ClubFinanceReview() {
         {rows.data.items.map((row) => <tr key={row.id}>
           <td><strong>{row.title}</strong><div>{row.description}</div></td><td>{vnd.format(row.approvedAmount ?? row.requestedAmount)}</td><td>{status[row.status] || row.status}</td>
           <td>
-            {row.sourceReportId && <a href={`#/ctsv/reports/${row.sourceReportId}`}>Mở báo cáo liên kết</a>}
+            {row.sourceReportId && <a className="ui-link" href={`#/ctsv/reports/${row.sourceReportId}`}>Mở báo cáo liên kết</a>}
             {row.status === 'ManagerApproved' && !row.sourceReportId && String(user?.id) !== String(row.proposedByUserId) && <WorkflowActions>
               <Button onClick={() => open('approve', 'proposals', row)}>Duyệt ngân sách</Button><Button onClick={() => open('reject', 'proposals', row)}>Từ chối</Button>
             </WorkflowActions>}
             {row.settlements?.map((item) => <div key={item.id}>
               <p>{vnd.format(item.totalSpent)} · {status[item.status] || item.status}</p>
-              {/^https:\/\//i.test(item.receiptUrl) && <a href={item.receiptUrl} target="_blank" rel="noreferrer">Xem chứng từ</a>}
+              {/^https:\/\//i.test(item.receiptUrl) && <a className="ui-link" href={item.receiptUrl} target="_blank" rel="noreferrer">Xem chứng từ</a>}
               {item.status === 'Submitted' && <WorkflowActions>
                 <Button onClick={() => open('approve', 'settlements', item)}>Duyệt quyết toán</Button><Button onClick={() => open('reject', 'settlements', item)}>Từ chối quyết toán</Button>
               </WorkflowActions>}

@@ -35,7 +35,10 @@ try {
       if (request.method() !== 'GET') return route.abort();
       if (path === '/api/users/me')
         return ok({ id: 901, fullName: 'QA Capture', email: 'qa@example.test', roles: [role], isActive: true, campusCode: 'HAN' });
-      if (path === '/api/v1/admin/settings') return ok({ discoveryCapture });
+      if (path === '/api/v1/admin/settings') return ok({
+        googleDomain: 'example.test', timetableUrl: null, inAppNotifications: true,
+        emailNotifications: false, digest: 'weekly', rateLimit: 100, retention: 365, discoveryCapture,
+      });
       if (path === '/api/v1/student-affairs/campuses') return ok({ actorId: 901, campusCode: 'HAN',
         canSelectCampus: role === 'SYSTEM_ADMIN', campuses: [{ code: 'HAN', name: 'Hà Nội' }] });
       return ok({ items: [], page: 1, totalPages: 0 });

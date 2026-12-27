@@ -14,22 +14,22 @@ export function RoleMatrix() {
   return (
     <div className="role-matrix-info">
       <p>
-        Role hệ thống chỉ gồm SYSTEM_ADMIN, STUDENT_AFFAIR và STUDENT. Admin và CTSV có không gian
+        Hệ thống có ba vai trò gồm Quản trị hệ thống, Công tác sinh viên và Sinh viên. Admin và CTSV có không gian
         làm việc riêng, không kế thừa quyền của nhau.
       </p>
       <Panel
-        title="Phạm vi của từng role"
+        title="Phạm vi của từng vai trò"
         description="Admin chỉ tạo tài khoản CTSV và xem trạng thái trên trang Tài khoản. Các mục Cấu hình, Vận hành và Nhật ký được giữ riêng."
       >
-        <div className="role-matrix-content-2">
+        <div className="role-matrix-content-2" role="region" tabIndex={0} aria-label="Bảng quyền theo vai trò">
           <table className="role-matrix-table">
             <thead>
               <tr>
                 <th className="role-matrix-column">CHỨC NĂNG</th>
                 {Object.entries(ROLES).map(([role, label]) => (
                   <th key={role} className="role-matrix-column-2">
-                    {role}
-                    <small className="role-matrix-role-label">{label}</small>
+                    {label}
+                    <small className="role-matrix-role-label">{role}</small>
                   </th>
                 ))}
               </tr>

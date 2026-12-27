@@ -6,7 +6,7 @@
   }
 
   .app-layout-link {
-    @apply fixed left-[10px] top-[-60px] bg-[#ed641c] text-white px-3 py-3 z-[100] rounded-[7px] focus:top-[10px];
+    @apply fixed left-[10px] top-[-100px] bg-[#ad3e0b] text-white px-3 py-3 z-[100] rounded-[7px] focus:top-[10px];
   }
 
   .app-layout-button {

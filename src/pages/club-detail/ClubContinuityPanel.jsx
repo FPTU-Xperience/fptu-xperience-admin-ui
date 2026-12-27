@@ -1,3 +1,4 @@
+import { seasonLabel } from '../../utils/format.js';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useEffect, useRef, useState } from 'react';
 import api from '../../services/api.js';
@@ -228,7 +229,7 @@ export default function ClubContinuityPanel({ clubId, club, onChanged }) {
               <option value="">Chọn kỳ trước</option>
               {semesters.map((x) => (
                 <option key={x.id} value={x.semesterCode}>
-                  {x.semesterCode}
+                  {seasonLabel(x.semesterCode)}
                 </option>
               ))}
             </select>
@@ -249,15 +250,20 @@ export default function ClubContinuityPanel({ clubId, club, onChanged }) {
                 .filter((x) => x.isActive)
                 .map((x) => (
                   <option key={x.id} value={x.semesterCode}>
-                    {x.semesterCode}
+                    {seasonLabel(x.semesterCode)}
                   </option>
                 ))}
             </select>
           </label>
           <p>
-            Hai roster phải được chốt và thuộc hai kỳ liền nhau. Xem trước chưa thay đổi tư cách
+            Hai danh sách sinh viên phải được chốt và thuộc hai kỳ liền nhau. Xem trước chưa thay đổi tư cách
             thành viên.
           </p>
+          {(!from || !to || from === to || !club.version) && (
+            <p role="status">{!club.version ? 'Thiếu phiên bản CLB. Hãy tải lại hồ sơ.'
+              : !to ? 'Chưa chọn kỳ mới đang hoạt động.'
+              : 'Chọn kỳ liền trước kỳ mới. Hai học kỳ phải khác nhau.'}</p>
+          )}
           <button disabled={busy || !club.version || !from || !to || from === to}>
             Xem trước tác động
           </button>
@@ -325,7 +331,7 @@ export default function ClubContinuityPanel({ clubId, club, onChanged }) {
                 .filter((x) => x.isActive)
                 .map((x) => (
                   <option key={x.id} value={x.semesterCode}>
-                    {x.semesterCode}
+                    {seasonLabel(x.semesterCode)}
                   </option>
                 ))}
             </select>

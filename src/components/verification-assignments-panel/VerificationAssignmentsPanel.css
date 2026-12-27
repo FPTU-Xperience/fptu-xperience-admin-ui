@@ -18,6 +18,12 @@
   }
 
   .verification-assignments-panel-card {
-    @apply border-t py-3;
+    @apply border-t py-4 space-y-2 text-[13px] leading-6;
+    overflow-wrap: anywhere;
+  }
+  .verification-assignments-panel-card h4 { @apply text-[15px] font-semibold; }
+  .verification-assignments-panel-card summary { @apply cursor-pointer py-2; }
+  .verification-assignments-panel-card details p {
+    @apply mb-3;
   }
 }

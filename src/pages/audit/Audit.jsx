@@ -1,7 +1,7 @@
 import './Audit.css';
 import { useListQuery, usePageBound } from '../../hooks/useListQuery.js';
 import api from '../../services/api.js';
-import { date } from '../../utils/format.js';
+import { vietnamDateTime } from '../../utils/format.js';
 import { useOperationQuery } from '../../hooks/useOperationQuery.js';
 import { auditFeedPage } from '../../utils/audit-feed.js';
 import { Empty, PageHeader, Pagination, Panel, SearchBox } from '../../components/ui/index.js';
@@ -59,7 +59,7 @@ export function Audit() {
 
         {/* Error Banner */}
         {error && (
-          <div className="audit-content-2">
+          <div className="audit-content-2" role="alert">
             <span className="audit-text">⚠️</span>
             {error.message}
             <button className="audit-button" onClick={retry}>
@@ -74,38 +74,45 @@ export function Audit() {
             <div className="audit-content-4" />
             Đang tải nhật ký...
           </div>
-        ) : auditLogs.length ? (
+        ) : error ? null : auditLogs.length ? (
           <div className="audit-content-5">
-            <table className="audit-table">
-              <thead>
-                <tr>
-                  <th className="audit-column">THỜI GIAN</th>
-                  <th className="audit-column">NGƯỜI THỰC HIỆN</th>
-                  <th className="audit-column">HOẠT ĐỘNG</th>
-                  <th className="audit-column">NỘI DUNG THAY ĐỔI</th>
+            <table className="audit-table" role="table" aria-label="Nhật ký hoạt động · giờ Việt Nam">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader" className="audit-column">THỜI GIAN</th>
+                  <th scope="col" role="columnheader" className="audit-column">NGƯỜI THỰC HIỆN</th>
+                  <th scope="col" role="columnheader" className="audit-column">HOẠT ĐỘNG</th>
+                  <th scope="col" role="columnheader" className="audit-column">KẾT QUẢ VÀ CHI TIẾT</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {auditLogs.map((a) => (
-                  <tr key={a.id}>
-                    <td className="audit-cell">
-                      <span className="audit-text-2">{date(a.at)}</span>
-                      <span className="audit-text-3">
-                        {a.at ? new Date(a.at).toLocaleTimeString('vi-VN') : '—'}
-                      </span>
+                  <tr key={a.id} role="row">
+                    <td className="audit-cell" role="cell">
+                      {a.at ? vietnamDateTime(a.at) : 'Chưa có thời điểm'}
                     </td>
-                    <td className="audit-cell-2">{a.actor}</td>
-                    <td className="audit-cell">
-                      <strong className="audit-value">{a.action}</strong>
+                    <td className="audit-cell-2" role="cell">
+                      {a.summary.actor}
+                      {a.summary.roles && <span className="audit-text-3">{a.summary.roles}</span>}
+                    </td>
+                    <td className="audit-cell" role="cell">
+                      <strong className="audit-value">{a.summary.title}</strong>
+                      {a.summary.title === 'Sự kiện khác' && <code>{a.action}</code>}
                       <span className="audit-text-3">
                         {a.area === 'admin'
                           ? 'Quản trị hệ thống'
                           : a.area === 'affairs'
                             ? 'Công tác sinh viên'
-                            : a.area || 'Hệ thống'}
+                            : a.area === 'system' ? 'Hệ thống' : a.area || 'Hệ thống'}
                       </span>
                     </td>
-                    <td className="audit-cell-3">{a.detail || '-'}</td>
+                    <td className="audit-cell-3" role="cell">
+                      {a.summary.outcome && <p>{a.summary.outcome}</p>}
+                      <details>
+                        <summary className="ui-link">Chi tiết kiểm toán</summary>
+                        <pre>{JSON.stringify(a.event, null, 2)}</pre>
+                      </details>
+                    </td>
                   </tr>
                 ))}
               </tbody>

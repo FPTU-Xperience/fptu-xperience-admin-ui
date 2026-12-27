@@ -138,6 +138,7 @@ function ViceReview({ clubId, user }) {
     };
     return (
         <Panel title="Bổ nhiệm Phó chủ nhiệm">
+            <div className="grid gap-4 p-4 sm:p-6 justify-items-start w-full [&_article]:w-full">
             <p>
                 Quyết định bổ nhiệm có hiệu lực riêng với báo cáo BQL. Thời gian
                 dưới đây dùng giờ Việt Nam.
@@ -145,13 +146,15 @@ function ViceReview({ clubId, user }) {
             <Button onClick={result.retry} disabled={busy}>
                 Tải lại bổ nhiệm
             </Button>
-            <OperationState {...result} onRetry={result.retry}>
+            <OperationState {...result} empty={result.data?.items.length === 0} onRetry={result.retry}>
                 {result.data?.items.map((row) => (
-                    <article key={row.id} className="club-detail-context">
+                    <article key={row.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-4 text-[13px] leading-6">
                         <div>
-                            <strong>{row.memberName}</strong>
+                            <strong className="text-[15px]">{row.memberName}</strong>
                             <p>
-                                {statuses[row.status] || row.status} ·{' '}
+                                {statuses[row.status] || row.status}
+                            </p>
+                            <p>Thời hạn{' '}
                                 {date(row.effectiveFromUtc)} →{' '}
                                 {date(row.effectiveUntilUtc)}
                             </p>
@@ -159,7 +162,7 @@ function ViceReview({ clubId, user }) {
                         {canReview &&
                             String(row.proposedBy) !== String(user.id) &&
                             String(row.userId) !== String(user.id) && (
-                                <div>
+                                <div className="flex flex-wrap gap-2">
                                     {row.status === 'PENDING' && (
                                         <>
                                             <Button
@@ -190,7 +193,7 @@ function ViceReview({ clubId, user }) {
                     </article>
                 ))}
             </OperationState>
-            <div>
+      {result.data && <nav className="flex flex-wrap items-center gap-3" aria-label="Trang bổ nhiệm">
                 <Button
                     disabled={page <= 1 || busy}
                     onClick={() => setPage(page - 1)}
@@ -206,7 +209,8 @@ function ViceReview({ clubId, user }) {
                 >
                     Sau
                 </Button>
-            </div>
+        </nav>}
+      </div>
             {dialog && (
                 <Modal
                     title={

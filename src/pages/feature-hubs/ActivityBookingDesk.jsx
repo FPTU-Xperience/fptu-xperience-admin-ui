@@ -1,3 +1,4 @@
+import { PageNavigation } from '../../components/operations/operation-state/OperationState.jsx';
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { Building2, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, DoorOpen, Package, Plus, RefreshCw, Timer } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -410,6 +411,18 @@ function CampusDesk({ campus, userId, mapsOnly }) {
   const rows = current?.data || [];
   const data = catalog?.data;
   const visible = rows.filter((row) => !filter || (filter === 'LATE' ? row.isLate : row.status === filter));
+  const [bookingPage, setBookingPage] = useState(1);
+  useEffect(() => setBookingPage(1), [filter, week, campus]);
+  const bookingPages = Math.max(1, Math.ceil(visible.length / 20));
+  const currentPage = Math.min(bookingPage, bookingPages);
+  const queueStart = useRef(null);
+  const changePage = (value) => {
+    setBookingPage(value);
+    queueStart.current?.focus({ preventScroll: true });
+    queueStart.current?.scrollIntoView({ block: 'start' });
+  };
+  const bookingNavigation = <PageNavigation page={currentPage} totalPages={bookingPages}
+    total={visible.length} onChange={changePage} />;
   const cutoff = data?.policy;
   return (
     <div className="booking-admin">
@@ -459,9 +472,10 @@ function CampusDesk({ campus, userId, mapsOnly }) {
                 {Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 <option value="LATE">Gửi sau hạn</option>
               </select></Field>
+              {bookingPages > 1 && <div ref={queueStart} tabIndex={-1} className="scroll-mt-24">{bookingNavigation}</div>}
               {visible.length === 0 ? <p className="booking-admin-empty">{rows.length ? 'Không có yêu cầu phù hợp bộ lọc.' : 'Chưa có yêu cầu trong tuần này.'}</p> : (
                 <div className="booking-admin-requests">
-                  {visible.map((row) => (
+                  {visible.slice((currentPage - 1) * 20, currentPage * 20).map((row) => (
                     <article key={row.id}>
                       <div className="booking-admin-row"><Badge status={row.status} />{row.isLate && <Badge status="PENDING">Gửi muộn</Badge>}</div>
                       <h3>{row.activityTitle}</h3>
@@ -473,6 +487,7 @@ function CampusDesk({ campus, userId, mapsOnly }) {
                   ))}
                 </div>
               )}
+              {bookingPages > 1 && bookingNavigation}
             </>
           )}
         </section>

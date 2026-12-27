@@ -220,7 +220,7 @@ export function Engagement({ reports = false }) {
       <div className="engagement-content-2">
         <StatCard
           label="Sinh viên được theo dõi"
-          value={loading ? '-' : students.length}
+          value={loading || error ? '—' : students.length}
           note="Bao gồm sinh viên chưa tham gia CLB"
           icon={GraduationCap}
           tone="blue"
@@ -246,7 +246,7 @@ export function Engagement({ reports = false }) {
         <div className="engagement-content-6">
           <h2 className="engagement-heading">
             {reports ? 'Dữ liệu xuất báo cáo' : 'Danh sách sinh viên'}
-            <span className="engagement-text-3">{loading ? '...' : filtered.length}</span>
+            <span className="engagement-text-3">{loading || error ? '—' : filtered.length}</span>
           </h2>
           <span className="engagement-text-4">Thay đổi bộ lọc để chọn phạm vi</span>
         </div>
@@ -314,7 +314,7 @@ export function Engagement({ reports = false }) {
             <div className="engagement-content-9" />
             Đang tải dữ liệu sinh viên...
           </div>
-        ) : filtered.length ? (
+        ) : error ? null : filtered.length ? (
           <div className="engagement-content-10">
             <table className="engagement-table">
               <thead>
@@ -377,7 +377,7 @@ export function Engagement({ reports = false }) {
           />
         )}
 
-        <Pagination page={safePage} total={filtered.length} onChange={setPage} />
+        {!loading && !error && <Pagination page={safePage} total={filtered.length} onChange={setPage} />}
       </Panel>
 
       {/* Detail Modal */}

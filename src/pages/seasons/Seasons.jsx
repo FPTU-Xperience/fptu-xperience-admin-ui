@@ -67,7 +67,8 @@ export function Seasons({ section = 'all' }) {
     setError(null);
     try {
       const response = await api.deadlines.list();
-      const data = Array.isArray(response) ? response : response?.items || [];
+      const data = Array.isArray(response) ? response : response?.items;
+      if (!Array.isArray(data)) throw new Error('Danh sách deadline không hợp lệ.');
       setDeadlines(data.map(mapDeadlineFromApi));
     } catch (err) {
       console.error('Failed to fetch deadlines:', err);
@@ -234,7 +235,7 @@ export function Seasons({ section = 'all' }) {
           description="Thời hạn nộp báo cáo hoạt động cho từng học kỳ"
         >
           {error && (
-            <div className="seasons-content-7">
+            <div className="seasons-content-7" role="alert">
               <span className="seasons-text-2">⚠️</span>
               {error}
               <button className="seasons-button-2" onClick={fetchDeadlines}>
@@ -248,7 +249,7 @@ export function Seasons({ section = 'all' }) {
               <div className="seasons-content-9" />
               Đang tải deadline...
             </div>
-          ) : deadlines.length === 0 ? (
+          ) : error ? null : deadlines.length === 0 ? (
             <Empty
               title="Chưa có deadline"
               description="Thêm deadline để quản lý thời hạn nộp báo cáo."

@@ -19,7 +19,7 @@ import {
 
 const titles = { disband: 'Giải thể câu lạc bộ', transfer: 'Chuyển chủ nhiệm' };
 const states = { PENDING: 'Chờ duyệt', APPROVED: 'Đã duyệt', REJECTED: 'Từ chối' };
-export function ClubRequests({ clubId: fixedClubId } = {}) {
+export function ClubRequests({ clubId: fixedClubId, clubName } = {}) {
   const { user } = useAuth();
   const { notify } = useWorkspace();
   const { params, query, setQuery, status, setStatus, page, setPage, update } = useListQuery({
@@ -97,13 +97,14 @@ export function ClubRequests({ clubId: fixedClubId } = {}) {
     <>
       <PageHeader
         title="Hồ sơ quản trị câu lạc bộ"
-        description="Tiếp nhận đề nghị giải thể và chuyển chủ nhiệm từ các câu lạc bộ."
+        description={fixedClubId ? `Chỉ hiển thị hồ sơ của ${clubName || 'CLB #' + fixedClubId}.` : 'Tiếp nhận đề nghị giải thể và chuyển chủ nhiệm từ các câu lạc bộ.'}
       >
         <Button icon={RefreshCw} onClick={result.retry}>
           Tải lại
         </Button>
       </PageHeader>
       <div className="club-requests-content" role="group" aria-label="Loại hồ sơ quản trị CLB">
+        <strong>Lọc loại hồ sơ</strong>
         {Object.entries(titles).map(([value, label]) => (
           <Button
             key={value}
@@ -115,7 +116,7 @@ export function ClubRequests({ clubId: fixedClubId } = {}) {
           </Button>
         ))}
         <Link
-          className="operation-link"
+          className="ui-link ml-auto"
           to={
             fixedClubId
               ? `/ctsv/clubs/${encodeURIComponent(fixedClubId)}?view=leadership`
@@ -127,7 +128,7 @@ export function ClubRequests({ clubId: fixedClubId } = {}) {
       </div>
       <Panel>
         <div className="club-requests-content-2">
-          <Field label="Tìm CLB hoặc người đề nghị">
+          <Field label={fixedClubId ? 'Tìm mã hồ sơ hoặc người liên quan' : 'Tìm CLB hoặc người đề nghị'}>
             <input
               value={query}
               onChange={(event) => {

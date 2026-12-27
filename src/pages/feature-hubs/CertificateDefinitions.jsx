@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Field } from '../../components/ui/index.js';
+import { Button, Field, Modal } from '../../components/ui/index.js';
 
 const roles = { PARTICIPANT: 'Người tham gia', STAFF: 'Staff', HOST: 'Host', HOST_CLUB: 'CLB chủ trì' };
 const png = (file) => new Promise((resolve, reject) => {
@@ -16,14 +16,19 @@ export default function CertificateDefinitions({ api, activityId, organization =
     const [data, setData] = useState(null);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
+    const [removing, setRemoving] = useState(null);
+    const [attempt, setAttempt] = useState(0);
     const lock = useRef(false);
     const pending = useRef(null);
     useEffect(() => {
         let active = true;
+        setRemoving(null);
+        setData(null);
+        setError('');
         api.request(path).then((value) => { if (active) setData(value); })
             .catch((issue) => { if (active) setError(issue.message); });
         return () => { active = false; };
-    }, [api, path]);
+    }, [api, path, attempt]);
 
     const write = async (method, id, body, form) => {
         if (lock.current) return;
@@ -39,6 +44,7 @@ export default function CertificateDefinitions({ api, activityId, organization =
                 headers: { 'Idempotency-Key': pending.current.key },
             });
             setData((current) => ({ ...current, items: id ? current.items.filter((item) => item.id !== id) : [...current.items, saved] }));
+            setRemoving(null);
             form?.reset();
         } catch (issue) {
             setError(issue.message);
@@ -51,12 +57,27 @@ export default function CertificateDefinitions({ api, activityId, organization =
     return (
         <section className="activity-lifecycle-section">
             <h4>Chứng chỉ và badge</h4>
-            {error && <p role="alert">{error}</p>}
+            {!removing && error && <p role="alert">{error}</p>}
+            {!data && !error && <p role="status">Đang tải cấu hình chứng chỉ…</p>}
+            {!data && error && <Button type="button" onClick={() => setAttempt((n) => n + 1)}>Thử lại</Button>}
+            {data?.items.length === 0 && <p>Chưa có cấu hình chứng chỉ.</p>}
+            {removing && !data?.locked && (
+                <Modal title="Xóa cấu hình chứng chỉ?" onClose={() => { if (!busy) setRemoving(null); }}>
+                    <div className="grid gap-4 p-5">
+                        <p>{removing.title} · {roles[removing.role]}</p>
+                        {error && <p role="alert">{error}</p>}
+                        <div className="activity-lifecycle-actions">
+                            <Button type="button" disabled={busy} onClick={() => setRemoving(null)}>Hủy</Button>
+                            <Button type="button" variant="danger" disabled={busy} onClick={() => write('DELETE', removing.id)}>Xác nhận xóa</Button>
+                        </div>
+                    </div>
+                </Modal>
+            )}
             {data?.items.map((item) => (
                 <div key={item.id} className="activity-lifecycle-actions">
                     <p>{item.title} · {roles[item.role]}</p>
                     {!data.locked && (item.role !== 'HOST_CLUB' || organization) && (
-                        <Button type="button" variant="danger-soft" disabled={busy} onClick={() => write('DELETE', item.id)}>Xóa cấu hình</Button>
+                        <Button type="button" variant="danger-soft" disabled={busy} onClick={() => { setError(''); setRemoving(item); }}>Xóa cấu hình</Button>
                     )}
                 </div>
             ))}

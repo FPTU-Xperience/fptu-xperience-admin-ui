@@ -1,3 +1,4 @@
+import { seasonLabel } from '../../utils/format.js';
 import CampusRewards from '../campus-rewards/CampusRewards.jsx';
 import { Link, useSearchParams } from 'react-router-dom';
 import './FeatureHubs.css';
@@ -166,7 +167,7 @@ function PolicyRecords({ historyOnly }) {
     );
   return (
     <div className="feature-hubs-section">
-      <p className="feature-hubs-note">Học kỳ đang xem: {season}</p>
+      <p className="feature-hubs-note">Học kỳ đang xem · {seasonLabel(season)}</p>
       {result.data.map((record) => (
         <ExperiencePolicyPanel
           key={record.id}

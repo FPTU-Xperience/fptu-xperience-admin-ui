@@ -73,10 +73,12 @@
   /* Focus states */
   button:focus-visible,
   a:focus-visible,
+summary:focus-visible,
+[role="region"]:focus-visible,
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 3px solid #ed641c60;
+    outline: 3px solid #ae400c;
     outline-offset: 3px;
   }
 
@@ -169,3 +171,19 @@ h3 {
 button:active:not(:disabled) {
   filter: brightness(0.97);
 }
+
+.ui-placeholder {
+  display: inline-block;
+  width: 2.5em;
+  height: .8em;
+  border-radius: 4px;
+  background: #dce3ec;
+}
+.ui-link {
+  color: #9b390c;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 600;
+  width: fit-content;
+}
+.ui-link:hover { color: #6b2809; }

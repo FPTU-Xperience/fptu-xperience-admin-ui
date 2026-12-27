@@ -124,7 +124,7 @@
   gap: 20px;
 }
 
-@container (min-width: 45rem) {
+@container (min-width: 720px) {
   .activity-review-grid {
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
     grid-template-areas: 'content facts';
@@ -344,4 +344,33 @@
 
 .activity-review-history li > p {
   white-space: pre-wrap;
+}
+
+.activity-review-card { scroll-margin-top: 90px; }
+.plan-queue { container-type: inline-size; }
+.plan-queue li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #dfe6ef;
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: white;
+}
+.plan-queue li[aria-current] {
+  border-color: #b7400a;
+  background: #fff7ef;
+  box-shadow: inset 4px 0 #b7400a;
+}
+.plan-queue .badge-root { justify-self: start; }
+.plan-queue h3 { font-size: 14px; font-weight: 600; color: #172b45; }
+.plan-queue p { color: #52647c; margin-top: 5px; font-size: 13px; }
+@container (max-width: 540px) {
+  .plan-queue li { grid-template-columns: 1fr auto; padding: 12px; }
+  .plan-queue li > div:first-child { grid-column: 1 / -1; }
+  .activity-review-decision .activity-lifecycle-actions { display: grid; grid-template-columns: 1fr; }
+}
+@container (max-width: 310px) {
+  .plan-queue li { grid-template-columns: 1fr; justify-items: start; }
 }

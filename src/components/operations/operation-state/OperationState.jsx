@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../services/error-message.js';
 import './OperationState.css';
 import { Button } from '../../ui/index.js';
 
@@ -11,7 +12,7 @@ export function OperationState({ loading, error, empty, onRetry, children }) {
   if (error)
     return (
       <div className="operation-state-content" role="alert">
-        <p>{error.message || error}</p>
+        <p>{errorMessage(error, 'Không tải được dữ liệu. Vui lòng thử lại.')}</p>
         {onRetry && <Button onClick={onRetry}>Thử lại</Button>}
       </div>
     );

@@ -273,3 +273,20 @@
 .booking-application-rooms > div { background: var(--booking-admin-bg); border-radius: .65rem; padding: .65rem .8rem; }
 .booking-application-rooms dt { font-size: .8rem; color: var(--booking-admin-muted); }
 .booking-application-rooms dd { margin: .2rem 0 0; font-weight: 650; overflow-wrap: anywhere; }
+
+.booking-admin-room-list:has(.campus-location) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+}
+.campus-location {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid #dfe6ef;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.campus-location span { color: #52647c; font-size: 13px; }
+.campus-location button { margin-top: auto; }

@@ -1,3 +1,4 @@
+import { errorMessage } from '../services/error-message.js';
 import { reportTitle, reportType } from '../utils/report-workflow.js';
 
 const rowsOf = (value) => {
@@ -122,7 +123,7 @@ export async function loadWorkInbox(client, reports, { bucket, semester }) {
           id: sources[index].id,
           label: sources[index].label,
           path: sources[index].path,
-          error: result.reason.message,
+          error: errorMessage(result.reason, 'Không tải được nguồn dữ liệu này.'),
           rows: [],
         },
   );

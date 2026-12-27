@@ -317,9 +317,10 @@ export default function CampusBookingMaps({ campus, data, setEditor }) {
             <FloorPlan key={active.imageUrl} imageUrl={active.imageUrl} rooms={mapRooms} onRoom={editRoom} />
             {active.floor && unmappedRooms.length > 0 && (
               <div className="booking-admin-room-list">
-                {unmappedRooms.map((room) => <Button key={room.id} onClick={() => editRoom(room)}>
-                  {room.name} · Chưa hiện trên sơ đồ
-                </Button>)}
+                  {unmappedRooms.map((room) => <article key={room.id} className="campus-location">
+                    <strong>{room.name}</strong><span>Chưa hiện trên sơ đồ</span>
+                    <Button aria-label={`Chỉnh sửa phòng ${room.name}`} onClick={() => editRoom(room)}>Chỉnh sửa phòng</Button>
+                  </article>)}
               </div>
             )}
             {active.floor && rooms.length === 0 && <p>Tầng này chưa có phòng được liên kết.</p>}
@@ -338,9 +339,15 @@ export default function CampusBookingMaps({ campus, data, setEditor }) {
           {locationBuildings.map((building) => {
             const point = attendanceLocations[building] ?? attendanceLocations[''];
             return (
-              <Button key={building} onClick={() => setEditor({ kind: 'attendance-location', item: { building, ...point } })}>
-                {building || 'Campus mặc định'} · {point ? `${point.latitude}, ${point.longitude}` : 'Chưa có tọa độ'}
-              </Button>
+                <article key={building} className="campus-location">
+                  <strong>{building || 'Campus mặc định'}</strong>
+                  <span>{point ? `Vĩ độ ${point.latitude} · Kinh độ ${point.longitude}` : 'Chưa có tọa độ'}</span>
+                  {point && <span>{attendanceLocations[building] ? 'Đã thiết lập' : 'Dùng tọa độ mặc định'}</span>}
+                  <Button aria-label={`Chỉnh sửa tọa độ ${building || 'campus mặc định'}`}
+                    onClick={() => setEditor({ kind: 'attendance-location', item: { building, ...point } })}>
+                    Chỉnh sửa tọa độ
+                  </Button>
+                </article>
             );
           })}
         </div>

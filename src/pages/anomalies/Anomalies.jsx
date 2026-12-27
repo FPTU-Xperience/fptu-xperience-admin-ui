@@ -175,7 +175,7 @@ export function Anomalies() {
             <div className="anomalies-content-5" />
             Đang tải dữ liệu...
           </div>
-        ) : cases.length ? (
+        ) : error ? null : cases.length ? (
           /* Anomaly List */
           <div className="anomalies-content-6">
             {cases.map((a) => (

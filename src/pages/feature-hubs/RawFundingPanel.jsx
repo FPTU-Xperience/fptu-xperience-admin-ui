@@ -1,3 +1,4 @@
+import { normalize, seasonLabel } from '../../utils/format.js';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, CircleAlert, ClipboardList, History, Wallet } from 'lucide-react';
@@ -248,6 +249,12 @@ export default function RawFundingPanel({ clubId, campus, semesterId, followFund
     { ...selectedRow, activityId: detail?.activityId ?? selectedRow?.activityId },
     selectedMetadata,
   );
+  const [filterText, setFilterText] = useState('');
+  useEffect(() => setFilterText(''), [semester, campus, page]);
+  const visibleReservations = (data?.reservations || []).filter((row) => {
+    const { title, reference } = reservationName(row, activityMetadata[row.id]);
+    return normalize([title, reference, row.id, row.activityId].join(' ')).includes(normalize(filterText));
+  });
   const centralQuery = new URLSearchParams({ view: 'school', funding: '1' });
   if (semester) centralQuery.set('semester', semester);
   if (data?.campus) centralQuery.set('campus', data.campus);
@@ -258,7 +265,9 @@ export default function RawFundingPanel({ clubId, campus, semesterId, followFund
         <h3>Quỹ điểm chung của cơ sở</h3>
         <p>CTSV giữ điểm từ quỹ chung khi duyệt kế hoạch và quyết toán sau báo cáo.</p>
         {error && <p role="alert">{error}</p>}
-        <Link to={`/ctsv/activities?${centralQuery}`}>Mở quỹ chung của cơ sở</Link>
+        <Link className="ui-link inline-flex items-center gap-2 py-2" to={`/ctsv/activities?${centralQuery}`}>
+          Mở quỹ chung của cơ sở <ArrowRight aria-hidden="true" size={16} />
+        </Link>
       </section>
     );
   }
@@ -287,7 +296,7 @@ export default function RawFundingPanel({ clubId, campus, semesterId, followFund
             <option value="">Chọn học kỳ</option>
             {semesters.map((x) => (
               <option key={x.id} value={x.semesterCode}>
-                {x.semesterCode}
+                {seasonLabel(x.semesterCode)}
               </option>
             ))}
           </select>
@@ -372,10 +381,20 @@ export default function RawFundingPanel({ clubId, campus, semesterId, followFund
               </h4>
               <span>{data.reservationTotal ?? data.reservations.length} khoản phân bổ</span>
             </header>
-            {!data.reservations.length ? (
-              <p className="raw-funding-empty">Chưa có phân bổ trong trang này.</p>
+            <div className="flex flex-wrap items-end justify-between gap-3 py-3">
+              <label>Tìm tên hoặc mã hồ sơ trên trang này
+                <input type="search" value={filterText} onChange={(event) => setFilterText(event.target.value)} />
+              </label>
+              {maxPages > 1 && <label>Trang phân bổ và lịch sử quỹ
+                <select value={page} disabled={busy} onChange={(event) => setPage(Number(event.target.value))}>
+                  {Array.from({ length: maxPages }, (_, i) => <option key={i} value={i + 1}>{i + 1} / {maxPages}</option>)}
+                </select>
+              </label>}
+            </div>
+            {!visibleReservations.length ? (
+              <p role="status" className="raw-funding-empty">{filterText ? 'Không tìm thấy phân bổ phù hợp trên trang này.' : 'Chưa có phân bổ trong trang này.'}</p>
             ) : (
-              <div className="raw-funding-scroll">
+              <div className="raw-funding-scroll" tabIndex={0} role="region" aria-label="Phân bổ cho hoạt động">
                 <table className="raw-funding-reservations" role="table">
                   <thead role="rowgroup">
                     <tr role="row">
@@ -393,7 +412,7 @@ export default function RawFundingPanel({ clubId, campus, semesterId, followFund
                     </tr>
                   </thead>
                   <tbody role="rowgroup">
-                    {data.reservations.map((x) => {
+                    {visibleReservations.map((x) => {
                       const metadata = activityMetadata[x.id];
                       const { title, reference } = reservationName(x, metadata);
                       const label = title || reference || 'Phân bổ chưa có tên';
@@ -480,7 +499,7 @@ export default function RawFundingPanel({ clubId, campus, semesterId, followFund
             {!data.entries.length ? (
               <p className="raw-funding-empty">Chưa có bút toán trong trang này.</p>
             ) : (
-              <div className="raw-funding-scroll">
+              <div className="raw-funding-scroll" tabIndex={0} role="region" aria-label="Lịch sử quỹ">
                 <table>
                   <thead>
                     <tr>

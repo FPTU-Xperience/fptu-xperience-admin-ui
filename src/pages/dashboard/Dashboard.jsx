@@ -1,7 +1,7 @@
 import { systemRolesFor } from '../../utils/roles.js';
 import './Dashboard.css';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -95,8 +95,19 @@ export default function Dashboard() {
   // Season (default)
   const season = semester;
 
+  const [categories, setCategories] = useState([]);
+  const radarRequest = useRef(0);
+  useEffect(() => {
+    let active = true;
+    api.clubs.categories.list().then((items) => {
+      if (active && Array.isArray(items)) setCategories(items);
+    }).catch(() => { if (active) setCategories([]); });
+    return () => { active = false; };
+  }, [user?.id]);
+
   // Fetch radar overview data
   async function fetchRadarOverview() {
+    const request = ++radarRequest.current;
     setRadarLoading(true);
     setRadarError(null);
     try {
@@ -108,12 +119,14 @@ export default function Dashboard() {
       }
 
       const data = await api.studentAffairs.radar.overview(params);
+      if (request !== radarRequest.current) return;
+      if (!data) throw new Error('Không có dữ liệu thống kê hợp lệ.');
       setRadarData(data);
     } catch (err) {
       console.error('Failed to fetch radar overview:', err);
-      setRadarError(err.message);
+      if (request === radarRequest.current) setRadarError(err.message);
     } finally {
-      setRadarLoading(false);
+      if (request === radarRequest.current) setRadarLoading(false);
     }
   }
 
@@ -259,7 +272,7 @@ export default function Dashboard() {
         <StatCard
           label="Nhiệm vụ đang diễn ra"
           value={loading || error ? '—' : summary.questsPublished}
-          note={loading || error ? 'Đang tải dữ liệu' : `${summary.questsDraft} bản nháp`}
+          note={error ? 'Không tải được dữ liệu' : loading ? 'Đang tải dữ liệu' : `${summary.questsDraft} bản nháp`}
           icon={Target}
           tone="purple"
         />
@@ -309,9 +322,9 @@ export default function Dashboard() {
         </div>
 
         {/* Semester badge */}
-        {radarData?.semesterCode && (
+        {!radarLoading && !radarError && radarData?.semesterCode && (
           <Badge tone="orange" className="dashboard-badge">
-            {radarData.semesterCode} · {radarData.academicYear}
+            {seasonLabel(radarData.semesterCode)} · {radarData.academicYear}
           </Badge>
         )}
       </div>
@@ -330,6 +343,8 @@ export default function Dashboard() {
             Thử lại
           </button>
         </div>
+      ) : radarData?.totalStudents === 0 ? (
+        <p className="p-5" role="status">Chưa có sinh viên trong mẫu thống kê của phạm vi đã chọn.</p>
       ) : radarData ? (
         <>
           {/* KPI Cards - Experience Metrics */}
@@ -446,7 +461,11 @@ export default function Dashboard() {
               Chi tiết <ArrowUpRight size={15} />
             </Link>
           }
-        />
+          >
+            <p className="px-5 pb-5 text-[13px] leading-6">
+              Chưa có số liệu tổng hợp về gắn kết ở trang này. Mở Chi tiết để tra cứu từng sinh viên và các đóng góp đã xác thực.
+            </p>
+          </Panel>
 
         {/* Action Panel */}
         <Panel
@@ -462,7 +481,7 @@ export default function Dashboard() {
               <div>
                 <strong className="dashboard-value">Hồ sơ thành lập câu lạc bộ</strong>
                 <small className="dashboard-caption">
-                  {loading ? '-' : summary.pendingApplications} hồ sơ đang chờ phê duyệt
+                  {loading || error ? '—' : summary.pendingApplications} hồ sơ đang chờ phê duyệt
                 </small>
               </div>
               <ChevronRight size={17} className="dashboard-chevron-right" />
@@ -474,7 +493,7 @@ export default function Dashboard() {
               <div>
                 <strong className="dashboard-value">Báo cáo Xperience Point bất thường</strong>
                 <small className="dashboard-caption">
-                  {loading ? '-' : summary.anomaliesCount} trường hợp cần xem xét
+                  {loading || error ? '—' : summary.anomaliesCount} trường hợp cần xem xét
                 </small>
               </div>
               <ChevronRight size={17} className="dashboard-chevron-right" />
@@ -486,7 +505,7 @@ export default function Dashboard() {
               <div>
                 <strong className="dashboard-value">Nhiệm vụ chờ công bố</strong>
                 <small className="dashboard-caption">
-                  {loading ? '-' : summary.questsDraft} bản nháp trong học kỳ
+                  {loading || error ? '—' : summary.questsDraft} bản nháp trong học kỳ
                 </small>
               </div>
               <ChevronRight size={17} className="dashboard-chevron-right" />
@@ -512,7 +531,7 @@ export default function Dashboard() {
               <div className="dashboard-content-14" />
               Đang tải...
             </div>
-          ) : (
+          ) : error ? null : (
             <div className="dashboard-content-10">
               <table className="dashboard-table">
                 <thead>
@@ -536,7 +555,7 @@ export default function Dashboard() {
                           </span>
                           <span>
                             <strong className="dashboard-value-2">{club.name}</strong>
-                            <small className="dashboard-caption-2">{club.category}</small>
+                            <small className="dashboard-caption-2">{categories.find((item) => item.code === club.category)?.name || club.category || 'Chưa phân loại'}</small>
                           </span>
                         </Link>
                       </td>

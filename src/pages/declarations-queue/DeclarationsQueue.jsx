@@ -430,7 +430,7 @@ export function DeclarationsQueue() {
               <div className="declarations-queue-content-6" />
               Đang tải trải nghiệm…
             </div>
-          ) : filtered.length === 0 ? (
+          ) : error ? null : filtered.length === 0 ? (
             <Empty
               title="Không có trải nghiệm"
               description="Không có trải nghiệm nào phù hợp với bộ lọc hiện tại."
@@ -534,7 +534,7 @@ export function DeclarationsQueue() {
       </Panel>
 
       {/* Review Modal */}
-      <nav aria-label="Trang trải nghiệm" className="declarations-queue-navigation">
+      {!loading && !error && <nav aria-label="Trang trải nghiệm" className="declarations-queue-navigation">
         <Button disabled={loading || page <= 1} onClick={() => setPage((value) => value - 1)}>
           Trước
         </Button>
@@ -547,7 +547,7 @@ export function DeclarationsQueue() {
         >
           Sau
         </Button>
-      </nav>
+      </nav>}
       {review && (
         <Modal
           title={review.studentName || 'Trải nghiệm tự khai'}

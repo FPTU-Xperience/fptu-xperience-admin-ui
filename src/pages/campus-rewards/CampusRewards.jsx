@@ -253,14 +253,18 @@ export default function CampusRewards() {
       setEditor(null);
     });
   };
-  const showHistory = (row) =>
-    action(async () => {
-      const value = await api.get(`/api/campus-rewards/${row.id}/grants`, {
-        page: 1,
-        pageSize: 20,
-      });
-      setHistory({ row, ...value });
-    });
+  const historyTicket = useRef(0);
+  const showHistory = async (row, page = 1) => {
+    const ticket = ++historyTicket.current;
+    setHistory({ row, page, loading: true });
+    try {
+      const value = await api.get(`/api/campus-rewards/${row.id}/grants`, { page, pageSize: 20 });
+      if (!Array.isArray(value?.items)) throw new Error('Lịch sử trao không hợp lệ.');
+      if (ticket === historyTicket.current) setHistory({ row, ...value });
+    } catch (issue) {
+      if (ticket === historyTicket.current) setHistory({ row, page, error: issue.message });
+    }
+  };
   const state = (row, status) =>
     action(() =>
       api.post(`/api/campus-rewards/${row.id}/status`, { expectedVersion: row.version, status }),
@@ -633,8 +637,10 @@ export default function CampusRewards() {
         </Modal>
       )}
       {history && (
-        <Modal title={`Lịch sử trao · ${history.row.label}`} onClose={() => setHistory(null)} wide>
-          {history.items.length ? (
+        <Modal title={`Lịch sử trao · ${history.row.label}`} onClose={() => { historyTicket.current++; setHistory(null); }} wide>
+          {history.loading ? <p className="p-5" role="status">Đang tải lịch sử trao…</p>
+            : history.error ? <div className="p-5" role="alert">{history.error} <Button onClick={() => showHistory(history.row, history.page)}>Thử lại</Button></div>
+            : history.items.length ? (
             <div className="campus-reward-history">
               {history.items.map((x) => (
                 <article key={x.id}>
@@ -651,22 +657,14 @@ export default function CampusRewards() {
               ))}
             </div>
           ) : (
-            <p>Chưa có lượt trao quà. Hệ thống tự kiểm tra điều kiện mỗi phút.</p>
+            <p className="p-5 sm:p-6" role="status">Chưa có lượt trao quà. Hệ thống tự kiểm tra điều kiện mỗi phút.</p>
           )}
           {history.totalPages > 1 && (
             <div className="campus-gift-actions">
               <Button
                 disabled={busy || history.page <= 1}
                 onClick={() =>
-                  action(async () =>
-                    setHistory({
-                      ...history,
-                      ...(await api.get(`/api/campus-rewards/${history.row.id}/grants`, {
-                        page: history.page - 1,
-                        pageSize: 20,
-                      })),
-                    }),
-                  )
+                  showHistory(history.row, history.page - 1)
                 }
               >
                 Trước
@@ -677,15 +675,7 @@ export default function CampusRewards() {
               <Button
                 disabled={busy || history.page >= history.totalPages}
                 onClick={() =>
-                  action(async () =>
-                    setHistory({
-                      ...history,
-                      ...(await api.get(`/api/campus-rewards/${history.row.id}/grants`, {
-                        page: history.page + 1,
-                        pageSize: 20,
-                      })),
-                    }),
-                  )
+                  showHistory(history.row, history.page + 1)
                 }
               >
                 Sau

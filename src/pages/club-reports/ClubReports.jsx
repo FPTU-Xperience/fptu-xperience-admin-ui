@@ -14,7 +14,7 @@ import {
   reportTitle,
   reportType,
 } from '../../utils/report-workflow.js';
-import { date } from '../../utils/format.js';
+import { date, seasonLabel } from '../../utils/format.js';
 import { Badge, Button, Field, PageHeader, Panel } from '../../components/ui/index.js';
 import {
   OperationState,
@@ -27,6 +27,7 @@ export function ClubReports({
   clubId: fixedClubId,
   clubName,
 }) {
+  const activityScope = reportScope === 'activity';
   const location = useLocation();
   const { user } = useAuth();
   const { season, semesterStatus } = useWorkspace();
@@ -124,7 +125,9 @@ export function ClubReports({
         description={
           activitiesOnly
             ? 'Xét đề xuất tổ chức hoạt động đã được CLB chuyển tiếp.'
-            : 'Đọc báo cáo, kiểm tra hồ sơ đính kèm và gửi quyết định về câu lạc bộ.'
+            : activityScope
+                ? 'Xem xét kế hoạch tổ chức và báo cáo kết thúc hoạt động của CLB.'
+                : 'Đọc báo cáo, kiểm tra hồ sơ đính kèm và gửi quyết định về câu lạc bộ.'
         }
       >
         <Button icon={RefreshCw} onClick={result.retry}>
@@ -141,7 +144,7 @@ export function ClubReports({
       </PageHeader>
       {['error', 'empty'].includes(semesterStatus) && (
         <p role="status" className="operation-notice club-reports-description">
-          Chưa xác định được học kỳ đang xem. Báo cáo đang được tra cứu trên tất cả kỳ; bạn vẫn có
+          Chưa xác định được học kỳ đang xem. Hồ sơ đang được tra cứu trên tất cả kỳ; bạn vẫn có
           thể đọc và xử lý hồ sơ.
         </p>
       )}
@@ -168,19 +171,19 @@ export function ClubReports({
               ))}
             </select>
           </Field>
-          <Field label="Kỳ báo cáo">
+          <Field label={activityScope ? 'Học kỳ' : 'Kỳ báo cáo'}>
             <select
               value={search.get('periodScope') || 'current'}
               onChange={(event) => update('periodScope', event.target.value)}
             >
               <option value="current">
-                {season ? `Học kỳ đang xem · ${season}` : 'Tất cả kỳ (chưa xác định học kỳ)'}
+                {season ? `Học kỳ đang xem · ${seasonLabel(season)}` : 'Tất cả kỳ (chưa xác định học kỳ)'}
               </option>
-              <option value="all">Tất cả kỳ báo cáo</option>
+              <option value="all">{activityScope ? 'Tất cả học kỳ' : 'Tất cả kỳ báo cáo'}</option>
             </select>
           </Field>
           {!activitiesOnly && (
-            <Field label="Loại báo cáo">
+            <Field label={activityScope ? 'Loại hồ sơ' : 'Loại báo cáo'}>
               <select value={type} onChange={(event) => update('type', event.target.value)}>
                 <option value="">Tất cả loại</option>
                 {Object.entries(REPORT_TYPES)
@@ -248,7 +251,7 @@ export function ClubReports({
                   >
                     <div className="club-reports-content-4">
                       <span className="club-reports-text">
-                        {row.clubName || `CLB #${row.clubId}`} · {row.period}
+                        {row.clubName || `CLB #${row.clubId}`} · {seasonLabel(row.period)}
                       </span>
                       <h2 className="club-reports-heading">{reportTitle(row)}</h2>
                       <p className="club-reports-description-3">

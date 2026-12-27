@@ -239,6 +239,7 @@ export default function WorkInbox({ overview }) {
                 {!loading && !unavailable && (
                   <span className="work-inbox-count" role="status">
                     {number(items.length)} hồ sơ {filtered ? 'phù hợp' : 'trong danh sách'}
+                    {issues.length > 0 && ' · Chỉ tính các nguồn đã tải'}
                   </span>
                 )}
               </div>
@@ -258,6 +259,7 @@ export default function WorkInbox({ overview }) {
                   <Link to={source.path}>Mở danh sách nguồn</Link>
                 </div>
               ))}
+              {issues.length > 0 && <Button onClick={live.retry} disabled={loading}>Thử tải lại các nguồn</Button>}
               {limited.length > 0 && (
                 <details className="work-inbox-sources">
                   <summary>Xem đầy đủ ở danh sách nguồn</summary>

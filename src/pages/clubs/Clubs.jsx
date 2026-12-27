@@ -338,7 +338,7 @@ export function Clubs({ formationOnly = false }) {
                 <option key={type}>{type}</option>
               ))}
             </select>
-            <span className="clubs-text-2">{filtered.length} câu lạc bộ</span>
+            <span className="clubs-text-2">{loading || error ? '—' : filtered.length} câu lạc bộ</span>
           </div>
 
           {/* Loading State */}
@@ -347,7 +347,7 @@ export function Clubs({ formationOnly = false }) {
               <div className="clubs-content-6" />
               Đang tải danh sách câu lạc bộ...
             </div>
-          ) : (
+          ) : error ? null : (
             <div className="clubs-registry-scroll">
               <table className="clubs-registry" aria-label="Danh sách câu lạc bộ">
                 <thead>
@@ -409,8 +409,8 @@ export function Clubs({ formationOnly = false }) {
               </table>
             </div>
           )}
-          {!loading && !filtered.length && <Empty />}
-          {!loading && <Pagination page={safePage} total={filtered.length} onChange={setPage} />}
+          {!loading && !error && !filtered.length && <Empty />}
+          {!loading && !error && <Pagination page={safePage} total={filtered.length} onChange={setPage} />}
         </>
       ) : (
         <Panel
@@ -422,7 +422,7 @@ export function Clubs({ formationOnly = false }) {
               <div className="clubs-content-6" />
               Đang tải hồ sơ...
             </div>
-          ) : (
+          ) : error ? null : (
             <div className="clubs-content-12">
               <table className="clubs-table">
                 <thead>
@@ -476,7 +476,7 @@ export function Clubs({ formationOnly = false }) {
               </table>
             </div>
           )}
-          {!loading && (
+          {!loading && !error && (
             <Pagination page={safePage} total={localApplications.length} onChange={setPage} />
           )}
         </Panel>
