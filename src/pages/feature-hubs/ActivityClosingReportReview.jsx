@@ -82,10 +82,18 @@ function ClosingFundingStatus({ reservationId, semesterId, fundingRevision }) {
     () => reservationId ? api.request(`/api/v1/raw-funding/reservations/${encodeURIComponent(reservationId)}`) : null,
     `${reservationId ?? ''}:${fundingRevision}`,
   );
+  const awaitingXp = data?.status === 'RESERVED' && data.closingApproved
+    && (data.pendingCandidateMessages > 0 || data.autoSettlementPending);
+  useEffect(() => {
+    if (!awaitingXp) return;
+    const timer = window.setTimeout(retry, 8000);
+    return () => window.clearTimeout(timer);
+  }, [awaitingXp, retry]);
   const message = data?.status === 'SETTLED' ? 'Đã quyết toán và ghi điểm được duyệt.'
     : data?.status === 'REFUNDED' ? 'Khoản giữ quỹ đã được hoàn.'
     : data?.pendingCandidateMessages > 0 ? `Đang đồng bộ ${data.pendingCandidateMessages} kết quả trước khi quyết toán.`
-    : data?.status === 'RESERVED' && data.closingApproved ? 'Chờ quyết toán XP.'
+    : data?.autoSettlementPending ? 'Đang ghi XP vào ví sinh viên.'
+    : data?.status === 'RESERVED' && data.closingApproved ? 'CTSV cần kiểm tra và quyết toán trong quỹ điểm chung.'
     : 'Xem hồ sơ quỹ để xác nhận tình trạng quyết toán.';
   const fundingQuery = new URLSearchParams({ view: 'school', funding: '1' });
   if (semesterId) fundingQuery.set('semester', canonicalSemesterCode(semesterId));
