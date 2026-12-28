@@ -5,6 +5,7 @@ import { Button, Field } from '../../components/ui/index.js';
 import { useOperationQuery } from '../../hooks/useOperationQuery.js';
 import { canonicalSemesterCode } from '../../utils/semesters.js';
 import ClosingDutyXpReview from './ClosingDutyXpReview.jsx';
+import ClosingReportText from './ClosingReportText.jsx';
 import './ActivityLifecycle.css';
 
 const date = (value) => new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
@@ -157,8 +158,12 @@ export default function ActivityClosingReportReview({ activityId, clubId, semest
           {report && (
             <>
               <p><strong>{report.status === 'APPROVED' ? 'Đã duyệt' : report.status === 'RETURNED' ? 'Đã yêu cầu chỉnh sửa' : data.isOverdue ? 'Nộp quá hạn, không thể duyệt' : 'Chờ duyệt'}</strong> · Nộp {date(report.submittedAtUtc)}</p>
-              <p>{report.summary}</p>
-              {report.improvements && <p>{report.improvements}</p>}
+              <p><strong>Tổng kết</strong></p>
+              <ClosingReportText value={report.summary} />
+              {report.improvements && <>
+                <p><strong>Đề xuất cải thiện</strong></p>
+                <ClosingReportText value={report.improvements} />
+              </>}
               {report.objectives?.length > 0 && <ul className="activity-objective-results">
                 {report.objectives.map((objective, index) => <li key={index} data-result={objective.achieved ? 'achieved' : 'missed'}>
                   <span>{objective.text}</span><strong>{objective.achieved ? 'Đã đạt' : 'Chưa đạt'}</strong>
