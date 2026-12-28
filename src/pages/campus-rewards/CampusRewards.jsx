@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Gift, Plus } from 'lucide-react';
 import api from '../../services/api.js';
 import { loadCampusActivities } from '../../services/campus-activities.js';
+import { loadRewardPages } from '../../services/campus-rewards.js';
 import { canonicalSemesterCode } from '../../utils/semesters.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { Button, Field, Modal } from '../../components/ui/index.js';
+import CampusGiftPreview from './CampusGiftPreview.jsx';
 import './CampusRewards.css';
 const kinds = { COLOR: 'Bảng màu', SHAPE: 'Hình trang trí', FRAME: 'Khung ảnh', BUNDLE: 'Bộ quà' };
 const conditions = {
@@ -26,48 +28,11 @@ const initial = {
   fromRank: 1,
   toRank: 1,
   stock: '',
+  limited: false,
   palette: { background: '#fff4e8', secondary: '#fed7aa', accent: '#ea580c', ink: '#431407' },
   assetUrl: '',
   grantIds: [],
 };
-function Preview({ grants = [] }) {
-  const color = grants.find((x) => x.kind === 'COLOR')?.definition;
-  const shape = grants.find((x) => x.kind === 'SHAPE')?.definition.assetUrl;
-  const frame = grants.find((x) => x.kind === 'FRAME')?.definition.assetUrl;
-  return (
-    <div
-      className="campus-gift-preview"
-      style={{ background: color?.background, color: color?.ink }}
-    >
-      {shape ? (
-        <img src={shape} alt="Hình trang trí" />
-      ) : frame ? (
-        <img src={frame} alt="Khung ảnh" />
-      ) : (
-        <Gift size={42} style={{ color: color?.accent }} />
-      )}
-      {color && (
-        <div className="campus-gift-swatches">
-          {Object.values(color).map((value, i) => (
-            <i key={i} style={{ background: value }} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-const pageItems = (value) => (Array.isArray(value) ? value : value?.items || []);
-async function loadPages(path, params) {
-  const rows = [];
-  for (let page = 1; page <= 1000; page++) {
-    const value = await api.get(path, { ...params, page, pageSize: 100 });
-    rows.push(...pageItems(value));
-    if (Array.isArray(value) || page >= value.totalPages) return rows;
-    if (value.page !== page || !Number.isInteger(value.totalPages))
-      throw new Error('Danh sách điều kiện chưa có phân trang hợp lệ.');
-  }
-  throw new Error('Danh sách điều kiện vượt giới hạn tải.');
-}
 export default function CampusRewards() {
   const { user } = useAuth();
   const systemAdmin = user?.roles?.includes('ADMIN') || user?.roles?.includes('SYSTEM_ADMIN');
@@ -128,7 +93,7 @@ export default function CampusRewards() {
     setSourceError('');
     Promise.all([
       loadCampusActivities(api),
-      loadPages('/api/quests', { semester: season, campusCode: user?.campusCode }),
+      loadRewardPages('/api/quests', { semester: season, campusCode: user?.campusCode }),
     ])
       .then(([a, q]) => {
         if (active) {
@@ -155,7 +120,7 @@ export default function CampusRewards() {
   useEffect(() => {
     if (editor?.kind !== 'BUNDLE') return;
     let active = true;
-    loadPages('/api/campus-rewards', { manage: true, campusCode: user?.campusCode })
+    loadRewardPages('/api/campus-rewards', { manage: true, campusCode: user?.campusCode })
       .then((rows) => {
         if (active) setBundleRows(rows);
       })
@@ -196,6 +161,7 @@ export default function CampusRewards() {
             questId: row.questId || '',
             activityTag: row.activityTag || '',
             stock: row.stock ?? '',
+            limited: row.stock != null,
             palette: row.grants.find((x) => x.kind === 'COLOR')?.definition || initial.palette,
             assetUrl:
               row.grants.find((x) => ['FRAME', 'SHAPE'].includes(x.kind))?.definition.assetUrl ||
@@ -243,7 +209,7 @@ export default function CampusRewards() {
         questId: editor.condition === 'QUEST_COMPLETED' ? editor.questId : null,
         fromRank: editor.condition === 'CONTEST_RANK' ? Number(editor.fromRank) : null,
         toRank: editor.condition === 'CONTEST_RANK' ? Number(editor.toRank) : null,
-        stock: editor.stock === '' ? null : Number(editor.stock),
+        stock: editor.condition === 'QUEST_COMPLETED' || !editor.limited ? null : Number(editor.stock),
         palette: editor.kind === 'COLOR' ? editor.palette : null,
         assetUrl: ['SHAPE', 'FRAME'].includes(editor.kind) ? assetUrl : null,
         grantIds: editor.kind === 'BUNDLE' ? editor.grantIds : null,
@@ -316,7 +282,7 @@ export default function CampusRewards() {
         <div className="campus-rewards-grid">
           {data.items.map((row) => (
             <article className="campus-gift" key={row.id}>
-              <Preview grants={row.grants} />
+              <CampusGiftPreview reward={row} />
               <div className="campus-gift-body">
                 <div className="campus-gift-meta">
                   <span>{kinds[row.kind]}</span>
@@ -341,7 +307,7 @@ export default function CampusRewards() {
                     Đã trao <strong>{row.granted}</strong>
                   </span>
                   <span>
-                    {row.remaining === null
+                    {row.condition === 'QUEST_COMPLETED' || row.remaining === null
                       ? 'Không giới hạn'
                       : `Còn ${row.remaining} / ${row.stock}`}
                   </span>
@@ -554,6 +520,7 @@ export default function CampusRewards() {
             ) : editor.condition === 'QUEST_COMPLETED' ? (
               <Field label="Nhiệm vụ">
                 <select
+                  name="questId"
                   required
                   value={editor.questId}
                   onChange={(e) => set('questId', e.target.value)}
@@ -612,19 +579,25 @@ export default function CampusRewards() {
                 </Field>
               </div>
             )}
-            <Field
-              label="Số lượng quà"
-              hint="Để trống nếu không giới hạn. Mỗi sinh viên nhận tối đa một lần."
-            >
-              <input
-                type="number"
-                min="1"
-                max="100000"
-                value={editor.stock}
-                onChange={(e) => set('stock', e.target.value)}
-                placeholder="Không giới hạn"
-              />
-            </Field>
+            {editor.condition === 'QUEST_COMPLETED' ? (
+              <Field label="Số lượng quà" hint="Mỗi sinh viên nhận một lần khi hoàn thành nhiệm vụ.">
+                <input value="Không giới hạn" readOnly />
+              </Field>
+            ) : (
+              <>
+                <Field label="Số lượng quà">
+                  <select value={editor.limited ? 'limited' : 'unlimited'}
+                    onChange={(e) => set('limited', e.target.value === 'limited')}>
+                    <option value="unlimited">Không giới hạn</option>
+                    <option value="limited">Giới hạn số lượt trao</option>
+                  </select>
+                </Field>
+                {editor.limited && <Field label="Số lượt trao tối đa">
+                  <input required type="number" min="1" max="100000" value={editor.stock}
+                    onChange={(e) => set('stock', e.target.value)} />
+                </Field>}
+              </>
+            )}
             <p className="campus-reward-note">
               {editor.condition === 'CONTEST_RANK'
                 ? 'Hoạt động cần bật Contest. Hệ thống xét cả đồng hạng sau khi kết quả được chốt.'

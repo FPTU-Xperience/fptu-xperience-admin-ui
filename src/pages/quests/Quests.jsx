@@ -8,15 +8,16 @@ import { questPayload, mapQuest } from './quest-contract.js';
 import {
   Check,
   Clock3,
-  Leaf,
+  Gift,
   Pause,
   Pencil,
   Plus,
   Send,
-  Sparkles,
   UsersRound,
 } from 'lucide-react';
 import api from '../../services/api.js';
+import { loadRewardPages } from '../../services/campus-rewards.js';
+import CampusGiftPreview from '../campus-rewards/CampusGiftPreview.jsx';
 import { date, seasonLabel } from '../../utils/format.js';
 import { useAction } from '../../hooks/useAction.js';
 import { Badge, Button, Empty, Field, Modal, PageHeader, Tabs } from '../../components/ui/index.js';
@@ -30,6 +31,7 @@ export function Quests() {
   const [quests, setQuests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [questRewards, setQuestRewards] = useState([]);
 
   // UI state
   const [tab, setTab] = useState('all');
@@ -70,6 +72,17 @@ export function Quests() {
   useEffect(() => {
     fetchQuests();
   }, [fetchQuests]);
+
+  useEffect(() => {
+    if (!season) return undefined;
+    let active = true;
+    setQuestRewards([]);
+    loadRewardPages('/api/campus-rewards', { semester: season, campusCode: user?.campusCode, manage: true }).then(
+      (rows) => { if (active) setQuestRewards(rows.filter((row) => row.condition === 'QUEST_COMPLETED' && row.status === 'PUBLISHED')); },
+      () => { if (active) setQuestRewards(null); },
+    );
+    return () => { active = false; };
+  }, [season, user?.campusCode]);
 
   // Filter by season and tab
   const filtered = quests.filter(
@@ -120,7 +133,7 @@ export function Quests() {
           active={tab}
           onChange={setTab}
           items={[
-            { id: 'all', label: 'Tất cả', count: filtered.length },
+            { id: 'all', label: 'Tất cả', count: quests.length },
             {
               id: 'published',
               label: 'Đã công bố',
@@ -131,6 +144,7 @@ export function Quests() {
           ]}
         />
       </div>
+      {questRewards === null && <p className="mission-admin-notice" role="status">Chưa tải được phần thưởng chiến dịch.</p>}
 
       {/* Loading State */}
       {loading ? (
@@ -140,86 +154,44 @@ export function Quests() {
         </div>
       ) : filtered.length ? (
         /* Quest Grid */
-        <div className="quests-content-7">
+        <div className="mission-admin-grid">
           {filtered.map((q) => {
-            const Icon = q.icon === 'leaf' ? Leaf : Sparkles;
-            const artColors = {
-              sparkles: { bg: 'quests-bg', text: 'quests-text-2' },
-              leaf: { bg: 'quests-bg-2', text: 'quests-text-3' },
-            };
-            const art = artColors[q.icon] || artColors.sparkles;
-            const pct = Math.min((q.joined / Math.max(1, q.target)) * 100, 100);
+            const target = Math.max(1, q.target || 0);
+            const joined = q.joined ?? 0;
+            const rewards = questRewards?.filter((reward) => reward.questId === q.id) ?? [];
 
             return (
-              <article key={q.id} className="quests-card">
-                {/* Quest Art */}
-                <div className={`quests-content-8 ${art.bg} ${art.text} quests-content-9`}>
-                  {/* Decorative circles */}
-                  <div className="quests-content-10">
-                    <div className="quests-content-11" />
-                    <div className="quests-content-12" />
-                  </div>
-                  <Icon size={54} strokeWidth={1.3} />
-                  <Badge
-                    tone={q.status === 'published' ? 'green' : 'neutral'}
-                    className="quests-badge"
-                  >
+              <article key={q.id} className="mission-admin-card">
+                <div className="mission-admin-meta">
+                  <span><Clock3 size={16} aria-hidden="true" />{q.deadline ? `Hạn ${date(q.deadline)}` : 'Không có hạn'}</span>
+                  <Badge tone={q.status === 'published' ? 'green' : 'neutral'}>
                     {q.status === 'published'
                       ? 'Đã công bố'
                       : q.status === 'draft'
                         ? 'Bản nháp'
                         : 'Tạm dừng'}
                   </Badge>
-                  <span className="quests-text-4">
-                    <Sparkles size={14} />
-                    Điểm từ đóng góp đã xác minh
-                  </span>
                 </div>
-
-                {/* Quest Content */}
-                <div className="quests-content-13">
-                  <div className="quests-content-14">
-                    {q.category} · {q.kind}
-                  </div>
-                  <h2 className="quests-heading-2">{q.name}</h2>
-                  <p className="quests-description-2">{q.description || 'Chưa có mô tả'}</p>
-
-                  <div className="quests-content-15">
-                    <UsersRound size={15} />
-                    {q.scope}
-                  </div>
-                  <div className="quests-content-16">
-                    <Clock3 size={15} />
-                    {q.deadline ? `Đến ${date(q.deadline)}` : 'Không có hạn'}
-                  </div>
-
-                  {/* Progress */}
-                  <div className="quests-content-17">
-                    <span>
-                      {q.joined} / {q.target} lượt đăng ký
-                    </span>
-                    <b className="quests-b">{Math.round(pct)}%</b>
-                  </div>
-                  <div className="quests-content-18">
-                    <i className="quests-indicator" style={{ width: `${pct}%` }} />
-                  </div>
-                  <p className="quests-description-3">{q.completed} lượt hoàn thành đã xác thực</p>
-
-                  {/* Actions */}
-                  <div className="quests-content-19">
-                    <Button icon={Pencil} onClick={() => setEdit(q)} className="quests-button-2">
-                      Chỉnh sửa
-                    </Button>
-                    <Button
-                      icon={q.status === 'published' ? Pause : Send}
-                      variant={q.status === 'published' ? 'secondary' : 'primary'}
-                      onClick={() => changeStatus(q)}
-                      className="quests-button-2"
-                    >
-                      {q.status === 'published' ? 'Tạm dừng' : 'Công bố'}
-                    </Button>
-                  </div>
+                <div className="mission-admin-copy">
+                  <h3>{q.name}</h3>
+                  {q.description && <p>{q.description}</p>}
+                  <p className="mission-admin-audience"><UsersRound size={15} aria-hidden="true" />{q.scope || q.category}</p>
                 </div>
+                <div className="mission-admin-progress">
+                  <div><strong>{joined} / {target} lượt đăng ký</strong><span>{q.completed ?? 0} đã hoàn thành</span></div>
+                  <progress max={target} value={Math.min(joined, target)} aria-label={`Lượt đăng ký cho ${q.name}`} />
+                </div>
+                {rewards.map((reward) => <section key={reward.id} className="mission-admin-reward" aria-label="Phần thưởng chiến dịch">
+                  <span><Gift size={16} aria-hidden="true" />{reward.label}</span>
+                  <CampusGiftPreview reward={reward} />
+                </section>)}
+                <footer className="mission-admin-actions">
+                  <Button icon={Pencil} onClick={() => setEdit(q)}>Chỉnh sửa</Button>
+                  <Button icon={q.status === 'published' ? Pause : Send}
+                    variant={q.status === 'published' ? 'secondary' : 'primary'} onClick={() => changeStatus(q)}>
+                    {q.status === 'published' ? 'Tạm dừng' : 'Công bố'}
+                  </Button>
+                </footer>
               </article>
             );
           })}

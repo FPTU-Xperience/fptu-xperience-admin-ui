@@ -1,7 +1,8 @@
 import { useEffect, useId, useState } from 'react';
-import { Gift, Plus, Search, Trophy } from 'lucide-react';
-import { Button, Empty, Field, Modal } from '../../components/ui/index.js';
+import { CalendarCheck, ChevronDown, Clock3, Gift, Plus, Search, Trophy } from 'lucide-react';
+import { Badge, Button, Empty, Field, Modal } from '../../components/ui/index.js';
 import api, { workflowRequest } from '../../services/api.js';
+import CampusGiftPreview from '../campus-rewards/CampusGiftPreview.jsx';
 import './SchoolMissions.css';
 
 const endpoint = '/api/achievement-missions';
@@ -140,7 +141,7 @@ function SchoolMissionForm({ semester, onClose, onCreated }) {
               {data.clubs.map((item) => <option key={item.clubId} value={item.clubId}>{item.clubName}</option>)}
             </select>
           </Field> : <ActivityPicker semester={semester} selected={selected} onChange={setSelected} />}
-          <Field label="Mẫu quà cấp trường" hint="Nhiệm vụ dùng mẫu quà này và tự cấp khi sinh viên đủ điều kiện." required>
+          <Field label="Mẫu quà cấp trường" hint="Mỗi sinh viên đạt mốc được tự động nhận quà một lần." required>
             <select id={reward} name="rewardId" required defaultValue="">
               <option value="" disabled>Chọn phần quà</option>
               {data.rewards.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
@@ -154,6 +155,43 @@ function SchoolMissionForm({ semester, onClose, onCreated }) {
         </form>}
     </div>
   </Modal>;
+}
+
+function SchoolMissionCard({ item, busy, onToggle }) {
+  const tenure = item.kind === 'TENURE';
+  const Icon = tenure ? Clock3 : CalendarCheck;
+  const activities = item.activities ?? [];
+
+  return (
+    <article className="mission-admin-card">
+      <div className="mission-admin-meta">
+        <span><Icon size={16} aria-hidden="true" />{ruleText[item.kind]}</span>
+        <Badge tone={item.published ? 'green' : 'neutral'}>{item.published ? 'Đang mở' : 'Tạm dừng'}</Badge>
+      </div>
+      <div className="mission-admin-copy">
+        <h3>{item.title}</h3>
+        {item.description && <p>{item.description}</p>}
+        {item.tenureClubName && <p>CLB áp dụng · {item.tenureClubName}</p>}
+      </div>
+      <dl className="mission-admin-stats">
+        <div><dt>Mục tiêu</dt><dd>{item.target} {tenure ? 'tháng' : 'hoạt động'}</dd></div>
+        <div><dt>Đã nhận quà</dt><dd>{item.granted}</dd></div>
+      </dl>
+      <section className="mission-admin-reward" aria-label="Phần thưởng nhiệm vụ">
+        <span><Gift size={16} aria-hidden="true" />{item.reward.label}</span>
+        <CampusGiftPreview reward={item.reward} />
+      </section>
+      {activities.length > 0 && <details className="mission-admin-activities">
+        <summary><CalendarCheck size={16} aria-hidden="true" /> Hoạt động được tính <span>{activities.length}</span><ChevronDown size={16} aria-hidden="true" /></summary>
+        <ul tabIndex={activities.length > 4 ? 0 : undefined} aria-label="Các hoạt động được tính vào nhiệm vụ">
+          {activities.map((activity) => <li key={activity.id} title={activity.title}>{activity.title}</li>)}
+        </ul>
+      </details>}
+      <footer className="mission-admin-actions">
+        <Button disabled={busy} onClick={() => onToggle(item)}>{item.published ? 'Tạm dừng' : 'Mở lại'}</Button>
+      </footer>
+    </article>
+  );
 }
 
 export default function SchoolMissions({ semester }) {
@@ -195,17 +233,9 @@ export default function SchoolMissions({ semester }) {
     {!semester ? <p>Chọn học kỳ để quản lý nhiệm vụ.</p> : !data ? <p role="status">Đang tải nhiệm vụ…</p> :
       data.error ? <p role="alert">{data.error} <Button onClick={reload}>Thử lại</Button></p> :
       !data.items.length ? <Empty title="Chưa có nhiệm vụ tự động" /> :
-      <div className="school-mission-grid">{data.items.map((item) => <article key={item.id}>
-        <small>{ruleText[item.kind]} · {item.published ? 'Đang mở' : 'Tạm dừng'}</small>
-        <h3>{item.title}</h3>
-        {item.description && <p>{item.description}</p>}
-        <p>Mục tiêu <strong>{item.target} {item.kind === 'TENURE' ? 'tháng' : 'hoạt động'}</strong>
-          {item.tenureClubName && ' · ' + item.tenureClubName} · {item.granted} đã nhận</p>
-        <div className="school-mission-actions">
-          <span><Gift size={16} aria-hidden="true" /> {item.reward.label}</span>
-          <Button disabled={busy} onClick={() => toggle(item)}>{item.published ? 'Tạm dừng' : 'Mở lại'}</Button>
-        </div>
-      </article>)}</div>}
+      <div className="mission-admin-grid">{data.items.map((item) => (
+        <SchoolMissionCard key={item.id} item={item} busy={busy} onToggle={toggle} />
+      ))}</div>}
     {(page > 1 || data?.hasMore) && <nav className="school-mission-actions school-mission-pagination" aria-label="Trang nhiệm vụ">
       <Button disabled={page === 1} onClick={() => { setData(null); setPage(page - 1); }}>Trang trước</Button>
       <span>Trang {page}</span>
