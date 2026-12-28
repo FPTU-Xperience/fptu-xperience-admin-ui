@@ -91,65 +91,40 @@ export function pillarColor(code) {
 
 export function equalizePercents(count) {
   if (!Number.isInteger(count) || count <= 0) return [];
-  const base = Math.floor(100 / count);
-  const remainder = 100 - base * count;
-  return Array.from({ length: count }, (_, index) => base + (index < remainder ? 1 : 0));
+  const base = Math.floor(10000 / count);
+  const remainder = 10000 - base * count;
+  return Array.from({ length: count }, (_, index) => (base + (index < remainder ? 1 : 0)) / 100);
 }
 
 export function weightsToPercents(pillarWeights) {
-  if (!Array.isArray(pillarWeights) || pillarWeights.length === 0) {
-    return PILLARS.map((pillar, index) => ({
-      pillar,
-      percent: equalizePercents(PILLARS.length)[index],
-    }));
-  }
-  const scaled = pillarWeights.map((item) => {
-    const raw = Math.max(0, Number(item.weight) || 0) * 100;
-    const floored = Math.floor(raw);
-    return {
-      pillar: item.pillar,
-      floored,
-      fraction: raw - floored,
-    };
-  });
-  const totalFloored = scaled.reduce((sum, item) => sum + item.floored, 0);
-  const remaining = Math.max(0, 100 - totalFloored);
-  const order = scaled
-    .map((item, index) => ({ index, fraction: item.fraction }))
-    .sort((a, b) => b.fraction - a.fraction || a.index - b.index);
-  const bonus = new Set(order.slice(0, remaining).map((item) => item.index));
-  return scaled.map((item, index) => ({
-    pillar: item.pillar,
-    percent: item.floored + (bonus.has(index) ? 1 : 0),
+  if (!Array.isArray(pillarWeights)) return [];
+  return pillarWeights.map(({ pillar, weight }) => ({
+    pillar,
+    percent: Math.round(weight * 10000) / 100,
   }));
 }
 
+export function percentUnits(percent) {
+  if (!/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(String(percent))) return NaN;
+  return Math.round(Number(percent) * 100);
+}
+
+export function sumPercentUnits(pillarPercents) {
+  return pillarPercents.reduce((sum, { percent }) => sum + percentUnits(percent), 0);
+}
+
 export function percentsToWeights(pillarPercents) {
-  if (!Array.isArray(pillarPercents) || pillarPercents.length === 0) return [];
-  const units = pillarPercents.map((item) => {
-    const pct = Number(item.percent) || 0;
-    return Math.round(pct * 100); // 100% -> 10000 units (= 1.0000)
-  });
-  const totalUnits = units.reduce((sum, value) => sum + value, 0);
-  if (totalUnits > 0 && totalUnits !== 10000 && Math.abs(totalUnits - 10000) <= 5) {
-    const lastPositive = units.findLastIndex((value) => value > 0);
-    if (lastPositive >= 0) {
-      units[lastPositive] += 10000 - totalUnits;
-    }
-  }
-  return pillarPercents.map((item, index) => ({
-    pillar: item.pillar,
-    weight: Number((units[index] / 10000).toFixed(4)),
+  return pillarPercents.map(({ pillar, percent }) => ({
+    pillar,
+    weight: percentUnits(percent) / 10000,
   }));
 }
 
 export function balanceRemainingPercent(pillarPercents, targetIndex) {
   if (!Array.isArray(pillarPercents) || pillarPercents.length === 0) return [];
-  const otherSum = pillarPercents.reduce(
-    (sum, item, index) => (index === targetIndex ? sum : sum + Math.max(0, Number(item.percent) || 0)),
-    0,
-  );
-  const remaining = Math.max(0, Math.min(100, Math.round(100 - otherSum)));
+  const otherSum = sumPercentUnits(pillarPercents.filter((_, index) => index !== targetIndex));
+  if (!Number.isFinite(otherSum)) return pillarPercents;
+  const remaining = Math.max(0, 10000 - otherSum) / 100;
   return pillarPercents.map((item, index) =>
     index === targetIndex ? { ...item, percent: remaining } : item,
   );

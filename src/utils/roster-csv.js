@@ -8,14 +8,8 @@ export function escapeCsvCell(value) {
   return text;
 }
 
-export function buildRosterTemplateCsv(campusCode = 'HAN') {
-  const normalizedCampus = String(campusCode || '').trim().toUpperCase();
-  const exampleCampus = normalizedCampus && normalizedCampus !== 'GLOBAL' ? normalizedCampus : 'HAN';
-  return [
-    ROSTER_CSV_HEADERS.join(','),
-    ['se180001@fpt.edu.vn', 'SE180001', exampleCampus, 'ACTIVE'].map(escapeCsvCell).join(','),
-    '',
-  ].join('\r\n');
+export function buildRosterTemplateCsv() {
+  return `${ROSTER_CSV_HEADERS.join(',')}\r\n`;
 }
 
 export function buildRosterExportCsv(rows = [], fallbackCampus = '') {

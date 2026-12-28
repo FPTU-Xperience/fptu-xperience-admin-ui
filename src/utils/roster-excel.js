@@ -201,12 +201,8 @@ export async function readRosterWorkbook(file, fallbackCampus = '') {
   return rows;
 }
 
-export function buildRosterTemplateWorkbookBuffer(campusCode = 'HAN') {
-  const exampleCampus = normalizeFallbackCampus(campusCode) || 'HAN';
-  return createWorkbookBuffer(ROSTER_SHEET_NAME, ROSTER_EXCEL_TEMPLATE_HEADERS, [
-    ['se180001@fpt.edu.vn', 'SE180001', exampleCampus, 'ACTIVE'],
-    ['se180002@fpt.edu.vn', 'SE180002', exampleCampus, 'INACTIVE'],
-  ]);
+export function buildRosterTemplateWorkbookBuffer() {
+  return createWorkbookBuffer(ROSTER_SHEET_NAME, ROSTER_EXCEL_TEMPLATE_HEADERS, []);
 }
 
 export function buildRosterExportWorkbookBuffer(rows = [], fallbackCampus = '') {
@@ -223,8 +219,8 @@ export function buildRosterExportWorkbookBuffer(rows = [], fallbackCampus = '') 
   return createWorkbookBuffer(ROSTER_SHEET_NAME, ROSTER_EXCEL_EXPORT_HEADERS, sheetRows);
 }
 
-export async function downloadRosterExcelTemplate(campusCode = 'HAN') {
-  const buffer = await buildRosterTemplateWorkbookBuffer(campusCode);
+export async function downloadRosterExcelTemplate() {
+  const buffer = await buildRosterTemplateWorkbookBuffer();
   downloadBuffer(buffer, 'student-roster-template.xlsx');
 }
 

@@ -3,7 +3,7 @@ import { ChevronDown, RefreshCw } from 'lucide-react';
 import { useListQuery, usePageBound } from '../../hooks/useListQuery.js';
 import api from '../../services/api.js';
 import { createImplementedContracts } from '../../services/implemented-contracts.js';
-import { number, statusLabel, vietnamDateTime } from '../../utils/format.js';
+import { rawPointFormat, statusLabel, vietnamDateTime } from '../../utils/format.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { clubDirectoryParams } from '../../utils/club-scope.js';
@@ -282,15 +282,20 @@ export default function ActivityApplications() {
       label: 'Thời gian dự kiến',
       sortable: true,
       sortValue: (row) => (row.startTimeUtc ? Date.parse(row.startTimeUtc) : null),
-      render: (row) => (row.startTimeUtc ? vietnamDateTime(row.startTimeUtc) : 'Chưa ấn định'),
+      render: (row) => {
+        if (row.startTimeUtc === null) return 'Chưa ấn định';
+        return row.startTimeUtc ? vietnamDateTime(row.startTimeUtc) : '—';
+      },
     },
     {
       key: 'rawBudget',
       label: 'Kinh phí dự kiến',
       sortable: true,
-      sortValue: (row) => Number(row.rawBudget) || 0,
-      render: (row) =>
-        Number(row.rawBudget) > 0 ? `${number(Number(row.rawBudget))} đ` : 'Không xin quỹ',
+      sortValue: (row) => (row.rawBudget === null ? 0 : row.rawBudget ?? null),
+      render: (row) => {
+        if (row.rawBudget === null || row.rawBudget === 0) return 'Không xin quỹ';
+        return Number.isFinite(row.rawBudget) ? `${rawPointFormat.format(row.rawBudget)} điểm thô` : '—';
+      },
     },
     {
       key: 'status',

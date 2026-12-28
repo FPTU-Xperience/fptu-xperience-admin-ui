@@ -403,7 +403,7 @@ export function StudentRoster() {
   };
 
   const templateCsv = () => {
-    downloadCsvFile(buildRosterTemplateCsv(campus || 'HAN'), 'student-roster.csv');
+    downloadCsvFile(buildRosterTemplateCsv(), 'student-roster.csv');
   };
 
   const templateExcel = async () => {
@@ -411,37 +411,12 @@ export function StudentRoster() {
     setTemplateBusy(true);
     setImportError('');
     try {
-      await downloadRosterExcelTemplate(campus || 'HAN');
+      await downloadRosterExcelTemplate();
     } catch (issue) {
       setImportError(issue?.message || 'Không thể tạo tệp mẫu Excel.');
     } finally {
       setTemplateBusy(false);
     }
-  };
-
-  const fetchAllCampusRosterRows = async () => {
-    const first = await contracts.roster.get(season, {
-      campusCode: campus,
-      page: 1,
-      pageSize: 100,
-    });
-    if (first.campusCode !== campus || first.semesterId !== season) {
-      throw new Error('Roster không khớp campus/học kỳ đang chọn.');
-    }
-    const allRows = [...(first.items || [])];
-    const pages = Math.max(1, first.totalPages || 1);
-    for (let nextPage = 2; nextPage <= pages; nextPage += 1) {
-      const chunk = await contracts.roster.get(season, {
-        campusCode: campus,
-        page: nextPage,
-        pageSize: 100,
-      });
-      if (chunk.campusCode !== campus || chunk.semesterId !== season) {
-        throw new Error('Roster không khớp campus/học kỳ đang chọn.');
-      }
-      if (Array.isArray(chunk.items)) allRows.push(...chunk.items);
-    }
-    return allRows;
   };
 
   const exportRoster = async (format) => {
@@ -450,7 +425,7 @@ export function StudentRoster() {
     setExportError('');
     const current = generation.current;
     try {
-      const allRows = await fetchAllCampusRosterRows();
+      const allRows = await contracts.roster.exportRows(season, campus);
       if (generation.current !== current) return;
       if (!allRows.length) {
         setExportError('Chưa có sinh viên nào trong danh sách để xuất tệp.');

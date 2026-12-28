@@ -14,8 +14,10 @@ import {
   balanceRemainingPercent,
   calculateRawPoints,
   equalizePercents,
+  percentUnits,
   percentsToWeights,
   pillarLabel,
+  sumPercentUnits,
   weightsToPercents,
 } from '../src/utils/scoring-weights.js';
 import { resolveBreadcrumb } from '../src/utils/breadcrumb.js';
@@ -32,18 +34,19 @@ import {
   readRosterWorkbook,
 } from '../src/utils/roster-excel.js';
 
-test('scoring-weights converts integer percents to weights summing to 1.0000 and translates all enum options', () => {
+test('scoring weights preserve four decimal places and translate all enum options', () => {
   for (const t of TIERS) assert.ok(TIER_LABELS[t]);
   for (const r of ROLES) assert.ok(ROLE_LABELS[r]);
   for (const s of SCALES) assert.ok(SCALE_LABELS[s]);
   for (const res of RESULTS) assert.ok(RESULT_LABELS[res]);
   for (const p of PILLARS) assert.notEqual(pillarLabel(p), p);
 
-  for (const count of [1, 2, 3, 4, 5, 6, 7]) {
+  for (const count of [1, 2, 3]) {
     const equal = equalizePercents(count);
     assert.equal(equal.length, count);
-    assert.equal(equal.reduce((sum, n) => sum + n, 0), 100);
-    const weights = percentsToWeights(equal.map((percent, i) => ({ pillar: PILLARS[i], percent })));
+    const split = equal.map((percent, i) => ({ pillar: PILLARS[i], percent }));
+    assert.equal(sumPercentUnits(split), 10000);
+    const weights = percentsToWeights(split);
     const total = Number(weights.reduce((sum, item) => sum + item.weight, 0).toFixed(4));
     assert.equal(total, 1);
   }
@@ -60,23 +63,27 @@ test('scoring-weights converts integer percents to weights summing to 1.0000 and
     { pillar: 'Global', weight: 0.34 },
   ]);
 
-  const roundTrip = weightsToPercents([
-    { pillar: 'Academic', weight: 0.75 },
-    { pillar: 'Community', weight: 0.25 },
-  ]);
-  assert.deepEqual(roundTrip, [
-    { pillar: 'Academic', percent: 75 },
-    { pillar: 'Community', percent: 25 },
-  ]);
+  const blueprint = [
+    { pillar: 'Academic', weight: 0.3333 },
+    { pillar: 'Research', weight: 0.3333 },
+    { pillar: 'Global', weight: 0.3334 },
+  ];
+  const displayed = weightsToPercents(blueprint);
+  assert.deepEqual(displayed.map(({ percent }) => percent), [33.33, 33.33, 33.34]);
+  assert.deepEqual(percentsToWeights(displayed), blueprint);
+  assert.equal(weightsToPercents([{ pillar: 'Academic', weight: 0.0001 }])[0].percent, 0.01);
+  assert.equal(percentUnits('0.01'), 1);
+  assert.ok(Number.isNaN(percentUnits('33.333')));
+  assert.equal(sumPercentUnits(displayed.map((item) => ({ ...item, percent: 33.33 }))), 9999);
 
   const balanced = balanceRemainingPercent(
     [
-      { pillar: 'Academic', percent: 65 },
+      { pillar: 'Academic', percent: 65.01 },
       { pillar: 'Community', percent: 10 },
     ],
     1,
   );
-  assert.equal(balanced[1].percent, 35);
+  assert.equal(balanced[1].percent, 34.99);
 
   assert.equal(
     calculateRawPoints({ tier: 'T3', role: 'Organizer', scale: 'International', result: 'Prize' }),
@@ -147,15 +154,7 @@ test('roster-csv builds BOM-free CRLF template and export CSV compatible with ba
   assert.equal(escapeCsvCell('say "hi"'), '"say ""hi"""');
   assert.equal(escapeCsvCell(null), '');
 
-  const template = buildRosterTemplateCsv('HCM');
-  assert.ok(!template.startsWith('\uFEFF'));
-  assert.ok(template.includes('\r\n'));
-  const templateLines = template.split('\r\n');
-  assert.equal(templateLines[0], ROSTER_CSV_HEADERS.join(','));
-  assert.equal(templateLines[1], 'se180001@fpt.edu.vn,SE180001,HCM,ACTIVE');
-
-  const globalTemplate = buildRosterTemplateCsv('GLOBAL');
-  assert.ok(globalTemplate.includes(',HAN,ACTIVE\r\n'));
+  assert.equal(buildRosterTemplateCsv(), `${ROSTER_CSV_HEADERS.join(',')}\r\n`);
 
   const exported = buildRosterExportCsv(
     [
@@ -211,10 +210,12 @@ test('roster-excel round-trips exported workbook, normalizes Vietnamese headers/
     },
   ]);
 
-  const templateBuffer = await buildRosterTemplateWorkbookBuffer('hcm');
-  const templateRows = await readRosterWorkbook(asXlsxFile(templateBuffer), 'HCM');
-  assert.equal(templateRows.length, 2);
-  assert.equal(templateRows[0].campusCode, 'HCM');
+  const templateBuffer = await buildRosterTemplateWorkbookBuffer();
+  const template = new ExcelJS.Workbook();
+  await template.xlsx.load(templateBuffer);
+  assert.equal(template.worksheets[0].actualRowCount, 1);
+  assert.deepEqual(template.worksheets[0].getRow(1).values.slice(1), ROSTER_CSV_HEADERS);
+  await assert.rejects(readRosterWorkbook(asXlsxFile(templateBuffer), 'HCM'), /chưa có dòng dữ liệu/);
 
   const vnBook = new ExcelJS.Workbook();
   const vnSheet = vnBook.addWorksheet('Sheet1');

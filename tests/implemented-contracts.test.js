@@ -50,6 +50,32 @@ test('roster previewRows posts JSON RosterPreviewInput and rejects invalid row c
   );
 });
 
+test('roster export only returns complete pages from one version and campus', async () => {
+  const first = {
+    campusCode: 'HAN', semesterId: 'FA26', page: 1, version: 'v1',
+    totalPages: 2, totalItems: 2, items: [{ userId: 1 }],
+  };
+  const second = { ...first, page: 2, items: [{ userId: 2 }] };
+  let pages = [first, second];
+  const client = createImplementedContracts({
+    get: async (_, { page, pageSize, campusCode }) => {
+      assert.equal(pageSize, 100);
+      assert.equal(campusCode, 'HAN');
+      return pages[page - 1];
+    },
+  });
+
+  assert.deepEqual(await client.roster.exportRows('FA26', 'HAN'), [{ userId: 1 }, { userId: 2 }]);
+  pages = [first, { ...second, version: 'v2' }];
+  await assert.rejects(client.roster.exportRows('FA26', 'HAN'), /thay đổi/);
+  pages = [first, { ...second, items: first.items }];
+  await assert.rejects(client.roster.exportRows('FA26', 'HAN'), /thay đổi/);
+  pages = [first, { ...second, items: [] }];
+  await assert.rejects(client.roster.exportRows('FA26', 'HAN'), /thay đổi/);
+  pages = [{ ...first, totalPages: 0, totalItems: 0, items: [] }];
+  assert.deepEqual(await client.roster.exportRows('FA26', 'HAN'), []);
+});
+
 test('application review sends integer application version and no estimated award payload', async () => {
   let captured;
   const client = createImplementedContracts({

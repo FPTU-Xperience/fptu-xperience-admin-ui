@@ -10,6 +10,7 @@ export const SEASONS = ['FALL2026', 'SUMMER2026'];
 export const seasonLabel = (value) =>
   ({ FALL2026: 'Fall 2026', SUMMER2026: 'Summer 2026' })[value] || value;
 export const number = (value) => new Intl.NumberFormat('vi-VN').format(value);
+export const rawPointFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 4 });
 export const date = (value) => {
   if (!value) return '—';
   const d = new Date(value);

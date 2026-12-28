@@ -31,8 +31,10 @@ import {
   balanceRemainingPercent,
   calculateRawPoints,
   equalizePercents,
+  percentUnits,
   percentsToWeights,
   pillarLabel,
+  sumPercentUnits,
   weightsToPercents,
 } from '../../utils/scoring-weights.js';
 import { useAction } from '../../hooks/useAction.js';
@@ -70,22 +72,14 @@ function isVerifiedContribution(d) {
 
 function getDefaultScoringAttrs(d) {
   const proposed = d.proposedAttributes;
-  if (proposed) {
-    return {
-      tier: proposed.tier || 'T3',
-      role: proposed.role || 'Contributor',
-      scale: proposed.scale || 'Club',
-      result: proposed.result || 'None',
-      pillarPercents: weightsToPercents(proposed.pillarWeights),
-    };
-  }
-  const equal = equalizePercents(PILLARS.length);
+  const pillarPercents = weightsToPercents(proposed?.pillarWeights);
+  const defaultPillar = d.sourceType === 'REAL_WORLD' ? 'RealWorldWork' : '';
   return {
-    tier: 'T3',
-    role: 'Contributor',
-    scale: 'Club',
-    result: 'None',
-    pillarPercents: PILLARS.map((pillar, index) => ({ pillar, percent: equal[index] })),
+    tier: proposed?.tier || 'T3',
+    role: proposed?.role || 'Contributor',
+    scale: proposed?.scale || 'Club',
+    result: proposed?.result || 'None',
+    pillarPercents: pillarPercents.length ? pillarPercents : [{ pillar: defaultPillar, percent: 100 }],
   };
 }
 
@@ -95,20 +89,20 @@ function validateScoringAttrs(attrs) {
   if (!ROLES.includes(attrs.role)) return 'Vai trò đóng góp không hợp lệ.';
   if (!SCALES.includes(attrs.scale)) return 'Quy mô không hợp lệ.';
   if (!RESULTS.includes(attrs.result)) return 'Kết quả không hợp lệ.';
-  if (!Array.isArray(attrs.pillarPercents) || attrs.pillarPercents.length === 0)
-    return 'Phải có ít nhất 1 trụ cột.';
+  if (!Array.isArray(attrs.pillarPercents) || attrs.pillarPercents.length < 1 || attrs.pillarPercents.length > 3)
+    return 'Phải chọn từ 1 đến 3 trụ cột.';
   const seen = new Set();
   for (const item of attrs.pillarPercents) {
     if (!PILLARS.includes(item.pillar)) return 'Trụ cột không hợp lệ.';
     if (seen.has(item.pillar)) return 'Không chọn trùng trụ cột.';
     seen.add(item.pillar);
-    const pct = Number(item.percent);
-    if (!Number.isInteger(pct) || pct <= 0 || pct > 100) {
-      return 'Mỗi trụ cột phải là số nguyên từ 1% đến 100%.';
+    const units = percentUnits(item.percent);
+    if (!Number.isInteger(units) || units < 1 || units > 10000) {
+      return 'Mỗi trụ cột cần tỷ trọng từ 0,01% đến 100%, tối đa hai chữ số thập phân.';
     }
   }
-  const sum = attrs.pillarPercents.reduce((total, item) => total + (Number(item.percent) || 0), 0);
-  if (sum !== 100) return `Tổng tỷ trọng phải bằng 100% (hiện tại: ${sum}%).`;
+  const sum = sumPercentUnits(attrs.pillarPercents);
+  if (sum !== 10000) return `Tổng tỷ trọng phải bằng 100% (hiện tại: ${sum / 100}%).`;
   return null;
 }
 
@@ -388,7 +382,7 @@ export function DeclarationsQueue() {
       : '';
 
   const totalPercent = scoringAttrs
-    ? scoringAttrs.pillarPercents.reduce((sum, item) => sum + (Number(item.percent) || 0), 0)
+    ? sumPercentUnits(scoringAttrs.pillarPercents) / 100
     : 0;
 
   return (
@@ -973,7 +967,7 @@ export function DeclarationsQueue() {
                           >
                             Chia đều
                           </Button>
-                          {scoringAttrs.pillarPercents.length < PILLARS.length && (
+                          {scoringAttrs.pillarPercents.length < 3 && (
                             <Button
                               type="button"
                               onClick={() =>
@@ -1012,6 +1006,7 @@ export function DeclarationsQueue() {
                                 }))
                               }
                             >
+                              <option value="" disabled>Chọn trụ cột</option>
                               {PILLARS.map((p) => (
                                 <option key={p} value={p}>
                                   {pillarLabel(p)}
@@ -1022,16 +1017,16 @@ export function DeclarationsQueue() {
                               <input
                                 type="number"
                                 aria-label={`Tỷ trọng % trụ cột ${i + 1}`}
-                                min="1"
+                                min="0.01"
                                 max="100"
-                                step="1"
+                                step="0.01"
                                 value={w.percent}
                                 onChange={(e) =>
                                   setScoringAttrs((c) => ({
                                     ...c,
                                     pillarPercents: c.pillarPercents.map((item, idx) =>
                                       idx === i
-                                        ? { ...item, percent: Math.max(0, Math.round(Number(e.target.value) || 0)) }
+                                        ? { ...item, percent: e.target.value }
                                         : item,
                                     ),
                                   }))
@@ -1073,7 +1068,7 @@ export function DeclarationsQueue() {
                       <p
                         className={`declarations-weights-total ${totalPercent === 100 ? 'is-valid' : 'is-invalid'}`}
                       >
-                        Tổng tỷ trọng: {totalPercent}% / 100%
+                        Tổng tỷ trọng: {Number.isFinite(totalPercent) ? `${totalPercent}%` : '—'} / 100%
                       </p>
                     </div>
                   </fieldset>
