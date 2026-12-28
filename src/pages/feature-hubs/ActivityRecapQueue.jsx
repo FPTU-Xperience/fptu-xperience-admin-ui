@@ -45,7 +45,7 @@ function RecapsForSemester({ season }) {
   return (
     <Panel
       className="activity-recap-panel"
-      title="Recap hoạt động"
+      title="Báo cáo kết thúc hoạt động"
       description="Báo cáo kết thúc đã nộp. Hồ sơ chờ duyệt được xếp đầu."
       action={
         <Button icon={RefreshCw} onClick={result.retry} disabled={result.loading}>
@@ -76,17 +76,17 @@ function RecapsForSemester({ season }) {
                   </div>
                   <Button
                     icon={ArrowRight}
-                    aria-label={`Mở recap · ${item.title} · Hoạt động #${item.activityId}`}
+                    aria-label={`Mở báo cáo · ${item.title} · Hoạt động #${item.activityId}`}
                     onClick={() => setSelected(item)}
                   >
-                    Mở recap
+                    Mở báo cáo
                   </Button>
                 </li>
               );
             })}
           </ul>
         ) : (
-          <p className="activity-recap-empty">Chưa có recap nào được nộp trong học kỳ này.</p>
+          <p className="activity-recap-empty">Chưa có báo cáo kết thúc nào được nộp trong học kỳ này.</p>
         )}
         {data?.totalPages > 1 && (
           <PageNavigation
