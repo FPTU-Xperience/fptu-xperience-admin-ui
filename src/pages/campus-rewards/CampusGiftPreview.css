@@ -1,0 +1,29 @@
+.campus-gift-preview {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #eff3f8;
+}
+
+.campus-gift-artwork {
+  min-height: 76px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #fff;
+  color: #a84013;
+  box-shadow: 0 2px 8px #162a4710;
+}
+
+.campus-gift-artwork img { width: 56px; height: 48px; object-fit: contain; }
+.campus-gift-wordmark { font-size: .78rem; font-weight: 750; line-height: 1.25; }
+.campus-gift-wordmark em { display: block; font: italic .85rem Georgia, serif; }
+.campus-gift-mark { display: inline-flex; align-items: center; padding-inline: 4px; }
+.campus-gift-mark i { width: 18px; height: 28px; border-radius: 999px; transform: rotate(38deg); }
+.campus-gift-mark i:first-child { transform: rotate(-34deg); margin-right: -6px; }
+.campus-gift-swatches { display: flex; justify-content: center; gap: 6px; }
+.campus-gift-swatches i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #0002; }
