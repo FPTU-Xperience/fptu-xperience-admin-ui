@@ -21,7 +21,7 @@
   }
 
   .topbar-content {
-    @apply min-w-0 flex-1 flex items-center gap-2 text-[11px] text-[#999ea7];
+    @apply min-w-0 flex-1 flex items-center gap-2 text-[12px] text-[#52647c];
   }
 
   .topbar-text {
@@ -29,15 +29,27 @@
   }
 
   .topbar-text-2 {
-    @apply hidden sm:block;
+    @apply hidden sm:block whitespace-nowrap;
   }
 
   .topbar-chevron-right {
-    @apply hidden sm:block shrink-0 text-[#b8bdc5];
+    @apply hidden sm:block shrink-0 text-[#8b98a9];
+  }
+
+  .topbar-section-parent {
+    @apply hidden sm:block truncate font-medium text-[#52647c];
+  }
+
+  .topbar-chevron-sub {
+    @apply hidden xl:block shrink-0 text-[#8b98a9];
   }
 
   .topbar-value {
-    @apply hidden sm:block truncate font-medium text-[#4c5461];
+    @apply hidden sm:block truncate font-semibold text-[#1e293b];
+  }
+
+  .topbar-sub-value {
+    @apply hidden xl:block;
   }
 
   .topbar-content-2 {

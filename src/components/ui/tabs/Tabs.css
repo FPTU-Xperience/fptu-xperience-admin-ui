@@ -6,26 +6,26 @@
   }
 
   .tabs-button {
-    @apply border-0 bg-transparent pt-[14px] pb-[13px] text-[10px] sm:text-[11.5px] whitespace-nowrap flex items-center gap-[7px] font-[450] border-b-2;
+    @apply border-0 bg-transparent pt-[14px] pb-[13px] text-[13px] whitespace-nowrap flex items-center gap-[7px] font-medium border-b-2;
   }
 
   .tabs-button-state-active {
-    @apply border-accent text-accent;
+    @apply border-accent text-accent-dark font-semibold;
   }
 
   .tabs-button-state-inactive {
-    @apply border-transparent text-[#758293];
+    @apply border-transparent text-[#52647c];
   }
 
   .tabs-text {
-    @apply px-[5px] py-[2px] min-w-[18px] rounded text-[9.5px] text-center;
+    @apply px-1.5 py-[2px] min-w-[20px] rounded text-[12px] font-semibold text-center;
   }
 
   .tabs-text-state-active {
-    @apply bg-[#fff0e5] text-[#d78048];
+    @apply bg-[#fff1e4] text-[#a9430d];
   }
 
   .tabs-text-state-inactive {
-    @apply bg-[#f0f2f5] text-[#9ba3ae];
+    @apply bg-[#eef2f6] text-[#475d78];
   }
 }

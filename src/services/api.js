@@ -589,6 +589,7 @@ export const api = {
     // Declarations queue
     declarations: {
       list: (params) => api.get('/api/v1/student-affairs/declarations', params),
+      summary: (params) => api.get('/api/v1/student-affairs/declarations/summary', params),
       get: (id) => api.get(`/api/v1/declarations/${encodeURIComponent(id)}`),
       review: async (id, payload) => {
         const key = await operationKey('declaration', id, payload);

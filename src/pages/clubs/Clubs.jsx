@@ -40,7 +40,7 @@ import {
 
 // Default club types from backend
 
-export function Clubs({ formationOnly = false }) {
+export function Clubs({ formationOnly = false, registryOnly = false }) {
   const { user } = useAuth();
   const actorRef = useRef(user?.id);
   actorRef.current = user?.id;
@@ -295,16 +295,18 @@ export function Clubs({ formationOnly = false }) {
       </div>
 
       {/* Tabs */}
-      <div className="clubs-content-2">
-        <Tabs
-          active={tab}
-          onChange={setTab}
-          items={[
-            { id: 'registry', label: 'Danh mục câu lạc bộ', count: clubs.length },
-            { id: 'applications', label: 'Hồ sơ thành lập', count: pending.length },
-          ]}
-        />
-      </div>
+      {!registryOnly && (
+        <div className="clubs-content-2">
+          <Tabs
+            active={tab}
+            onChange={setTab}
+            items={[
+              { id: 'registry', label: 'Danh mục câu lạc bộ', count: clubs.length },
+              { id: 'applications', label: 'Hồ sơ thành lập', count: pending.length },
+            ]}
+          />
+        </div>
+      )}
       </>}
 
       {error && (

@@ -2,11 +2,11 @@
 
 @layer components {
   .button-root {
-    @apply inline-flex items-center justify-center gap-2 rounded min-h-9 px-[13px] py-[9px] leading-[1.25] border border-[#e2e5e9] text-[11px] 3xl:text-[12px] font-semibold whitespace-nowrap transition-[background,box-shadow,border-color] duration-150 disabled:opacity-60 disabled:cursor-not-allowed active:brightness-95;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg min-h-9 px-[14px] py-2 leading-[1.35] border border-[#cfd8e3] text-[13px] font-semibold whitespace-nowrap transition-[background,box-shadow,border-color] duration-150 disabled:opacity-55 disabled:cursor-not-allowed active:brightness-95;
   }
 
   .button-secondary {
-    @apply bg-white text-[#626b79] shadow-card hover:enabled:bg-[#f9fafc] hover:enabled:border-[#ccd0d7];
+    @apply bg-white text-[#35465e] shadow-card hover:enabled:bg-[#f5f8fc] hover:enabled:border-[#b7c4d4];
   }
 
   .button-primary {
@@ -14,11 +14,11 @@
   }
 
   .button-danger {
-    @apply bg-[#d34f4f] text-white border-[#d34f4f];
+    @apply bg-[#b82e26] text-white border-[#b82e26] hover:enabled:bg-[#99221b];
   }
 
   .button-danger-soft {
-    @apply text-[#c25151] bg-[#fff3f2] border-[#f5dbd9];
+    @apply text-[#a22f27] bg-[#fdf0ee] border-[#efc9c5] hover:enabled:bg-[#fae2df];
   }
 
   .button-spinner {
@@ -26,6 +26,6 @@
   }
 
   .icon-button-root {
-    @apply h-[30px] w-[30px] bg-transparent rounded-md inline-flex justify-center items-center text-[#9a9faa] hover:enabled:bg-[#f0f2f5] hover:enabled:text-[#596272] disabled:opacity-40 disabled:cursor-not-allowed;
+    @apply h-[34px] w-[34px] bg-transparent rounded-md inline-flex justify-center items-center text-[#52647c] hover:enabled:bg-[#eef2f6] hover:enabled:text-[#1e293b] disabled:opacity-40 disabled:cursor-not-allowed;
   }
 }

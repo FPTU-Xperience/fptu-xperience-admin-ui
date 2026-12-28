@@ -1,6 +1,6 @@
 import { CalendarDays, MapPin, TriangleAlert, Users, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { number, seasonLabel, statusLabel } from '../../utils/format.js';
+import { number, rawPointFormat, seasonLabel, statusLabel } from '../../utils/format.js';
 import { activityDescription } from '../../utils/activity-description.js';
 import './ActivityApplicationSummary.css';
 
@@ -13,7 +13,6 @@ const localDateTime = new Intl.DateTimeFormat('vi-VN', {
   month: '2-digit',
   year: 'numeric',
 });
-const rawPointFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 4 });
 
 const effortLabels = {
   T1: 'T1 · Tối đa 2 giờ (10 điểm nền)',

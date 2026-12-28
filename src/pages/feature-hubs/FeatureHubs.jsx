@@ -70,7 +70,18 @@ export function SemesterHub() {
 }
 export function ClubsHub() {
   const [params] = useSearchParams();
-  const formation = params.get('type') === 'formation';
+  const requestType = params.get('type');
+  const formation = requestType === 'formation';
+  const transfer = requestType === 'transfer';
+  const disband = !formation && !transfer;
+  const clubIdFilter = params.get('clubId');
+  const requestHref = (type) => {
+    const next = new URLSearchParams();
+    next.set('view', 'requests');
+    next.set('type', type);
+    if (clubIdFilter) next.set('clubId', clubIdFilter);
+    return `?${next.toString()}`;
+  };
   const tabs = featureTabs.clubs,
     active = useFeatureView(tabs);
   return (
@@ -80,15 +91,25 @@ export function ClubsHub() {
       tabs={tabs}
       active={active}
     >
-      {active === 'registry' && <Clubs />}
+      {active === 'registry' && <Clubs registryOnly />}
       {active === 'reports' && <ClubReports reportScope="club" />}
       {active === 'requests' && (
         <>
-          <nav className="feature-workspace-tabs" aria-label="Nhóm hồ sơ câu lạc bộ">
-            <Link to="?view=requests&type=formation" aria-current={formation ? 'page' : undefined}>Hồ sơ thành lập</Link>
-            <Link to="?view=requests&type=disband" aria-current={!formation ? 'page' : undefined}>Yêu cầu quản trị</Link>
+          <nav className="feature-hubs-segmented" aria-label="Loại hồ sơ câu lạc bộ">
+            <Link to={requestHref('formation')} aria-current={formation ? 'page' : undefined}>
+              Hồ sơ thành lập
+            </Link>
+            <Link to={requestHref('disband')} aria-current={disband ? 'page' : undefined}>
+              Giải thể câu lạc bộ
+            </Link>
+            <Link to={requestHref('transfer')} aria-current={transfer ? 'page' : undefined}>
+              Chuyển chủ nhiệm
+            </Link>
+            <Link className="feature-hubs-segmented-link" to="/ctsv/clubs?view=leadership">
+              Kế nhiệm khẩn cấp
+            </Link>
           </nav>
-          {formation ? <Clubs formationOnly /> : <ClubRequests />}
+          {formation ? <Clubs formationOnly /> : <ClubRequests embedded />}
         </>
       )}
       {active === 'leadership' && <ClubOperations />}

@@ -11,7 +11,7 @@ export function useFeatureView(tabs) {
 export default function FeatureWorkspace({
   title,
   description,
-  tabs,
+  tabs = [],
   active,
   headerAction,
   children,
@@ -33,31 +33,33 @@ export default function FeatureWorkspace({
       <header className="feature-workspace-heading">
         <div>
           <h1>{title}</h1>
-          <span>{description}</span>
+          {description && <span>{description}</span>}
         </div>
         {headerAction}
       </header>
-      <nav ref={tabList} className="feature-workspace-tabs" aria-label={`Các mục ${title}`}>
-        {tabs.map((tab) => (
-          <Link
-            key={tab.id}
-            aria-current={active === tab.id ? 'page' : undefined}
-            to={{
-              pathname: location.pathname,
-              search: (() => {
-                const next = new URLSearchParams(location.search);
-                next.delete('source');
-                next.delete('record');
-                next.set('view', tab.id);
-                return next.toString();
-              })(),
-            }}
-          >
-            {tab.icon && <tab.icon size={17} aria-hidden="true" />}
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
+      {tabs.length > 0 && (
+        <nav ref={tabList} className="feature-workspace-tabs" aria-label={`Các mục ${title}`}>
+          {tabs.map((tab) => (
+            <Link
+              key={tab.id}
+              aria-current={active === tab.id ? 'page' : undefined}
+              to={{
+                pathname: location.pathname,
+                search: (() => {
+                  const next = new URLSearchParams(location.search);
+                  next.delete('source');
+                  next.delete('record');
+                  next.set('view', tab.id);
+                  return next.toString();
+                })(),
+              }}
+            >
+              {tab.icon && <tab.icon size={17} aria-hidden="true" />}
+              {tab.label}
+            </Link>
+          ))}
+        </nav>
+      )}
       <EmbeddedPageContext.Provider value={true}>
         <div className="feature-workspace-body">{children}</div>
       </EmbeddedPageContext.Provider>
