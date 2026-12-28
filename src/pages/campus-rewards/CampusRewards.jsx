@@ -10,6 +10,7 @@ import './CampusRewards.css';
 const kinds = { COLOR: 'Bảng màu', SHAPE: 'Hình trang trí', FRAME: 'Khung ảnh', BUNDLE: 'Bộ quà' };
 const conditions = {
   ACTIVITY_ATTENDANCE: 'Điểm danh hoạt động đã xác minh',
+  TAGGED_ATTENDANCE: 'Điểm danh hoạt động mang tag',
   QUEST_COMPLETED: 'Hoàn thành nhiệm vụ',
   CONTEST_RANK: 'Đạt thứ hạng Contest',
 };
@@ -21,6 +22,7 @@ const initial = {
   condition: 'ACTIVITY_ATTENDANCE',
   activityId: '',
   questId: '',
+  activityTag: '',
   fromRank: 1,
   toRank: 1,
   stock: '',
@@ -192,6 +194,7 @@ export default function CampusRewards() {
             ...row,
             activityId: row.activityId || '',
             questId: row.questId || '',
+            activityTag: row.activityTag || '',
             stock: row.stock ?? '',
             palette: row.grants.find((x) => x.kind === 'COLOR')?.definition || initial.palette,
             assetUrl:
@@ -235,7 +238,8 @@ export default function CampusRewards() {
         campusCode: editor.campusCode || user.campusCode,
         semesterId: season,
         condition: editor.condition,
-        activityId: editor.condition === 'QUEST_COMPLETED' ? null : Number(editor.activityId),
+        activityId: ['ACTIVITY_ATTENDANCE', 'CONTEST_RANK'].includes(editor.condition) ? Number(editor.activityId) : null,
+        ...(editor.condition === 'TAGGED_ATTENDANCE' ? { activityTag: editor.activityTag.trim() } : {}),
         questId: editor.condition === 'QUEST_COMPLETED' ? editor.questId : null,
         fromRank: editor.condition === 'CONTEST_RANK' ? Number(editor.fromRank) : null,
         toRank: editor.condition === 'CONTEST_RANK' ? Number(editor.toRank) : null,
@@ -323,9 +327,11 @@ export default function CampusRewards() {
                 <div className="campus-gift-condition">
                   <strong>{conditions[row.condition]}</strong>
                   <span>
-                    {row.condition === 'CONTEST_RANK'
-                      ? `Hạng ${row.fromRank}–${row.toRank} · Hoạt động #${row.activityId}`
-                      : row.activityId
+                    {row.condition === 'TAGGED_ATTENDANCE'
+                      ? `#${row.activityTag}`
+                      : row.condition === 'CONTEST_RANK'
+                        ? `Hạng ${row.fromRank}–${row.toRank} · Hoạt động #${row.activityId}`
+                        : row.activityId
                         ? `Hoạt động #${row.activityId}`
                         : quests.find((q) => q.id === row.questId)?.title || 'Nhiệm vụ đã liên kết'}
                   </span>
@@ -528,6 +534,7 @@ export default function CampusRewards() {
                     condition: e.target.value,
                     activityId: '',
                     questId: '',
+                    activityTag: '',
                   }))
                 }
               >
@@ -538,8 +545,13 @@ export default function CampusRewards() {
                 ))}
               </select>
             </Field>
-            {sourceError && <p role="alert">Không tải được điều kiện: {sourceError}</p>}
-            {editor.condition === 'QUEST_COMPLETED' ? (
+            {sourceError && editor.condition !== 'TAGGED_ATTENDANCE' && <p role="alert">Không tải được điều kiện: {sourceError}</p>}
+            {editor.condition === 'TAGGED_ATTENDANCE' ? (
+              <Field label="Tag hoạt động" required hint="Dùng tên tag hiển thị trên hoạt động. Áp dụng cho cùng cơ sở và học kỳ.">
+                <input required maxLength={41} value={editor.activityTag} placeholder="Ví dụ #thethao"
+                  onChange={(e) => set('activityTag', e.target.value)} />
+              </Field>
+            ) : editor.condition === 'QUEST_COMPLETED' ? (
               <Field label="Nhiệm vụ">
                 <select
                   required
@@ -616,8 +628,8 @@ export default function CampusRewards() {
             <p className="campus-reward-note">
               {editor.condition === 'CONTEST_RANK'
                 ? 'Hoạt động cần bật Contest. Hệ thống xét cả đồng hạng sau khi kết quả được chốt.'
-                : editor.condition === 'ACTIVITY_ATTENDANCE'
-                  ? 'Đăng ký chưa đủ điều kiện. Quà chỉ được trao sau khi điểm danh đã xác minh.'
+                : editor.condition === 'ACTIVITY_ATTENDANCE' || editor.condition === 'TAGGED_ATTENDANCE'
+                  ? 'Quà được trao sau khi điểm danh đã xác minh.'
                   : 'Hệ thống kiểm tra lại bằng chứng hoàn thành nhiệm vụ trước khi trao quà.'}{' '}
               Điều kiện được khóa khi áp dụng.
             </p>

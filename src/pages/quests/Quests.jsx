@@ -3,6 +3,7 @@ import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import QuestCriteriaEditor from './QuestCriteriaEditor.jsx';
+import SchoolMissions from './SchoolMissions.jsx';
 import { questPayload, mapQuest } from './quest-contract.js';
 import {
   Check,
@@ -13,7 +14,6 @@ import {
   Plus,
   Send,
   Sparkles,
-  Target,
   UsersRound,
 } from 'lucide-react';
 import api from '../../services/api.js';
@@ -90,26 +90,18 @@ export function Quests() {
   return (
     <>
       <PageHeader
-        eyebrow="MỞ THÊM CƠ HỘI TRẢI NGHIỆM"
         title="Nhiệm vụ & chiến dịch"
-        description="Tạo động lực để sinh viên chủ động khám phá, đóng góp và kết nối."
-      >
-        <Button variant="primary" icon={Plus} disabled={!season} onClick={() => setEdit({})}>
-          Tạo nhiệm vụ
-        </Button>
-      </PageHeader>
+        description="Quản lý nhiệm vụ tự động và chiến dịch có đăng ký theo học kỳ."
+      />
 
-      {/* Quest Hero Banner */}
-      <div className="quests-content">
-        <div>
-          <div className="quests-content-2">TỪ MỘT NHIỆM VỤ NHỎ</div>
-          <h2 className="quests-heading">Đến những thay đổi có ý nghĩa.</h2>
-          <p className="quests-description">
-            Nhiệm vụ toàn trường giúp sinh viên tìm thấy một lý do để bắt đầu.
-          </p>
-        </div>
-        <Target size={85} strokeWidth={1} className="quests-target" />
-      </div>
+      <SchoolMissions key={season} semester={season} />
+
+      <header className="quests-campaign-header">
+        <h2>Chiến dịch có đăng ký</h2>
+        <Button variant="primary" icon={Plus} disabled={!season} onClick={() => setEdit({})}>
+          Tạo chiến dịch
+        </Button>
+      </header>
 
       {/* Error Banner */}
       {error && (
@@ -234,8 +226,8 @@ export function Quests() {
         </div>
       ) : (
         <Empty
-          title="Chưa có nhiệm vụ trong nhóm này"
-          description="Tạo nhiệm vụ đầu tiên cho học kỳ đang xem."
+          title="Chưa có chiến dịch trong nhóm này"
+          description="Tạo chiến dịch đầu tiên cho học kỳ đang xem."
         />
       )}
 
@@ -309,7 +301,7 @@ function QuestForm({ quest, season, onClose, onSave }) {
   return (
     <Modal
       wide
-      title={quest.id ? 'Chỉnh sửa nhiệm vụ' : 'Tạo nhiệm vụ toàn trường'}
+      title={quest.id ? 'Chỉnh sửa chiến dịch' : 'Tạo chiến dịch cấp trường'}
       description={`Học kỳ ${seasonLabel(season)} · Lưu bản nháp trước khi công bố.`}
       onClose={onClose}
     >

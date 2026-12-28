@@ -1,24 +1,12 @@
 @reference '../../index.css';
 
 @layer utilities {
-  .quests-content {
-    @apply flex items-center justify-between bg-gradient-to-br from-[#f2f0fa] to-[#faf7fb] border border-[#ebe6f1] text-[#b6a6cf] p-[30px_35px] rounded-[10px] mb-[22px];
+  .quests-campaign-header {
+    @apply mb-3 flex flex-wrap items-center justify-between gap-3;
   }
 
-  .quests-content-2 {
-    @apply text-[9px] sm:text-[10px] tracking-[1px] font-semibold mb-[10px];
-  }
-
-  .quests-heading {
-    @apply text-[17px] sm:text-[21px] text-[#74618d] font-semibold mb-[10px];
-  }
-
-  .quests-description {
-    @apply text-[11px] text-[#a296b0];
-  }
-
-  .quests-target {
-    @apply shrink-0 ml-[15px] hidden sm:block;
+  .quests-campaign-header h2 {
+    @apply text-base sm:text-lg font-semibold;
   }
 
   .quests-content-3 {
@@ -35,6 +23,24 @@
 
   .quests-content-4 {
     @apply mb-5;
+  }
+
+  @media (max-width: 560px) {
+    .quests-content-4 .tabs-content {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      display: grid;
+      padding-inline: 4px;
+      column-gap: 10px;
+      row-gap: 0;
+      overflow: visible;
+    }
+
+    .quests-content-4 .tabs-button {
+      justify-content: center;
+      min-height: 44px;
+      min-width: 0;
+      white-space: normal;
+    }
   }
 
   .quests-content-5 {
