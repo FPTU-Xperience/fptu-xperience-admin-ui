@@ -1,20 +1,20 @@
 @theme static {
   /* Primary Colors */
-  --color-accent: #ed641c;
-  --color-accent-dark: #cb4c0e;
+  --color-accent: #c65013;
+  --color-accent-dark: #a9430d;
 
-  /* Semantic Colors */
-  --color-ink: #26303d;
-  --color-muted: #818794;
-  --color-border: #e9ebee;
+  /* Semantic Colors (WCAG 2.1 AA >= 4.5:1 on light surfaces) */
+  --color-ink: #1e293b;
+  --color-muted: #52647c;
+  --color-border: #dde3ea;
 
   /* Status Colors */
-  --color-green: #358b6c;
-  --color-orange-soft: #fff2e9;
-  --color-red-text: #c25151;
+  --color-green: #1f5f40;
+  --color-orange-soft: #fff1e4;
+  --color-red-text: #a22f27;
 
   /* Surface Colors */
-  --color-surface: #f8f9fb;
+  --color-surface: #f4f7fb;
   --color-surface-card: #ffffff;
 
   /* Border Radius - Custom */
@@ -27,10 +27,10 @@
   --radius-3xl: 14px;
 
   /* Box Shadows - Custom */
-  --shadow-card: 0 1px 2px #00000002;
-  --shadow-accent: 0 2px 3px #c9631815;
-  --shadow-modal: 0 25px 100px #25314428;
-  --shadow-panel: 0 8px 40px #1730231a;
+  --shadow-card: 0 1px 2px #152b4608;
+  --shadow-accent: 0 2px 4px #a9430d1f;
+  --shadow-modal: 0 25px 100px #152b462e;
+  --shadow-panel: 0 8px 40px #152b461f;
 
   /* Font Family */
   --font-sans: 'Be Vietnam Pro', 'Segoe UI', sans-serif;

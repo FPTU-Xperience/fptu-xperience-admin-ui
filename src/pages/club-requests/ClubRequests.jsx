@@ -19,7 +19,7 @@ import {
 
 const titles = { disband: 'Giải thể câu lạc bộ', transfer: 'Chuyển chủ nhiệm' };
 const states = { PENDING: 'Chờ duyệt', APPROVED: 'Đã duyệt', REJECTED: 'Từ chối' };
-export function ClubRequests({ clubId: fixedClubId } = {}) {
+export function ClubRequests({ clubId: fixedClubId, embedded = false } = {}) {
   const { user } = useAuth();
   const { notify } = useWorkspace();
   const { params, query, setQuery, status, setStatus, page, setPage, update } = useListQuery({
@@ -103,28 +103,30 @@ export function ClubRequests({ clubId: fixedClubId } = {}) {
           Tải lại
         </Button>
       </PageHeader>
-      <div className="club-requests-content" role="group" aria-label="Loại hồ sơ quản trị CLB">
-        {Object.entries(titles).map(([value, label]) => (
-          <Button
-            key={value}
-            aria-pressed={kind === value}
-            variant={kind === value ? 'primary' : 'secondary'}
-            onClick={() => choose(value)}
+      {!embedded && (
+        <div className="club-requests-content" role="group" aria-label="Loại hồ sơ quản trị CLB">
+          {Object.entries(titles).map(([value, label]) => (
+            <Button
+              key={value}
+              aria-pressed={kind === value}
+              variant={kind === value ? 'primary' : 'secondary'}
+              onClick={() => choose(value)}
+            >
+              {label}
+            </Button>
+          ))}
+          <Link
+            className="operation-link"
+            to={
+              fixedClubId
+                ? `/ctsv/clubs/${encodeURIComponent(fixedClubId)}?view=leadership`
+                : '/ctsv/clubs?view=leadership'
+            }
           >
-            {label}
-          </Button>
-        ))}
-        <Link
-          className="operation-link"
-          to={
-            fixedClubId
-              ? `/ctsv/clubs/${encodeURIComponent(fixedClubId)}?view=leadership`
-              : '/ctsv/clubs?view=leadership'
-          }
-        >
-          Kế nhiệm khẩn cấp
-        </Link>
-      </div>
+            Kế nhiệm khẩn cấp
+          </Link>
+        </div>
+      )}
       <Panel>
         <div className="club-requests-content-2">
           <Field label="Tìm CLB hoặc người đề nghị">

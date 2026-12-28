@@ -2,18 +2,42 @@
 
 @layer components {
   .field-root {
-    @apply flex flex-col gap-2 min-w-0 text-[11px] sm:text-[12px];
+    @apply flex flex-col gap-1.5 min-w-0 text-[13px];
   }
 
   .field-label {
-    @apply text-[11px] font-medium text-[#63738a] flex items-center gap-1;
+    @apply text-[13px] font-semibold text-[#35465e] flex items-center gap-1;
   }
 
   .field-required {
-    @apply text-[#d34f4f] font-bold;
+    @apply text-[#a22f27] font-bold;
+  }
+
+  .field-meta-row {
+    @apply flex flex-wrap items-baseline justify-between gap-2;
   }
 
   .field-hint {
-    @apply text-[10.5px] text-[#a3aebb] leading-[1.7];
+    @apply text-[12px] text-[#52647c] leading-[1.5];
+  }
+
+  .field-char-count {
+    @apply text-[12px] tabular-nums ml-auto;
+  }
+
+  .field-char-count.is-under-min {
+    @apply text-[#914008] font-medium;
+  }
+
+  .field-char-count.is-ready {
+    @apply text-[#1f5f40] font-medium;
+  }
+
+  .field-error {
+    @apply text-[12px] font-medium text-[#a22f27] leading-[1.5];
+  }
+
+  .field-has-error :is(input, select, textarea) {
+    @apply border-[#c74238];
   }
 }

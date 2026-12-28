@@ -256,6 +256,129 @@
   line-height: 1.4;
 }
 
+.work-inbox-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.work-inbox-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #d5dee9;
+  background: #f1f5fa;
+  color: #27364b;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.work-inbox-chip button {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #52647c;
+  padding: 0;
+}
+
+.work-inbox-chip button:hover {
+  background: #dde5ef;
+  color: #152b46;
+}
+
+.work-inbox-issue-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.work-inbox-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.work-inbox-sort-btn:hover {
+  color: var(--inbox-accent);
+}
+
+.work-inbox-sort-idle {
+  opacity: 0.55;
+}
+
+.work-inbox-row-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.work-inbox-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #d5dee9;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #35465e;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.work-inbox-quick-btn:hover {
+  background: #f5f8fc;
+  border-color: #b7c4d4;
+}
+
+.work-inbox-drawer-meta {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.work-inbox-drawer-meta > div {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.work-inbox-drawer-meta dt {
+  font-size: 12px;
+  font-weight: 600;
+  color: #52647c;
+}
+
+.work-inbox-drawer-meta dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.work-inbox-drawer-alert {
+  margin-top: 8px;
+}
+
 .work-inbox-record-link {
   display: inline-flex;
   align-items: center;
@@ -349,9 +472,12 @@
     font-size: 11px;
     font-weight: 600;
   }
-  .work-inbox-record-link {
+  .work-inbox-row-actions {
     width: 100%;
     justify-content: space-between;
+  }
+  .work-inbox-record-link {
+    justify-content: flex-end;
     min-height: 40px;
   }
 }

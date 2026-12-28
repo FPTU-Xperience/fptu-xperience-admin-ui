@@ -1,9 +1,9 @@
 /* Shared workspace language. Kept outside Tailwind layers so page utility
    classes cannot accidentally undo the shared component hierarchy. */
 .app-layout-content {
-  --workspace-ink: #152b46;
-  --workspace-muted: #51657d;
-  --workspace-line: #dae3ed;
+  --workspace-ink: #1e293b;
+  --workspace-muted: #52647c;
+  --workspace-line: #dde3ea;
   --workspace-accent: #b7400a;
   --sidebar-size: 264px;
   --gutter: clamp(20px, 2.4vw, 40px);
@@ -280,7 +280,7 @@
 }
 .feature-workspace-body .page-header-description {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .page-header-content-4 {
   gap: 10px;
@@ -299,8 +299,8 @@
   color: #27364b;
 }
 .panel-description {
-  font-size: 12px;
-  color: #607086;
+  font-size: 13px;
+  color: var(--workspace-muted);
   margin-top: 5px;
 }
 .modal-root .modal-description {
@@ -374,8 +374,8 @@
   margin-top: 12px;
 }
 .stat-card-meta {
-  font-size: 11px;
-  color: #627188;
+  font-size: 12px;
+  color: var(--workspace-muted);
   margin-top: 6px;
 }
 .field-label {
@@ -388,13 +388,13 @@
   font-size: 12px;
 }
 .app-layout-content :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
-  border-color: #d6dee8;
+  border-color: #cdd6e2;
   border-radius: 8px;
-  color: #26364c;
-  font-size: 13px;
+  color: var(--workspace-ink);
+  font-size: 14px;
 }
 .app-layout-content :is(input, textarea)::placeholder {
-  color: #66778e;
+  color: #5b6d85;
 }
 .search-box-field {
   height: 40px;
@@ -419,7 +419,7 @@
   font-weight: 600;
   color: var(--workspace-accent);
 }
-.tabs-text { font-size: 11px; font-weight: 600; }
+.tabs-text { font-size: 12px; font-weight: 600; }
 .tabs-text-state-active { color: var(--workspace-accent); }
 .tabs-text-state-inactive { color: var(--workspace-muted); }
 .workflow-body {
@@ -500,8 +500,8 @@
   font-weight: 600;
 }
 .feature-hubs-note {
-  color: #617188;
-  font-size: 12px;
+  color: var(--workspace-muted);
+  font-size: 13px;
 }
 .workflow-actions {
   gap: 10px;
@@ -644,8 +644,8 @@
   background: #fafbfd;
 }
 .app-layout-footer {
-  font-size: 11px;
-  color: #6a788d;
+  font-size: 12px;
+  color: var(--workspace-muted);
   border-top: 1px solid var(--workspace-line);
   margin-top: 32px;
   padding: 20px 0;

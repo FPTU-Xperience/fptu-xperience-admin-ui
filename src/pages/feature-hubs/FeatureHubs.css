@@ -6,4 +6,16 @@
   .feature-hubs-note {
     @apply text-xs leading-relaxed text-muted;
   }
+  .feature-hubs-segmented {
+    @apply flex flex-wrap items-center gap-2 mb-5 p-1.5 rounded-xl bg-[#e9edf3] border border-[#d6dfe9] w-fit max-w-full;
+  }
+  .feature-hubs-segmented a {
+    @apply px-3.5 py-2 rounded-lg text-[13px] font-medium text-[#475f79] transition-colors hover:text-[#1e293b];
+  }
+  .feature-hubs-segmented a[aria-current='page'] {
+    @apply bg-white text-[#a9430d] font-semibold shadow-card;
+  }
+  .feature-hubs-segmented .feature-hubs-segmented-link {
+    @apply ml-1 border-l border-[#cfd8e3] pl-3.5 rounded-none text-[#255387] hover:underline;
+  }
 }

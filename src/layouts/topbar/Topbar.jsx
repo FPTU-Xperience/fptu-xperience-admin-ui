@@ -10,6 +10,7 @@ export default function Topbar({
   onToggleSidebar,
   children,
   current,
+  breadcrumb,
   season,
   onSeasonChange,
   onOpenMenu,
@@ -19,10 +20,14 @@ export default function Topbar({
 }) {
   const { user } = useAuth();
   const campus = CAMPUS_OPTIONS.find((item) => item.code === user?.campusCode);
+  const spaceLabel = breadcrumb?.spaceLabel || (admin ? 'Quản trị hệ thống' : 'Công tác sinh viên');
+  const sectionLabel = breadcrumb?.sectionLabel || current?.label;
+  const tabLabel = breadcrumb?.tabLabel;
+
   return (
     <header className="topbar-header">
       {/* Breadcrumb */}
-      <div className="topbar-content">
+      <nav aria-label="Vị trí hiện tại" className="topbar-content">
         <span className="topbar-text">
           <IconButton icon={Menu} label="Mở điều hướng" aria-controls="app-sidebar" onClick={onOpenMenu} />
         </span>
@@ -34,10 +39,16 @@ export default function Topbar({
           aria-controls="app-sidebar"
           onClick={onToggleSidebar}
         />
-        <span className="topbar-text-2">{admin ? 'Quản trị hệ thống' : 'Công tác sinh viên'}</span>
-        <ChevronRight size={14} className="topbar-chevron-right" />
-        <strong className="topbar-value">{current?.label}</strong>
-      </div>
+        <span className="topbar-text-2">{spaceLabel}</span>
+        <ChevronRight size={14} className="topbar-chevron-right" aria-hidden="true" />
+        <strong className={tabLabel ? 'topbar-section-parent' : 'topbar-value'}>{sectionLabel}</strong>
+        {tabLabel && (
+          <>
+            <ChevronRight size={14} className="topbar-chevron-sub" aria-hidden="true" />
+            <strong className="topbar-value topbar-sub-value">{tabLabel}</strong>
+          </>
+        )}
+      </nav>
 
       {/* Actions */}
       <div className="topbar-content-2">

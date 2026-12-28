@@ -18,7 +18,7 @@
   }
 
   .modal-description {
-    @apply text-[11px] text-[#9ca5b2] leading-[1.7] mt-2;
+    @apply text-[12.5px] text-[#52647c] leading-[1.6] mt-1.5;
   }
 
   .modal-icon-button {

@@ -26,6 +26,30 @@ test('roster preview and commit preserve campus, source version and retry key', 
   );
 });
 
+test('roster previewRows posts JSON RosterPreviewInput and rejects invalid row counts', async () => {
+  const calls = [];
+  const client = createImplementedContracts({
+    post: async (...args) => calls.push(args),
+  });
+  const rows = [
+    { email: 'sv1@fpt.edu.vn', studentCode: 'SE170001', campusCode: 'HAN', status: 'ACTIVE' },
+  ];
+  await client.roster.previewRows('FA26', rows, 'v2', 'HAN');
+  assert.equal(calls[0][0], '/api/v1/semesters/FA26/roster-imports/preview');
+  assert.deepEqual(calls[0][1], {
+    schemaVersion: 1,
+    mode: 'replace',
+    expectedRosterVersion: 'v2',
+    rows,
+  });
+  assert.deepEqual(calls[0][2], { campusCode: 'HAN' });
+  assert.throws(() => client.roster.previewRows('FA26', [], 'v2', 'HAN'), /10\.000/);
+  assert.throws(
+    () => client.roster.previewRows('FA26', new Array(10001).fill(rows[0]), 'v2', 'HAN'),
+    /10\.000/,
+  );
+});
+
 test('application review sends integer application version and no estimated award payload', async () => {
   let captured;
   const client = createImplementedContracts({

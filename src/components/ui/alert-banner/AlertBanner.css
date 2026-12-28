@@ -1,0 +1,43 @@
+@reference '../../../index.css';
+
+@layer components {
+  .alert-banner {
+    @apply flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-[13px] leading-[1.5];
+  }
+
+  .alert-banner-error {
+    @apply border-[#efc9c5] bg-[#fdf0ee] text-[#8c241d];
+  }
+
+  .alert-banner-warning {
+    @apply border-[#efd9bc] bg-[#fff8ee] text-[#803d15];
+  }
+
+  .alert-banner-info {
+    @apply border-[#cddff7] bg-[#eaf2fd] text-[#255387];
+  }
+
+  .alert-banner-success {
+    @apply border-[#bfe5d0] bg-[#e7f6ed] text-[#1f5f40];
+  }
+
+  .alert-banner-icon {
+    @apply shrink-0;
+  }
+
+  .alert-banner-body {
+    @apply min-w-0 flex-1;
+  }
+
+  .alert-banner-title {
+    @apply block font-semibold mb-0.5;
+  }
+
+  .alert-banner-message {
+    @apply min-w-0 break-words;
+  }
+
+  .alert-banner-actions {
+    @apply flex flex-wrap items-center gap-2 ml-auto shrink-0;
+  }
+}

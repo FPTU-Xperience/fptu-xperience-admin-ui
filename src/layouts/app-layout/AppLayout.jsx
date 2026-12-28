@@ -5,6 +5,7 @@ import { useLocation } from 'react-router-dom';
 import { Check, ShieldAlert, X } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { navigationFor, navigationItemFor, searchNavigationFor } from '../../routes/navigation.js';
+import { resolveBreadcrumb } from '../../utils/breadcrumb.js';
 import { IconButton } from '../../components/ui/index.js';
 import { NotificationsModal, SearchModal } from '../../components/modals/index.js';
 import Sidebar from '../../components/common/sidebar/Sidebar.jsx';
@@ -33,6 +34,7 @@ export default function AppLayout({ children }) {
   const [notifications, setNotifications] = useState(false);
   const inbox = useNotificationInbox(notificationsApi, user?.id);
   const current = navigationItemFor(location.pathname, location.state) || nav[0];
+  const breadcrumb = resolveBreadcrumb(location.pathname, location.search, location.state, admin);
 
   useEffect(() => {
     document.title = `${current?.label || 'Dashboard'} | ClubHub Admin`;
@@ -102,6 +104,7 @@ export default function AppLayout({ children }) {
         <Topbar
           admin={admin}
           current={current}
+          breadcrumb={breadcrumb}
           season={season}
           compact={compact}
           onToggleSidebar={() => setCompact((value) => !value)}

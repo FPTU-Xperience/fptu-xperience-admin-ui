@@ -1,24 +1,54 @@
+import { useState } from 'react';
 import { featureTabs } from '../../routes/navigation.js';
 import './WorkInbox.css';
 import { useListQuery } from '../../hooks/useListQuery.js';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  ArrowRight, ChartNoAxesCombined, CircleCheck, Clock3, FileCheck2, FileText,
-  Inbox, RefreshCw, Search, TriangleAlert, UsersRound,
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  ArrowUpDown,
+  ChartNoAxesCombined,
+  CircleCheck,
+  Clock3,
+  Eye,
+  FileCheck2,
+  FileText,
+  Inbox,
+  RefreshCw,
+  Search,
+  TriangleAlert,
+  UsersRound,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { loadWorkInbox } from '../../workflows/work-inbox.js';
 import { normalize, number, statusLabel } from '../../utils/format.js';
+import { nextSortState, sortRows } from '../../utils/table-sort.js';
 import { reportWorkflows } from '../../services/report-workflows.js';
 import api from '../../services/api.js';
 import { useOperationQuery } from '../../hooks/useOperationQuery.js';
 import FeatureWorkspace, {
   useFeatureView,
 } from '../../components/workflow/feature-workspace/FeatureWorkspace.jsx';
-import { Button, Field, Panel, Pagination } from '../../components/ui/index.js';
+import {
+  AlertBanner,
+  Badge,
+  Button,
+  Field,
+  Pagination,
+  Panel,
+  SideDrawer,
+  SkeletonTable,
+} from '../../components/ui/index.js';
 
-const tabIcons = { actionable: Inbox, waiting: Clock3, completed: CircleCheck, overview: ChartNoAxesCombined };
+const tabIcons = {
+  actionable: Inbox,
+  waiting: Clock3,
+  completed: CircleCheck,
+  overview: ChartNoAxesCombined,
+};
 const tabs = featureTabs.work.map((tab) => ({ ...tab, icon: tabIcons[tab.id] }));
 const pageSize = 20;
 const vietnamOffset = 7 * 60 * 60 * 1000;
@@ -37,7 +67,22 @@ const deadlineDateTime = new Intl.DateTimeFormat('vi-VN', {
   minute: '2-digit',
   hourCycle: 'h23',
 });
-const columns = ['Hồ sơ', 'Người phụ trách', 'Trạng thái', 'Hạn hồ sơ', 'Thao tác'];
+
+const SORTABLE_COLUMNS = [
+  { key: 'title', label: 'Hồ sơ', sortable: true, sortValue: (row) => row.title },
+  { key: 'owner', label: 'Người phụ trách', sortable: true, sortValue: (row) => row.owner },
+  { key: 'status', label: 'Trạng thái', sortable: true, sortValue: (row) => statusLabel(row.status) },
+  {
+    key: 'deadline',
+    label: 'Hạn hồ sơ',
+    sortable: true,
+    sortValue: (row) => {
+      const ts = row.due ? Date.parse(row.due.value) : NaN;
+      return Number.isFinite(ts) ? ts : null;
+    },
+  },
+  { key: 'actions', label: 'Thao tác', sortable: false },
+];
 
 function deadlineInfo(value, now) {
   const timestamp = Date.parse(value);
@@ -56,16 +101,45 @@ function statusTone(row) {
   return row.bucket;
 }
 
-function WorkInboxTable({ items, label, returnTo }) {
+function WorkInboxTable({ items, label, returnTo, sort, onSortChange, onQuickInspect }) {
   return (
     <table className="work-inbox-table" role="table" aria-label={label}>
       <thead role="rowgroup">
         <tr role="row">
-          {columns.map((column) => (
-            <th key={column} scope="col" role="columnheader">
-              {column}
-            </th>
-          ))}
+          {SORTABLE_COLUMNS.map((column) => {
+            const isSorted = sort?.key === column.key;
+            const ariaSort = column.sortable
+              ? isSorted
+                ? sort.direction === 'asc'
+                  ? 'ascending'
+                  : 'descending'
+                : 'none'
+              : undefined;
+            return (
+              <th key={column.key} scope="col" role="columnheader" aria-sort={ariaSort}>
+                {column.sortable ? (
+                  <button
+                    type="button"
+                    className="work-inbox-sort-btn"
+                    onClick={() => onSortChange(nextSortState(sort, column.key))}
+                  >
+                    <span>{column.label}</span>
+                    {isSorted ? (
+                      sort.direction === 'asc' ? (
+                        <ArrowUp size={13} aria-hidden="true" />
+                      ) : (
+                        <ArrowDown size={13} aria-hidden="true" />
+                      )
+                    ) : (
+                      <ArrowUpDown size={13} className="work-inbox-sort-idle" aria-hidden="true" />
+                    )}
+                  </button>
+                ) : (
+                  column.label
+                )}
+              </th>
+            );
+          })}
         </tr>
       </thead>
       <tbody role="rowgroup">
@@ -74,9 +148,13 @@ function WorkInboxTable({ items, label, returnTo }) {
             <td role="cell" className="work-inbox-record">
               <div className="work-inbox-identity">
                 <span className="work-inbox-symbol" data-source={row.sourceId}>
-                  {row.sourceId === 'reports' ? <FileText size={18} aria-hidden="true" />
-                    : row.sourceId === 'declarations' ? <FileCheck2 size={18} aria-hidden="true" />
-                    : <UsersRound size={18} aria-hidden="true" />}
+                  {row.sourceId === 'reports' ? (
+                    <FileText size={18} aria-hidden="true" />
+                  ) : row.sourceId === 'declarations' ? (
+                    <FileCheck2 size={18} aria-hidden="true" />
+                  ) : (
+                    <UsersRound size={18} aria-hidden="true" />
+                  )}
                 </span>
                 <div>
                   <strong>{row.title}</strong>
@@ -113,15 +191,26 @@ function WorkInboxTable({ items, label, returnTo }) {
               )}
             </td>
             <td role="cell" className="work-inbox-open">
-              <Link
-                className="work-inbox-record-link"
-                to={row.path}
-                state={{ returnTo }}
-                aria-label={`${row.recordId != null ? 'Mở hồ sơ' : 'Mở danh sách'} ${row.title}`}
-              >
-                {row.recordId != null ? 'Mở hồ sơ' : 'Mở danh sách'}
-                <ArrowRight size={15} aria-hidden="true" />
-              </Link>
+              <div className="work-inbox-row-actions">
+                <button
+                  type="button"
+                  className="work-inbox-quick-btn"
+                  onClick={() => onQuickInspect(row)}
+                  aria-label={`Xem nhanh ${row.title}`}
+                >
+                  <Eye size={14} aria-hidden="true" />
+                  Xem nhanh
+                </button>
+                <Link
+                  className="work-inbox-record-link"
+                  to={row.path}
+                  state={{ returnTo }}
+                  aria-label={`${row.recordId != null ? 'Mở hồ sơ' : 'Mở danh sách'} ${row.title}`}
+                >
+                  {row.recordId != null ? 'Mở hồ sơ' : 'Mở danh sách'}
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              </div>
             </td>
           </tr>
         ))}
@@ -142,6 +231,8 @@ export default function WorkInbox({ overview }) {
       page: 1,
     },
   );
+  const [sort, setSort] = useState(null);
+  const [quickId, setQuickId] = useState(null);
   const location = useLocation();
   const ready = active !== 'overview' && !['idle', 'loading'].includes(semesterStatus);
   const live = useOperationQuery(
@@ -173,18 +264,44 @@ export default function WorkInbox({ overview }) {
       (!search || normalize(`${r.title} ${r.owner}`).includes(search)),
   );
   const pastDue = matching.filter((row) => row.due?.hasPassed);
-  const items = urgent ? pastDue : matching;
+  const items = sortRows(urgent ? pastDue : matching, sort, SORTABLE_COLUMNS);
   const safePage = Math.min(page, Math.max(1, Math.ceil(items.length / pageSize)));
   const unavailable = live.error || (sources.length > 0 && issues.length === sources.length);
+  const quickIndex = quickId != null ? items.findIndex((item) => item.id === quickId) : -1;
+  const quickRow = quickIndex >= 0 ? items[quickIndex] : null;
+  const returnTo = location.pathname + location.search;
+
+  const activeChips = [
+    query && {
+      key: 'query',
+      text: `Từ khóa: "${query}"`,
+      clear: () => setQuery('', { replace: true }),
+    },
+    selectedKind !== 'all' && {
+      key: 'kind',
+      text: `Loại: ${selectedKind}`,
+      clear: () => setKind('all'),
+    },
+    urgent && {
+      key: 'urgent',
+      text: active === 'completed' ? 'Hạn đã qua' : 'Chỉ hồ sơ quá hạn',
+      clear: () => setUrgent(false),
+    },
+  ].filter(Boolean);
+
   return (
     <FeatureWorkspace
       title="Việc cần xử lý"
       description="Theo dõi hồ sơ, thời hạn và phản hồi của sinh viên, câu lạc bộ."
       tabs={tabs}
       active={active}
-      headerAction={active !== 'overview' && (
-        <Button icon={RefreshCw} busy={loading} onClick={live.retry}>Tải lại</Button>
-      )}
+      headerAction={
+        active !== 'overview' && (
+          <Button icon={RefreshCw} busy={loading} onClick={live.retry}>
+            Tải lại
+          </Button>
+        )
+      }
     >
       {active === 'overview' ? (
         overview
@@ -218,7 +335,10 @@ export default function WorkInbox({ overview }) {
                 </Field>
               </div>
               <div className="work-inbox-filter-actions">
-                <label className="work-inbox-urgent" data-urgent={active !== 'completed' && pastDue.length > 0}>
+                <label
+                  className="work-inbox-urgent"
+                  data-urgent={active !== 'completed' && pastDue.length > 0}
+                >
                   <input
                     name="urgentOnly"
                     aria-label="Chỉ hồ sơ có hạn đã qua"
@@ -242,21 +362,40 @@ export default function WorkInbox({ overview }) {
                   </span>
                 )}
               </div>
+              {activeChips.length > 0 && (
+                <div className="work-inbox-chips" aria-label="Bộ lọc đang áp dụng">
+                  {activeChips.map((chip) => (
+                    <span key={chip.key} className="work-inbox-chip">
+                      {chip.text}
+                      <button
+                        type="button"
+                        aria-label={`Bỏ ${chip.text}`}
+                        onClick={chip.clear}
+                      >
+                        <X size={12} aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
               {live.error && (
-                <p className="work-inbox-alert" role="alert">
+                <AlertBanner variant="error" onRetry={live.retry}>
                   Không tải được công việc. {live.error.message}
-                </p>
+                </AlertBanner>
               )}
               {issues.map((source) => (
-                <div key={source.id} className="work-inbox-alert" role="alert">
-                  <TriangleAlert size={16} aria-hidden="true" />
-                  <p>
-                    <strong>{source.label}</strong>
-                    <br />
-                    {source.error}
-                  </p>
-                  <Link to={source.path}>Mở danh sách nguồn</Link>
-                </div>
+                <AlertBanner
+                  key={source.id}
+                  variant="warning"
+                  title={source.label}
+                  action={
+                    <Link className="work-inbox-issue-link" to={source.path}>
+                      Mở danh sách nguồn
+                    </Link>
+                  }
+                >
+                  {source.error}
+                </AlertBanner>
               ))}
               {limited.length > 0 && (
                 <details className="work-inbox-sources">
@@ -272,15 +411,16 @@ export default function WorkInbox({ overview }) {
               )}
             </div>
             {loading ? (
-              <p className="work-inbox-state" role="status">
-                Đang tải công việc…
-              </p>
+              <SkeletonTable rows={6} columns={5} label="Đang tải công việc…" />
             ) : items.length > 0 ? (
               <>
                 <WorkInboxTable
                   items={items.slice((safePage - 1) * pageSize, safePage * pageSize)}
                   label={label}
-                  returnTo={location.pathname + location.search}
+                  returnTo={returnTo}
+                  sort={sort}
+                  onSortChange={setSort}
+                  onQuickInspect={(row) => setQuickId(row.id)}
                 />
                 {items.length > pageSize && (
                   <Pagination
@@ -307,6 +447,92 @@ export default function WorkInbox({ overview }) {
             )}
           </Panel>
         </div>
+      )}
+
+      {quickRow && (
+        <SideDrawer
+          size="md"
+          title={quickRow.title}
+          subtitle={quickRow.kind}
+          badges={
+            <Badge
+              tone={
+                statusTone(quickRow) === 'rejected'
+                  ? 'red'
+                  : statusTone(quickRow) === 'completed'
+                    ? 'green'
+                    : statusTone(quickRow) === 'actionable'
+                      ? 'orange'
+                      : 'neutral'
+              }
+            >
+              {statusLabel(quickRow.status)}
+            </Badge>
+          }
+          positionLabel={`${quickIndex + 1} / ${items.length}`}
+          prevAction={{
+            disabled: quickIndex <= 0,
+            onClick: () => setQuickId(items[quickIndex - 1].id),
+          }}
+          nextAction={{
+            disabled: quickIndex >= items.length - 1,
+            onClick: () => setQuickId(items[quickIndex + 1].id),
+          }}
+          onClose={() => setQuickId(null)}
+          footer={
+            <>
+              <Button type="button" onClick={() => setQuickId(null)}>
+                Đóng
+              </Button>
+              <Link
+                className="button-root button-primary"
+                to={quickRow.path}
+                state={{ returnTo }}
+                onClick={() => setQuickId(null)}
+              >
+                {quickRow.recordId != null ? 'Mở hồ sơ đầy đủ' : 'Mở danh sách'}
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </>
+          }
+        >
+          <dl className="work-inbox-drawer-meta">
+            <div>
+              <dt>Loại công việc</dt>
+              <dd>{quickRow.kind}</dd>
+            </div>
+            <div>
+              <dt>Người phụ trách / đơn vị</dt>
+              <dd>{quickRow.owner || '—'}</dd>
+            </div>
+            <div>
+              <dt>Trạng thái hiện tại</dt>
+              <dd>{statusLabel(quickRow.status)}</dd>
+            </div>
+            <div>
+              <dt>Hạn hồ sơ</dt>
+              <dd>
+                {quickRow.due ? (
+                  <span className="work-inbox-deadline" data-past={quickRow.due.hasPassed && quickRow.bucket !== 'completed'}>
+                    {quickRow.due.text}
+                    {quickRow.due.hasPassed && quickRow.bucket !== 'completed' ? ' (Hạn đã qua)' : ''}
+                  </span>
+                ) : (
+                  'Chưa có hạn'
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Nguồn dữ liệu</dt>
+              <dd>{quickRow.source || 'API'}</dd>
+            </div>
+          </dl>
+          {quickRow.due?.hasPassed && quickRow.bucket !== 'completed' && (
+            <AlertBanner variant="warning" className="work-inbox-drawer-alert">
+              Hồ sơ đã quá hạn xử lý. Nên mở hồ sơ đầy đủ để rà soát và phản hồi sớm.
+            </AlertBanner>
+          )}
+        </SideDrawer>
       )}
     </FeatureWorkspace>
   );

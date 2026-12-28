@@ -1,0 +1,104 @@
+@reference '../../../index.css';
+
+@layer components {
+  .data-table-root {
+    container-type: inline-size;
+    min-width: 0;
+  }
+
+  .data-table-controls {
+    @apply flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-y border-border bg-[#f8fafc];
+  }
+
+  .data-table-controls-left,
+  .data-table-controls-right {
+    @apply flex flex-wrap items-center gap-3;
+  }
+
+  .data-table-density {
+    @apply inline-flex items-center rounded-lg border border-[#d6dee8] bg-white p-0.5;
+  }
+
+  .data-table-density button {
+    @apply border-0 bg-transparent px-2.5 py-1 rounded-md text-[12px] font-medium text-[#52647c];
+  }
+
+  .data-table-density button[aria-pressed='true'] {
+    @apply bg-[#fff1e4] text-[#a9430d] font-semibold;
+  }
+
+  .data-table-pagesize {
+    @apply inline-flex items-center gap-2 text-[12px] font-medium text-[#52647c];
+  }
+
+  .data-table-pagesize select {
+    @apply h-8 px-2 text-[12px];
+  }
+
+  .data-table-batch-bar {
+    @apply flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 bg-[#fff4eb] border-b border-[#f0d2bc] text-[13px] text-[#7d340d];
+  }
+
+  .data-table-batch-actions {
+    @apply flex flex-wrap items-center gap-2;
+  }
+
+  .data-table-scroll {
+    overflow-x: auto;
+    max-width: 100%;
+  }
+
+  .data-table {
+    @apply w-full border-collapse text-left;
+  }
+
+  .data-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #f1f5fa;
+    color: #35465e;
+    font-size: 12px;
+    font-weight: 600;
+    border-bottom: 1px solid #d5dee9;
+    padding: 12px;
+    vertical-align: middle;
+  }
+
+  .data-table tbody td {
+    padding: 13px 12px;
+    border-bottom: 1px solid #e4ebf2;
+    font-size: 13px;
+    color: #27364b;
+    vertical-align: middle;
+  }
+
+  .data-table-compact .data-table thead th {
+    padding-block: 8px;
+  }
+
+  .data-table-compact .data-table tbody td {
+    padding-block: 8px;
+  }
+
+  .data-table tbody tr:hover {
+    background: #f7faff;
+  }
+
+  .data-table-check-col {
+    width: 40px;
+    text-align: center;
+  }
+
+  .data-table-sort-btn {
+    @apply inline-flex items-center gap-1.5 border-0 bg-transparent p-0 font-semibold text-inherit text-left cursor-pointer;
+  }
+
+  .data-table-sort-btn:hover {
+    @apply text-[#a9430d];
+  }
+
+  .data-table-sort-idle {
+    @apply opacity-55;
+  }
+}

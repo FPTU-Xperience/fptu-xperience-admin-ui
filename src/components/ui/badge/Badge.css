@@ -2,34 +2,34 @@
 
 @layer components {
   .badge-root {
-    @apply inline-flex items-center gap-[5px] rounded-sm px-[7px] py-1 text-[10px] 3xl:text-[11px] font-medium whitespace-nowrap leading-[1.5];
+    @apply inline-flex items-center gap-[5px] rounded-md px-2 py-1 text-[12px] font-semibold whitespace-nowrap leading-[1.4];
   }
 
   .badge-neutral {
-    @apply bg-[#f2f3f5] text-[#788290];
+    @apply bg-[#eef2f6] text-[#374e69];
   }
 
   .badge-orange {
-    @apply bg-[#fff0e5] text-[#b16b36];
+    @apply bg-[#fff1e4] text-[#914008];
   }
 
   .badge-green {
-    @apply bg-[#edf8f2] text-green;
+    @apply bg-[#e7f6ed] text-[#1f5f40];
   }
 
   .badge-blue {
-    @apply bg-[#eef4fd] text-[#4d78a6];
+    @apply bg-[#eaf2fd] text-[#255387];
   }
 
   .badge-purple {
-    @apply bg-[#f4eefb] text-[#8763aa];
+    @apply bg-[#f3ecfc] text-[#613d8c];
   }
 
   .badge-red {
-    @apply bg-[#fff0ee] text-[#d06b63];
+    @apply bg-[#fdf0ee] text-[#a22f27];
   }
 
   .badge-dot {
-    @apply w-1 h-1 rounded-full bg-current;
+    @apply w-1.5 h-1.5 rounded-full bg-current shrink-0;
   }
 }

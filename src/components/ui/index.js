@@ -12,3 +12,7 @@ export { Modal } from './modal/Modal.jsx';
 export { Pagination } from './pagination/Pagination.jsx';
 export { RadarChart } from './radar-chart/RadarChart.jsx';
 export { DonutChart } from './donut-chart/DonutChart.jsx';
+export { SideDrawer } from './side-drawer/SideDrawer.jsx';
+export { DataTable } from './data-table/DataTable.jsx';
+export { SkeletonLine, SkeletonStatGrid, SkeletonTable } from './skeleton/Skeleton.jsx';
+export { AlertBanner } from './alert-banner/AlertBanner.jsx';

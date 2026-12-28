@@ -33,6 +33,20 @@ export function createImplementedContracts(api) {
         body.set('expectedRosterVersion', version);
         return api.upload(`${semester(id)}/roster-imports/preview`, body, { campusCode });
       },
+      previewRows: (id, rows, version, campusCode) => {
+        if (!Array.isArray(rows) || rows.length === 0 || rows.length > 10000)
+          throw new Error('Danh sách cần có từ 1 đến 10.000 dòng sinh viên.');
+        return api.post(
+          `${semester(id)}/roster-imports/preview`,
+          {
+            schemaVersion: 1,
+            mode: 'replace',
+            expectedRosterVersion: version,
+            rows,
+          },
+          { campusCode },
+        );
+      },
       commit: (id, preview, campusCode, key) =>
         mutation(
           `${semester(id)}/roster-imports/${encodeURIComponent(preview.importId)}/commit`,
