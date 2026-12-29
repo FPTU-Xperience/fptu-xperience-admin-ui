@@ -1,10 +1,12 @@
-import { reportDecision, reportPage, reportType } from '../utils/report-workflow.js';
+import { normalize } from '../utils/format.js';
+import { reportDecision, reportPage, reportTitle, reportType } from '../utils/report-workflow.js';
 
 export function createReportWorkflows(client, write) {
   return {
     async list(params) {
-      const { type, types, ...query } = params;
-      if (!type && !types?.length)
+      const { type, types, search, ...query } = params;
+      const term = normalize(search);
+      if (!type && !types?.length && !term)
         return reportPage(await client.reports.list(query), params.pageSize);
       // The current API only filters an exact tag. CLUB_ACTIVITY tags contain an activity ID.
       // Traverse server pages before filtering so counts/paging do not hide matching reports.
@@ -26,9 +28,11 @@ export function createReportWorkflows(client, write) {
       } while ((page - 1) * 100 < total);
       if (new Set(items.map((row) => row.id)).size !== items.length)
         throw new Error('Danh sách đã thay đổi. Vui lòng tải lại.');
-      items = items.filter((row) =>
-        type ? reportType(row) === type : types.includes(reportType(row)),
-      );
+      items = items.filter((row) => {
+        const kind = reportType(row);
+        const matchesType = type ? kind === type : !types?.length || types.includes(kind);
+        return matchesType && (!term || normalize(reportTitle(row)).includes(term) || String(row.id).includes(term));
+      });
       return reportPage(
         {
           items: items.slice((params.page - 1) * params.pageSize, params.page * params.pageSize),

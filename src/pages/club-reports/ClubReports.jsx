@@ -1,6 +1,6 @@
 import './ClubReports.css';
 import '../../components/operations/Operations.css';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -14,8 +14,8 @@ import {
   reportTitle,
   reportType,
 } from '../../utils/report-workflow.js';
-import { date } from '../../utils/format.js';
-import { Badge, Button, Field, PageHeader, Panel } from '../../components/ui/index.js';
+import { date, normalize } from '../../utils/format.js';
+import { Badge, Button, Field, PageHeader, Panel, SearchBox } from '../../components/ui/index.js';
 import {
   OperationState,
   PageNavigation,
@@ -41,6 +41,14 @@ export function ClubReports({
     `${user?.id}:report-clubs:${fixedClubId || 'all'}`,
   );
   const page = Math.max(1, parseInt(search.get('page'), 10) || 1);
+  const query = search.get('reportQuery') || '';
+  const term = normalize(query);
+  const [settledTerm, setSettledTerm] = useState(term);
+  useEffect(() => {
+    if (term === settledTerm) return;
+    const timeout = setTimeout(() => setSettledTerm(term), 250);
+    return () => clearTimeout(timeout);
+  }, [term, settledTerm]);
   const requestedStatus = search.get('status');
   const status = requestedStatus === '' || Object.hasOwn(REPORT_STATUSES, requestedStatus)
     ? requestedStatus
@@ -69,12 +77,14 @@ export function ClubReports({
     period,
     clubId,
     type,
+    ...(term && { search: term }),
     ...(types ? { types } : {}),
   };
-  const ready = !['idle', 'loading'].includes(semesterStatus);
+  const semesterReady = !['idle', 'loading'].includes(semesterStatus);
+  const ready = semesterReady && term === settledTerm;
   const result = useOperationQuery(
     () => (ready ? reportWorkflows.list(params) : null),
-    JSON.stringify([user?.id, params, ready]),
+    ready ? JSON.stringify([user?.id, params]) : 'waiting',
   );
   const previousSeason = useRef(season);
   useEffect(() => {
@@ -100,13 +110,13 @@ export function ClubReports({
         { replace: true },
       );
   }, [result.data, page]);
-  const update = (key, value) => {
+  const update = (key, value, options) => {
     setSearch((previous) => {
       const next = new URLSearchParams(previous);
       value || key === 'status' ? next.set(key, value) : next.delete(key);
       next.delete('page');
       return next;
-    });
+    }, options);
   };
   const rows = result.data?.items || [];
   return (
@@ -158,6 +168,13 @@ export function ClubReports({
       )}
       <Panel>
         <div className="club-reports-content">
+          <SearchBox
+            className="club-reports-search"
+            label="Tìm báo cáo"
+            placeholder="Tìm tiêu đề hoặc mã báo cáo…"
+            value={query}
+            onChange={(value) => update('reportQuery', value, { replace: true })}
+          />
           <Field label="Trạng thái">
             <select value={status} onChange={(event) => update('status', event.target.value)}>
               <option value="">Tất cả trạng thái đang lưu hành</option>
@@ -225,12 +242,12 @@ export function ClubReports({
             )}
           </div>
         </div>
-        {!ready ? (
+        {!semesterReady ? (
           <p role="status" className="club-reports-description-2">
             Đang tải học kỳ…
           </p>
         ) : (
-          <OperationState {...result} empty={!rows.length} onRetry={result.retry}>
+          <OperationState {...result} loading={!ready || result.loading} empty={!rows.length} onRetry={result.retry}>
             <ul className="club-reports-list">
               {rows.map((row) => (
                 <li key={row.id}>

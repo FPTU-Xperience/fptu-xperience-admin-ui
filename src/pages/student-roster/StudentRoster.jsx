@@ -6,9 +6,11 @@ import {
   Download,
   FileSpreadsheet,
   FileUp,
+  KeyRound,
   RefreshCw,
   Search,
   UserCheck,
+  UserPlus,
   Users,
   UserX,
   X,
@@ -40,6 +42,7 @@ import {
   downloadRosterExcelTemplate,
   readRosterWorkbook,
 } from '../../utils/roster-excel.js';
+import { StudentEnrollmentModal } from './StudentEnrollmentModal.jsx';
 
 const contracts = createImplementedContracts(api);
 const number = new Intl.NumberFormat('vi-VN');
@@ -219,6 +222,7 @@ export function StudentRoster() {
   const [operation, setOperation] = useState(null);
   const [exportFormat, setExportFormat] = useState(null);
   const [templateBusy, setTemplateBusy] = useState(false);
+  const [enrollment, setEnrollment] = useState(null);
   const [listError, setListError] = useState('');
   const [importError, setImportError] = useState('');
   const [exportError, setExportError] = useState('');
@@ -247,6 +251,7 @@ export function StudentRoster() {
   const busy = Boolean(operation);
   const exporting = Boolean(exportFormat);
 
+  const currentEnrollment = enrollment?.scope === scope ? enrollment : null;
   usePageBound(page, currentList?.totalPages, Boolean(currentList), setPage);
 
   useEffect(() => {
@@ -279,6 +284,7 @@ export function StudentRoster() {
     setImportError('');
     setExportError('');
     setNotice('');
+    setEnrollment(null);
     dragDepth.current = 0;
     setDragActive(false);
     return () => {
@@ -487,8 +493,17 @@ export function StudentRoster() {
           </div>
         ),
       },
+      {
+        key: 'account-actions',
+        label: 'Tài khoản',
+        render: (row) => row.canSetInitialPassword ? (
+          <Button type="button" icon={KeyRound} disabled={busy} onClick={() => setEnrollment({ scope, student: row })}>
+            Cấp mật khẩu lần đầu
+          </Button>
+        ) : '—',
+      },
     ],
-    [],
+    [busy, scope],
   );
 
   const hasFullCounts = typeof currentList?.totalRosterCount === 'number';
@@ -681,6 +696,11 @@ export function StudentRoster() {
               onClick={() => setRevision((x) => x + 1)}
             >
               Tải lại
+            </Button>
+            <Button type="button" icon={UserPlus} variant="primary" disabled={busy || !currentList} onClick={() => {
+              setEnrollment({ scope, version: currentList.version });
+            }}>
+              Thêm sinh viên
             </Button>
           </div>
         }
@@ -940,6 +960,29 @@ export function StudentRoster() {
             )}
           </div>
         </SideDrawer>
+      )}
+      {currentEnrollment && (
+        <StudentEnrollmentModal
+          student={currentEnrollment.student}
+          season={season}
+          campusName={campusAuthority.data?.campuses.find((item) => item.code === campus)?.name ?? campus}
+          onClose={() => setEnrollment(null)}
+          onSave={async (details, initialPassword, key) => {
+            const student = currentEnrollment.student;
+            try {
+              const result = student
+                ? await contracts.roster.setInitialPassword(season, student.userId, initialPassword, campus, key)
+                : await contracts.roster.addStudent(season, {
+                  ...details, initialPassword, expectedRosterVersion: currentEnrollment.version,
+                }, campus, key);
+              setRevision((x) => x + 1);
+              return result;
+            } catch (error) {
+              if (error.code === 'ROSTER_CHANGED') setRevision((x) => x + 1);
+              throw error;
+            }
+          }}
+        />
       )}
     </div>
   );

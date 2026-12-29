@@ -1,0 +1,11 @@
+.campus-recruitment { display: grid; gap: 16px; min-width: 0; }
+.campus-recruitment :is(h3, p) { margin: 0; overflow-wrap: anywhere; }
+.campus-recruitment fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 16px; }
+.campus-recruitment .campus-position, .campus-application { padding: 16px; border: 1px solid #dce4ef; border-radius: 12px; background: #f7f9fc; }
+.campus-position legend { padding-inline: 4px; font-weight: 600; }
+.campus-position-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+.campus-recruitment-heading, .campus-recruitment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.campus-recruitment-heading { justify-content: space-between; }
+.campus-recruitment-heading span { border-radius: 999px; background: #edf3fa; color: #304766; font-size: .85rem; padding: 4px 10px; }
+.campus-application { display: grid; gap: 12px; }
+.campus-recruitment-issue { color: #971b25; }

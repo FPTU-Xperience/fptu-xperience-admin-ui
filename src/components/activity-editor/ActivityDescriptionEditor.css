@@ -1,0 +1,39 @@
+.activity-description-editor { display: grid; min-width: 0; gap: 6px; }
+.activity-description-editor > span { color: #334155; font-size: 13px; font-weight: 600; }
+.activity-description-editor > span > span { color: #9f4210; }
+.activity-description-toolbar { display: flex; gap: 4px; flex-wrap: wrap; }
+.activity-description-toolbar button {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #dfe6ef;
+  border-radius: 6px;
+  background: #f7f9fc;
+  color: #334155;
+  font-weight: 700;
+  cursor: pointer;
+}
+.activity-description-toolbar button:hover { background: #fff1e6; }
+.activity-description-editor :is(button, [contenteditable]):focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
+.activity-description-input {
+  min-width: 0;
+  min-height: 128px;
+  max-height: 300px;
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.activity-description-input :is(ul, ol) { padding-inline-start: 24px; }
+.activity-description-input ul { list-style: disc; }
+.activity-description-input ol { list-style: decimal; }
+.activity-description-input :is(h1, h2, h3, h4) { font-size: 1.12em; font-weight: 700; }
+.activity-description-input a { color: #9a3412; text-decoration: underline; }
+.activity-description-input [data-editorial-file] { border-radius: 4px; padding: 2px 4px; background: #f1f5f9; }
+.activity-description-link { display: flex; gap: 8px; align-items: center; }
+.activity-description-link input { flex: 1; min-width: 0; }
+.activity-description-link button { color: #9a3412; white-space: nowrap; }
+.activity-description-editor small { color: #52647c; }

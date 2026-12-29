@@ -15,14 +15,23 @@
   gap: 8px;
 }
 
-.campus-activity-workspace > #campus-raw-funding > summary {
+.campus-activity-workspace #campus-raw-funding > summary {
   width: fit-content;
   color: var(--draft-muted);
   font-weight: 600;
   cursor: pointer;
 }
 
-.campus-activity-workspace > .campus-activity-draft {
+.campus-edit-panel:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+
+.campus-edit-panel[hidden] { display: none; }
+
+.campus-edit-panel > .campus-activity-draft {
   gap: 16px;
   align-items: stretch;
   border: 1px solid var(--draft-line);
@@ -31,6 +40,9 @@
   background: white;
   color: var(--draft-ink);
 }
+
+.campus-draft-resource-hint { color: var(--draft-muted); }
+.campus-draft-description { overflow-wrap: anywhere; white-space: pre-wrap; }
 
 .campus-draft-header {
   display: flex;

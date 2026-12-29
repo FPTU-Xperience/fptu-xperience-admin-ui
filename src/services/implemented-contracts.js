@@ -51,6 +51,11 @@ export function createImplementedContracts(api) {
     roster: {
       get: getRoster,
       exportRows: exportRosterRows,
+      addStudent: (id, student, campusCode, key) =>
+        mutation(`${semester(id)}/student-roster`, student, { campusCode }, key),
+      setInitialPassword: (id, userId, initialPassword, campusCode, key) =>
+        mutation(`${semester(id)}/student-roster/${encodeURIComponent(userId)}/initial-password`,
+          { initialPassword }, { campusCode }, key),
       preview: (id, file, version, campusCode) => {
         if (!/\.csv$/i.test(file.name) || file.size > 5 * 1024 * 1024)
           throw new Error('Chọn CSV UTF-8 tối đa 5 MB.');
