@@ -4,7 +4,7 @@ import { wholeImage } from './floor-plan-crop.js';
 
 const labels = { left: 'Trái', top: 'Trên', right: 'Phải', bottom: 'Dưới' };
 
-export default function FloorPlanCrop({ imageUrl, crop, onChange, onAnalyze }) {
+export default function FloorPlanCrop({ imageUrl, crop, onChange }) {
   const start = useRef(null);
   function point(event) {
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -14,8 +14,8 @@ export default function FloorPlanCrop({ imageUrl, crop, onChange, onAnalyze }) {
 
   return (
     <div className="booking-admin-crop">
-      <strong>Cắt ảnh sơ đồ</strong>
-      <small>Kéo để chọn phần sơ đồ, bỏ khung trang và chú thích bên ngoài.</small>
+      <strong>Cắt ảnh nếu cần</strong>
+      <small>Kéo để chọn vùng cần giữ, hoặc để nguyên khung nếu muốn lưu toàn bộ ảnh.</small>
       <div className="booking-admin-crop-stage"
         onPointerDown={(event) => {
           if (event.button !== 0) return;
@@ -39,17 +39,20 @@ export default function FloorPlanCrop({ imageUrl, crop, onChange, onAnalyze }) {
           width: `${crop.right - crop.left}%`, height: `${crop.bottom - crop.top}%`,
         }} />
       </div>
-      <div className="booking-admin-fields-grid">
-        {Object.entries(labels).map(([edge, label]) => (
-          <Field key={edge} label={`${label} (%)`}>
-            <input type="number" min="0" max="100" step="0.1" value={crop[edge]}
-              onChange={(event) => onChange({ ...crop, [edge]: event.target.valueAsNumber || 0 })} />
-          </Field>
-        ))}
-      </div>
+      <details className="booking-plan-json">
+        <summary>Chỉnh vùng cắt bằng số</summary>
+        <div className="booking-plan-crop-values">
+          {Object.entries(labels).map(([edge, label]) => (
+            <Field key={edge} label={`${label} (%)`}>
+              <input type="number" min="0" max="100" step="0.1" value={crop[edge]}
+                onChange={(event) => onChange({ ...crop, [edge]: event.target.valueAsNumber || 0 })} />
+            </Field>
+          ))}
+        </div>
+      </details>
       <div className="booking-admin-row">
-        <Button type="button" onClick={() => onChange(wholeImage)}>Đặt lại</Button>
-        <Button type="button" onClick={onAnalyze}>Cắt và phân tích sơ đồ</Button>
+        <Button type="button" disabled={Object.keys(labels).every((edge) => crop[edge] === wholeImage[edge])}
+          onClick={() => onChange(wholeImage)}>Dùng toàn bộ ảnh</Button>
       </div>
     </div>
   );

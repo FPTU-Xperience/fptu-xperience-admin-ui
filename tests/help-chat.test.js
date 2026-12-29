@@ -41,3 +41,27 @@ test('An aborted Admin help request is skipped, and target navigation is restric
   assert.equal(resolveAdminHelpTarget(true, { targetKey: 'affairs-work' }), null);
   assert.equal(resolveAdminHelpTarget(false, { targetKey: 'https://unknown.invalid' }), null);
 });
+
+test('Admin help no longer offers navigation to removed monitoring tabs', () => {
+  assert.equal(resolveAdminHelpTarget(false, { targetKey: 'affairs-kpi' }), null);
+  assert.equal(resolveAdminHelpTarget(false, { targetKey: 'affairs-reconcile' }), null);
+  assert.equal(
+    resolveAdminHelpTarget(false, { targetKey: 'affairs-anomalies' }),
+    '/ctsv/monitoring?view=anomalies',
+  );
+});
+
+test('Admin help keeps policy history and drops the retired effective-policy target', () => {
+  assert.equal(resolveAdminHelpTarget(false, { targetKey: 'affairs-policies' }), null);
+  assert.equal(
+    resolveAdminHelpTarget(false, { targetKey: 'affairs-policy-history' }),
+    '/ctsv/policies?view=history',
+  );
+  const result = askAdminHelp(
+    { request: (_path, { body }) => [body.screen, body.screenContext.tab] },
+    { pathname: '/ctsv/policies', search: '?view=effective' },
+    { message: 'Mục này làm gì?' },
+    new AbortController().signal,
+  );
+  assert.deepEqual(result, ['school-policies', 'history']);
+});

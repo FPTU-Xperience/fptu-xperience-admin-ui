@@ -474,14 +474,6 @@ export const api = {
   },
 
   // ---------------------------------------------------------------------------
-  // KPI
-  // ---------------------------------------------------------------------------
-  kpis: {
-    leaderboard: (params) => api.get('/api/kpis/leaderboard', params),
-    rules: () => api.get('/api/kpis/rules'),
-  },
-
-  // ---------------------------------------------------------------------------
   // Deadlines
   // ---------------------------------------------------------------------------
   deadlines: {
@@ -613,10 +605,6 @@ export const api = {
     // Benchmark (6+1 chiều)
     benchmarks: {
       list: (params) => api.get('/api/v1/student-affairs/benchmarks', params),
-      getActive: () => api.get('/api/v1/student-affairs/benchmarks/active'),
-      create: (payload) => api.post('/api/v1/student-affairs/benchmarks', payload),
-      update: (id, payload) => api.put(`/api/v1/student-affairs/benchmarks/${id}`, payload),
-      lock: (id) => api.post('/api/v1/student-affairs/benchmarks/${id}/lock'),
     },
     // Student radar
     students: {

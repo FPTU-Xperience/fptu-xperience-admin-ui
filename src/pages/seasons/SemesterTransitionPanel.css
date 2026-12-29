@@ -1,0 +1,235 @@
+.semester-rollover-workspace {
+  display: grid;
+  min-width: 0;
+  gap: 20px;
+}
+
+.semester-transition > .panel-header {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 16px;
+}
+
+.semester-transition-body {
+  display: grid;
+  gap: 20px;
+  padding: clamp(14px, 2.4vw, 22px);
+}
+
+.semester-transition-schedule,
+.semester-transition-checklist-heading,
+.semester-transition-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.semester-transition-schedule {
+  align-items: flex-start;
+}
+
+.semester-transition-schedule-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.semester-transition-dates {
+  display: grid;
+  flex: 1 1 440px;
+  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--workspace-line);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.semester-transition-dates > div {
+  position: relative;
+  min-width: 0;
+  padding: 12px 12px 12px 59px;
+}
+
+.semester-transition-dates > div + div {
+  border-inline-start: 1px solid var(--workspace-line);
+}
+
+.semester-transition-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #e7f0ff;
+  color: #285da1;
+}
+
+.semester-transition-dates .semester-transition-icon {
+  position: absolute;
+  inset: 50% auto auto 12px;
+  translate: 0 -50%;
+}
+
+.semester-transition-dates dt,
+.semester-transition-campus,
+.semester-transition-checklist > p,
+.semester-transition-checklist-heading > span,
+.semester-transition-actions p,
+.semester-rollover-club-note {
+  color: var(--workspace-muted);
+  font-size: 13px;
+}
+
+.semester-transition-dates dd {
+  font-size: 16px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.semester-transition-campus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 5px;
+}
+
+.semester-transition-checklist-heading h3 {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.semester-transition-checklist-heading strong {
+  color: var(--workspace-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.semester-transition-checklist > p {
+  max-width: 68ch;
+  margin-block: 4px 12px;
+}
+
+.semester-transition-requirements {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.semester-transition-requirements li {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--workspace-line);
+  border-radius: 9px;
+}
+
+.semester-transition-requirement-info {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  align-self: center;
+  min-width: 0;
+  gap: 4px 8px;
+}
+
+.semester-transition-requirement-info :is(a, strong) {
+  font-weight: 600;
+}
+
+.semester-transition-requirement-info a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #255387;
+}
+
+.semester-transition-requirement-info a:hover { text-decoration: underline; }
+.semester-transition-requirement-info svg { flex-shrink: 0; }
+
+.semester-transition-funding {
+  min-width: 0;
+  border: 1px solid var(--workspace-line);
+  border-radius: 9px;
+}
+
+.semester-transition-funding > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: inherit;
+  background: var(--color-surface);
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+}
+
+.semester-transition-funding > summary::-webkit-details-marker { display: none; }
+.semester-transition-funding > summary svg { flex-shrink: 0; }
+.semester-transition-funding > summary svg:last-child { margin-inline-start: auto; }
+.semester-transition-funding[open] > summary svg:last-child { rotate: 180deg; }
+.semester-transition-funding-body { padding: 12px; }
+
+.semester-transition-actions {
+  border-top: 1px solid var(--workspace-line);
+  padding-top: 14px;
+}
+
+.semester-transition-actions p { flex: 1 1 250px; }
+
+.semester-transition :is(summary, a):focus-visible {
+  outline: 2px solid var(--workspace-accent);
+  outline-offset: 2px;
+}
+
+.semester-rollover-club-picker {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.semester-rollover-club-picker > .field-root { flex: 1 1 230px; max-width: 100%; min-width: 0; }
+.semester-rollover-club-picker select { width: min(100%, 480px); }
+.semester-rollover-club-detail { min-width: 0; border-top: 1px solid var(--workspace-line); padding-top: 14px; }
+
+.semester-rollover-club-detail .club-continuity-preview {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  padding: 14px;
+  border: 1px solid var(--workspace-line);
+  border-radius: 9px;
+  background: var(--color-surface);
+}
+
+.semester-rollover-club-detail .club-continuity-preview > :is(h4, p, button) { grid-column: 1 / -1; }
+.semester-rollover-club-detail .club-continuity-preview > p { color: var(--workspace-muted); font-size: 13px; }
+.semester-rollover-club-detail .club-continuity-preview > button { justify-self: start; }
+
+@media (max-width: 600px) {
+  .feature-workspace:has(.semester-rollover-workspace) > .feature-workspace-tabs {
+    flex-wrap: wrap;
+    gap: 0 14px;
+  }
+
+  .semester-transition-dates,
+  .semester-transition-requirements { grid-template-columns: minmax(0, 1fr); }
+  .semester-transition-dates > div + div {
+    border-inline-start: 0;
+    border-top: 1px solid var(--workspace-line);
+  }
+  .semester-transition-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .semester-transition-actions p { flex: auto; }
+  .semester-rollover-club-detail .club-continuity-preview { grid-template-columns: minmax(0, 1fr); }
+}

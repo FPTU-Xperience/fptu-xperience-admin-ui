@@ -148,6 +148,45 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
   gap: .5rem;
 }
+.booking-plan-hint { color: var(--booking-admin-muted); font-size: .9rem; max-width: 68ch; }
+.booking-plan-workspace, .booking-plan-rooms, .booking-plan-unmapped {
+  display: grid;
+  gap: .65rem;
+  min-width: 0;
+  align-content: start;
+}
+.booking-plan-stage {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: clamp(.55rem, 2vw, 1rem);
+  border: 1px solid var(--booking-admin-border);
+  border-radius: .65rem;
+  background: var(--booking-admin-bg);
+}
+.booking-plan-rooms {
+  padding: .85rem;
+  border: 1px solid var(--booking-admin-border);
+  border-radius: .65rem;
+}
+.booking-plan-rooms h4, .booking-plan-unmapped h5 { font-weight: 650; }
+.booking-plan-rooms > button, .booking-plan-unmapped > button { justify-content: flex-start; text-align: start; }
+.booking-plan-unmapped { padding-top: .65rem; border-top: 1px solid var(--booking-admin-border); }
+.booking-plan-unmapped h5 { color: var(--booking-admin-muted); font-size: .85rem; }
+.booking-plan-json {
+  padding: .6rem .75rem;
+  border-radius: .65rem;
+  background: var(--booking-admin-bg);
+}
+.booking-plan-json summary { cursor: pointer; font-weight: 600; }
+.booking-plan-json summary:focus-visible { outline: 2px solid var(--workspace-accent, #b7400a); outline-offset: 2px; }
+.booking-plan-json[open] > .field-root { margin-top: .6rem; }
+.booking-plan-crop-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: .6rem; }
+.booking-plan-dialog .alert-banner-warning .booking-admin-checkbox { font-weight: 650; }
+.booking-plan-dialog input[type='file'] { height: auto; padding: .45rem .55rem; }
+@media (min-width: 1150px) {
+  .booking-plan-workspace[data-floor='true'] { grid-template-columns: minmax(0, 1fr) minmax(15rem, 25%); }
+}
 .booking-admin-plan {
   position: relative;
   width: fit-content;
@@ -161,7 +200,11 @@
   max-height: 60vh;
   border-radius: .5rem;
 }
-.booking-admin-plan[data-editable='true'] img { cursor: crosshair; }
+.booking-admin-plan[data-editable='true'] img {
+  cursor: crosshair;
+  touch-action: manipulation;
+  user-select: none;
+}
 .booking-admin-plan-pin {
   position: absolute;
   width: .65rem;
@@ -220,6 +263,16 @@
   overflow: auto;
   padding: .25rem;
 }
+.booking-admin-candidate {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: .45rem;
+  padding: .55rem;
+  border: 1px solid var(--booking-admin-border);
+  border-radius: .65rem;
+}
+.booking-admin-candidate > button { justify-self: start; text-align: start; }
 .booking-admin-plan-candidate {
   position: absolute;
   transform: translate(-50%, -50%);

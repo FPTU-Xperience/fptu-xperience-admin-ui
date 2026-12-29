@@ -1,6 +1,7 @@
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useEffect, useRef, useState } from 'react';
 import api from '../../services/api.js';
+import { Button, Field } from '../../components/ui/index.js';
 import '../feature-hubs/RawFundingPanel.css';
 
 const actions = {
@@ -42,7 +43,7 @@ function Plan({ plan }) {
     </div>
   );
 }
-export default function ClubContinuityPanel({ clubId, club, onChanged }) {
+export default function ClubContinuityPanel({ clubId, club, onChanged, embedded = false }) {
   const { season } = useWorkspace();
   const [state, setState] = useState({}),
     [revision, setRevision] = useState(0);
@@ -180,7 +181,7 @@ export default function ClubContinuityPanel({ clubId, club, onChanged }) {
   const semesters = state.semesters || [];
   return (
     <section className="raw-funding-panel" aria-label="Chuyển kỳ và kế nhiệm CLB">
-      <h3>Chuyển kỳ và kế nhiệm</h3>
+      {!embedded && <h3>Chuyển kỳ và kế nhiệm</h3>}
       {(error || state.error) && (
         <p role="alert">
           {error || state.error.message}{' '}
@@ -199,6 +200,7 @@ export default function ClubContinuityPanel({ clubId, club, onChanged }) {
       )}
       {club.isActive && (
         <form
+          className="club-continuity-preview"
           onSubmit={(event) => {
             event.preventDefault();
             write(
@@ -214,8 +216,7 @@ export default function ClubContinuityPanel({ clubId, club, onChanged }) {
           }}
         >
           <h4>Xem trước chuyển kỳ</h4>
-          <label>
-            Kỳ trước{' '}
+          <Field label="Kỳ trước">
             <select
               required
               value={from}
@@ -232,9 +233,8 @@ export default function ClubContinuityPanel({ clubId, club, onChanged }) {
                 </option>
               ))}
             </select>
-          </label>
-          <label>
-            Kỳ mới đang hoạt động{' '}
+          </Field>
+          <Field label="Kỳ mới đang hoạt động">
             <select
               required
               value={to}
@@ -253,14 +253,14 @@ export default function ClubContinuityPanel({ clubId, club, onChanged }) {
                   </option>
                 ))}
             </select>
-          </label>
+          </Field>
           <p>
-            Hai roster phải được chốt và thuộc hai kỳ liền nhau. Xem trước chưa thay đổi tư cách
+            Danh sách sinh viên của hai kỳ liền nhau phải được chốt. Xem trước chưa thay đổi tư cách
             thành viên.
           </p>
-          <button disabled={busy || !club.version || !from || !to || from === to}>
+          <Button type="submit" disabled={busy || !club.version || !from || !to || from === to}>
             Xem trước tác động
-          </button>
+          </Button>
         </form>
       )}
       {preview && (
