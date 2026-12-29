@@ -1,6 +1,23 @@
 import assert from 'node:assert/strict';
 
 export async function checkNoSimulation({ open, evaluate }) {
+  const monitoring = '/ctsv/monitoring';
+  const monitoringViews = ['engagement', 'anomalies'];
+  for (const [route, active] of [
+    [`${monitoring}?view=club-kpi`, 'engagement'],
+    [`${monitoring}?view=reconciliation`, 'engagement'],
+    ['/ctsv/experience-audit', 'engagement'],
+    [`${monitoring}?view=anomalies`, 'anomalies'],
+  ]) {
+    await open(route, 'staff', 1280, '', true);
+    const tabs = await evaluate(`[...document.querySelectorAll('.feature-workspace-tabs a')].map(a => ({
+      view: new URLSearchParams(a.hash.split('?')[1]).get('view'),
+      current: a.getAttribute('aria-current') === 'page',
+    }))`);
+    assert.deepEqual(tabs, monitoringViews.map((view) => ({ view, current: view === active })), route);
+  }
+  console.log('PASS monitoring tabs and fallback for retired deep links');
+
   const routes = [
     '/ctsv/work?view=actionable',
     '/ctsv/semesters?view=rollover',
@@ -8,7 +25,7 @@ export async function checkNoSimulation({ open, evaluate }) {
     '/ctsv/clubs?view=leadership',
     '/ctsv/activities?view=school',
     '/ctsv/activities?view=club&source=mock&record=mock-plan',
-    '/ctsv/monitoring?view=reconciliation&source=mock',
+    '/ctsv/monitoring?view=anomalies&source=mock',
     '/ctsv/clubs/1?view=activities&source=mock',
     '/ctsv/clubs/1?view=leadership',
     '/ctsv/clubs/1?view=bonus',

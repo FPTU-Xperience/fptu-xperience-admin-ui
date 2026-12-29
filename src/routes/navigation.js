@@ -43,13 +43,8 @@ export const featureTabs = {
   monitoring: [
     { id: 'engagement', label: 'Gắn kết sinh viên' },
     { id: 'anomalies', label: 'Bất thường' },
-    { id: 'reconciliation', label: 'Đối soát đóng góp' },
-    { id: 'club-kpi', label: 'KPI câu lạc bộ' },
   ],
-  policies: [
-    { id: 'effective', label: 'Chính sách hiệu lực' },
-    { id: 'history', label: 'Lịch sử phiên bản' },
-  ],
+  policies: [{ id: 'history', label: 'Lịch sử phiên bản' }],
   accounts: [{ id: 'accounts', label: 'Tài khoản' }],
   configuration: [
     { id: 'platform', label: 'Nền tảng' },
@@ -119,10 +114,10 @@ export const legacyRoutes = {
   '/ctsv/club-bonuses': '/ctsv/clubs?view=bonus',
   '/ctsv/engagement': '/ctsv/monitoring?view=engagement',
   '/ctsv/quests': '/ctsv/activities?view=quests',
-  '/ctsv/rubrics': '/ctsv/policies?view=effective',
+  '/ctsv/rubrics': '/ctsv/policies?view=history',
   '/ctsv/seasons': '/ctsv/semesters?view=periods',
   '/ctsv/anomalies': '/ctsv/monitoring?view=anomalies',
-  '/ctsv/experience-audit': '/ctsv/monitoring?view=reconciliation&source=api',
+  '/ctsv/experience-audit': '/ctsv/monitoring?view=engagement',
   '/admin/roles': '/admin/accounts?view=accounts',
   '/admin/integrations': '/admin/configuration?view=identity',
   '/admin/settings': '/admin/configuration?view=platform',

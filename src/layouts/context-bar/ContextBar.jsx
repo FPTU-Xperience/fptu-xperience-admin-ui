@@ -3,11 +3,14 @@ import { CalendarDays } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
+import { useFeatureView } from '../../components/workflow/feature-workspace/FeatureWorkspace.jsx';
+import { featureTabs } from '../../routes/navigation.js';
 
 export default function ContextBar({ admin, season, onSeasonChange }) {
   const { state, semesterStatus, retrySemesters } = useWorkspace();
   const { pathname } = useLocation();
   const [params, setParams] = useSearchParams();
+  const monitoringView = useFeatureView(featureTabs.monitoring);
   const schoolActivities = pathname === '/ctsv/activities' && params.get('view') === 'school';
   const pendingSchoolSeason = useRef(null);
   useEffect(() => {
@@ -22,7 +25,7 @@ export default function ContextBar({ admin, season, onSeasonChange }) {
     onSeasonChange(nextSeason);
   }, [schoolActivities, params, onSeasonChange]);
   const changeSeason = (value) => {
-    const engagement = pathname === '/ctsv/monitoring' && (!params.get('view') || params.get('view') === 'engagement');
+    const engagement = pathname === '/ctsv/monitoring' && monitoringView === 'engagement';
     if (engagement && params.has('season')) {
       const next = new URLSearchParams(params);
       next.set('season', value);

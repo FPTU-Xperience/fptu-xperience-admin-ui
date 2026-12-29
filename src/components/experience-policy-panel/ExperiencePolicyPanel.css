@@ -8,8 +8,4 @@
   .experience-policy-panel-card {
     @apply border-t py-3;
   }
-
-  .experience-policy-panel-fieldset {
-    @apply grid gap-4 sm:grid-cols-2;
-  }
 }

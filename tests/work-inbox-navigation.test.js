@@ -7,6 +7,7 @@ import {
   featureTabs,
   legacyDestination,
   navigationItemFor,
+  searchNavigationFor,
 } from '../src/routes/navigation.js';
 
 test('navigation has seven CTSV and four admin groups; old filters and links retain their owner', () => {
@@ -26,6 +27,35 @@ test('navigation has seven CTSV and four admin groups; old filters and links ret
   );
   assert.equal(navigationItemFor('/ctsv/reports/42').path, '/ctsv/activities');
   assert.equal(new Set(featureTabs.clubs.map((t) => t.id)).size, featureTabs.clubs.length);
+});
+
+test('monitoring navigation exposes only engagement and anomalies', () => {
+  const path = '/ctsv/monitoring';
+  const links = [`${path}?view=engagement`, `${path}?view=anomalies`];
+  assert.deepEqual(navigationItemFor(path).tabs.map(({ id }) => id), ['engagement', 'anomalies']);
+  assert.deepEqual(
+    searchNavigationFor(false)
+      .map((item) => item.path)
+      .filter((item) => item.startsWith(`${path}?`)),
+    links,
+  );
+  assert.equal(
+    legacyDestination('/ctsv/experience-audit', '?view=reconciliation&source=api'),
+    links[0],
+  );
+});
+
+test('policy navigation exposes only version history and redirects the old rubrics route', () => {
+  const path = '/ctsv/policies';
+  const history = `${path}?view=history`;
+  assert.deepEqual(navigationItemFor(path).tabs, [{ id: 'history', label: 'Lịch sử phiên bản' }]);
+  assert.deepEqual(
+    searchNavigationFor(false)
+      .map((item) => item.path)
+      .filter((item) => item.startsWith(`${path}?`)),
+    [history],
+  );
+  assert.equal(legacyDestination('/ctsv/rubrics', '?view=effective&source=api'), history);
 });
 
 test('the work inbox preserves source failures and never turns an API error into a mock API row', async () => {

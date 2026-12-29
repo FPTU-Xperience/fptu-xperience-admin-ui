@@ -20,7 +20,6 @@ import { ClubReports } from '../club-reports/ClubReports.jsx';
 import { ClubRequests } from '../club-requests/ClubRequests.jsx';
 import { Engagement } from '../engagement/Engagement.jsx';
 import { Anomalies } from '../anomalies/Anomalies.jsx';
-import { ExperienceReconciliation } from '../experience-reconciliation/ExperienceReconciliation.jsx';
 import { Quests } from '../quests/Quests.jsx';
 import { semesterBenchmarks } from '../../utils/semester-policy.js';
 import Accounts from '../accounts/Accounts.jsx';
@@ -38,7 +37,6 @@ import ActivityBookingDesk from './ActivityBookingDesk.jsx';
 import AcademicCalendar from '../seasons/AcademicCalendar.jsx';
 import SemesterTransitionPanel from '../seasons/SemesterTransitionPanel.jsx';
 import VerificationAssignmentsPanel from '../../components/verification-assignments-panel/VerificationAssignmentsPanel.jsx';
-import ClubKpi from './ClubKpi.jsx';
 import ClubFinanceReview from './ClubFinanceReview.jsx';
 
 export function SemesterHub() {
@@ -60,10 +58,10 @@ export function SemesterHub() {
       {active === 'deadlines' && <Seasons section="deadlines" />}
       {active === 'students' && <StudentRoster />}
       {active === 'rollover' && (
-        <>
+        <div className="semester-rollover-workspace">
           <SemesterTransitionPanel campusWorkspace />
-          <ClubOperations />
-        </>
+          <ClubOperations rolloverWorkspace />
+        </div>
       )}
     </FeatureWorkspace>
   );
@@ -149,23 +147,21 @@ export function MonitoringHub() {
   return (
     <FeatureWorkspace
       title="Theo dõi & đối soát"
-      description="Đi từ chỉ số tổng hợp đến hồ sơ nguồn, minh chứng và bút toán liên quan."
+      description="Theo dõi mức độ gắn kết của sinh viên và kiểm tra các trường hợp bất thường."
       tabs={tabs}
       active={active}
     >
       {active === 'engagement' && <Engagement />}
       {active === 'anomalies' && <Anomalies />}
-      {active === 'reconciliation' && <ExperienceReconciliation />}
-      {active === 'club-kpi' && <ClubKpi />}
     </FeatureWorkspace>
   );
 }
-function PolicyRecords({ historyOnly }) {
+function PolicyHistory() {
   const { user } = useAuth(),
     { season } = useWorkspace();
   const result = useOperationQuery(
     async () => semesterBenchmarks(await api.studentAffairs.benchmarks.list(), season),
-    `${user?.id}:active-policy-benchmark:${season}`,
+    `${user?.id}:policy-history:${season}`,
   );
   if (result.loading) return <p role="status">Đang tải chính sách…</p>;
   if (result.error)
@@ -189,12 +185,7 @@ function PolicyRecords({ historyOnly }) {
     <div className="feature-hubs-section">
       <p className="feature-hubs-note">Học kỳ đang xem: {season}</p>
       {result.data.map((record) => (
-        <ExperiencePolicyPanel
-          key={record.id}
-          benchmarkId={record.id}
-          onChanged={result.retry}
-          historyOnly={historyOnly}
-        />
+        <ExperiencePolicyPanel key={record.id} benchmarkId={record.id} />
       ))}
     </div>
   );
@@ -205,11 +196,11 @@ export function PoliciesHub() {
   return (
     <FeatureWorkspace
       title="Thang điểm & chính sách"
-      description="Tra cứu chính sách theo học kỳ và lịch sử các phiên bản đã phê duyệt."
+      description="Tra cứu các phiên bản chính sách đã phê duyệt theo học kỳ."
       tabs={tabs}
       active={active}
     >
-      <PolicyRecords key={active} historyOnly={active === 'history'} />
+      <PolicyHistory />
     </FeatureWorkspace>
   );
 }
@@ -244,7 +235,7 @@ export function ConfigurationHub() {
       {active === 'verifiers' ? (
         <VerificationAssignmentsPanel />
       ) : active === 'campus-maps' ? (
-        <ActivityBookingDesk mapsOnly />
+        <ActivityBookingDesk mapsOnly showAttendanceLocations />
       ) : (
         <SystemSettings
           key={active}

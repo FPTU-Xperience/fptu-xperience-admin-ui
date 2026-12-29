@@ -218,7 +218,7 @@ export const api = {
   deadlines: { list: async () => [] },
   studentAffairs: {
     declarations: { list: async () => ({ items: [], totalPages: 1 }) },
-    benchmarks: { getActive: async () => null },
+    benchmarks: { list: async () => [] },
     quests: { list: async () => [] },
     anomalies: { list: async () => [] },
     ledger: { list: async () => [] },
@@ -226,32 +226,7 @@ export const api = {
     radar: { overview: async () => null },
   },
   admin: { health: { stats: async () => ({}) }, settings: { get: async () => ({}) } },
-  async get(path) {
-    if (path.startsWith('/api/contributions/'))
-      return {
-        contribution: {
-          id: 'qa-contribution',
-          userId: 3,
-          title: 'Nguồn đóng góp kiểm thử',
-          rawPoints: 50,
-          status: 'APPROVED',
-          sourceType: 'CLUB',
-          semesterId: 'FALL2026',
-        },
-        decisions: [],
-        ledgerEffects: [
-          {
-            id: 1,
-            effectType: 'AWARD',
-            deltaAmount: 50,
-            policyVersion: 'qa-policy',
-            formulaVersion: 'v1',
-            recordedAt: '2026-10-18T04:00:00Z',
-          },
-        ],
-      };
-    return [];
-  },
+  get: async () => [],
   notifications: { list: async () => [] },
   downloadBlob: download,
 };

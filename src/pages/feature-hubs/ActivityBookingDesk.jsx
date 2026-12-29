@@ -5,7 +5,8 @@ import { useCampusScope } from '../../hooks/useCampusScope.js';
 import { selectedCampus } from '../../services/campus-scope.js';
 import api from '../../services/api.js';
 import { Button, Field, Modal, Panel } from '../../components/ui/index.js';
-import CampusBookingMaps, { FloorPlan, FloorPlanDialog } from './CampusBookingMaps.jsx';
+import CampusBookingMaps, { FloorPlan, FloorPlanDialog, layoutKey } from './CampusBookingMaps.jsx';
+import { describeRoomCodeConflict } from './floor-plan-room-mapping.js';
 import './ActivityBookingDesk.css';
 
 const base = '/api/activity-bookings';
@@ -30,7 +31,8 @@ const issues = {
   INVALID_ROOM_MAPPING: 'Kiểm tra mã phòng, tên, loại và tọa độ trong tệp danh sách.',
   MEDIA_ATTACHMENT_REJECTED: 'Không thể xác minh ảnh đã tải lên. Kiểm tra ảnh rồi thử lại.',
 };
-const describe = (issue) => issues[issue.code] || issue.message || 'Không thể xử lý dữ liệu đặt chỗ.';
+const describe = (issue) => issue.code === 'ROOM_CODE_IN_USE' ? describeRoomCodeConflict(issue)
+  : issues[issue.code] || issue.message || 'Không thể xử lý dữ liệu đặt chỗ.';
 const dateTime = (value) => new Intl.DateTimeFormat('vi-VN', {
   timeZone: timezone, dateStyle: 'short', timeStyle: 'short',
 }).format(new Date(value));
@@ -354,8 +356,8 @@ function CatalogDialog({ path, editor, attendanceLocations, onClose, onSaved }) 
                     )}
                   </div>
                   <small role="status">{draft
-                    ? `Bấm lần lượt vào các góc trên ảnh (3–12 điểm). Đã đặt ${draft.length} điểm.`
-                    : area ? 'Phòng có vùng bấm trên sơ đồ.' : 'Vẽ vùng theo viền phòng hoặc bấm vào ảnh để đặt một ghim.'}</small>
+                    ? `Bấm hoặc chạm từng góc theo viền phòng, không kéo (3–12 điểm). Đã đặt ${draft.length} điểm.`
+                    : area ? 'Phòng có vùng bấm trên sơ đồ.' : 'Chọn Vẽ vùng phòng để đặt từng góc, hoặc bấm vào ảnh để đặt một ghim.'}</small>
                   <FloorPlan imageUrl={layout.imageUrl} draft={draft}
                     onPosition={draft ? drawCorner : area ? undefined : ({ x, y }) => setPoint({ x: Math.round(x), y: Math.round(y) })}
                     rooms={draft ? [] : [{ code: 'room', planArea: area, planX: point.x === '' ? null : point.x,
@@ -373,7 +375,7 @@ function CatalogDialog({ path, editor, attendanceLocations, onClose, onSaved }) 
   );
 }
 
-function CampusDesk({ campus, userId, mapsOnly }) {
+function CampusDesk({ campus, userId, mapsOnly, showAttendanceLocations }) {
   const [view, setView] = useState('queue');
   const [week, setWeek] = useState(thisWeek);
   const [filter, setFilter] = useState('');
@@ -383,12 +385,18 @@ function CampusDesk({ campus, userId, mapsOnly }) {
   const [open, setOpen] = useState(null);
   const [editor, setEditor] = useState(null);
   const [notice, setNotice] = useState('');
+  const [planChoice, setPlanChoice] = useState('');
+  const [recentImage, setRecentImage] = useState(null);
   const path = `${base}/campuses/${encodeURIComponent(campus)}`;
   const reload = () => setRevision((value) => value + 1);
-  const saved = (message) => {
+  const saved = (message, plan) => {
     setOpen(null);
     setEditor(null);
     setNotice(message);
+    if (plan) {
+      setPlanChoice(layoutKey(plan.layout));
+      if (plan.image) setRecentImage(plan.image);
+    }
     reload();
   };
   useEffect(() => {
@@ -429,7 +437,8 @@ function CampusDesk({ campus, userId, mapsOnly }) {
           <p>{cutoff ? `${weekdays[cutoff.cutoffDay - 1]}, ${cutoff.cutoffTime.slice(0, 5)} của tuần liền trước (giờ Việt Nam)` : 'Cơ sở chưa cấu hình hạn nhận.'}</p></div>
         <Button onClick={() => setEditor({ kind: 'cutoff', item: cutoff })}>Cấu hình hạn nhận</Button>
       </div>}
-      {mapsOnly ? data && <CampusBookingMaps campus={campus} data={data} setEditor={setEditor} /> : view === 'queue' ? (
+      {mapsOnly ? data && <CampusBookingMaps campus={campus} data={data} setEditor={setEditor} choice={planChoice} setChoice={setPlanChoice}
+        showAttendanceLocations={showAttendanceLocations} /> : view === 'queue' ? (
         <section className="booking-admin-queue" aria-label="Hàng đợi theo tuần">
           <div className="booking-admin-toolbar booking-admin-week">
             <div className="booking-admin-row">
@@ -498,8 +507,11 @@ function CampusDesk({ campus, userId, mapsOnly }) {
         setOpen(null);
         reload();
       }} onSaved={saved} />}
-      {editor?.kind === 'floor-plan'
-        ? <FloorPlanDialog path={path} editor={editor} userId={userId} describe={describe} onClose={() => setEditor(null)} onSaved={saved} />
+      {['floor-plan', 'room-mapping'].includes(editor?.kind)
+        ? <FloorPlanDialog key={`${editor.kind}:${editor.item ? layoutKey(editor.item) : 'new'}`} path={path}
+          editor={{ ...editor, image: recentImage?.url === editor.item?.imageUrl ? recentImage : null }}
+          layouts={data?.layouts ?? []} venues={data?.venues ?? []} userId={userId} describe={describe} onClose={() => setEditor(null)} onSaved={saved}
+          onEditExisting={(item) => setEditor({ kind: 'floor-plan', item })} />
         : editor && <CatalogDialog path={path} editor={editor} attendanceLocations={data?.attendanceLocations}
           onClose={() => setEditor(null)} onSaved={saved} />}
     </div>
@@ -547,14 +559,14 @@ export function ApplicationBooking({ booking, location }) {
   </section>;
 }
 
-export default function ActivityBookingDesk({ mapsOnly = false }) {
+export default function ActivityBookingDesk({ mapsOnly = false, showAttendanceLocations = false }) {
   const { user } = useAuth();
   const scope = useCampusScope(user);
   const [choice, setChoice] = useState('');
   const campus = selectedCampus(scope.data, choice);
   return (
     <Panel title={mapsOnly ? 'Sơ đồ và phòng' : 'Đặt địa điểm và thiết bị'}
-      description={mapsOnly ? 'Tải ảnh theo tầng và gắn vị trí phòng để CLB chọn khi tạo booking.'
+      description={mapsOnly ? 'Lưu ảnh từng tầng và gắn phòng để CLB dễ chọn địa điểm khi gửi yêu cầu.'
         : 'Xử lý yêu cầu của CLB theo tuần diễn ra phiên, quản lý phòng và thiết bị theo cơ sở.'}>
       <div className="booking-admin booking-admin-body">
         {scope.error ? (
@@ -570,7 +582,8 @@ export default function ActivityBookingDesk({ mapsOnly = false }) {
                 {scope.data.campuses.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
               </select>
             </Field>
-            {campus && <CampusDesk key={`${user.id}:${campus}:${mapsOnly}`} campus={campus} userId={user.id} mapsOnly={mapsOnly} />}
+            {campus && <CampusDesk key={`${user.id}:${campus}:${mapsOnly}`} campus={campus} userId={user.id}
+              mapsOnly={mapsOnly} showAttendanceLocations={showAttendanceLocations} />}
           </>
         )}
       </div>
