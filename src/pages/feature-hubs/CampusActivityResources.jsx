@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react';
+import { FileUp, ImagePlus, Link2 } from 'lucide-react';
 import { Button, Field, Modal, Panel } from '../../components/ui/index.js';
 import { WorkflowActions, WorkflowBody, WorkflowTable } from '../../components/workflow/workflow-primitives/WorkflowPrimitives.jsx';
 import { useOperationQuery } from '../../hooks/useOperationQuery.js';
 
 const operations = { CREATE: 'Thêm mới', UPDATE: 'Cập nhật', DETACH: 'Gỡ khỏi hoạt động' };
-const fileAccept = '.pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp,.mp4,.webm';
+const documentAccept = '.pdf,.doc,.docx,.xls,.xlsx';
+const mediaAccept = '.jpg,.jpeg,.png,.webp,.mp4,.webm';
 const time = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
 
-export default function CampusActivityResources({ api, activityId }) {
+export default function CampusActivityResources({ api, activityId, category }) {
   const base = `/api/activities/${activityId}/resources`;
   const gallery = useOperationQuery(() => api.get(base), base);
   const [historyPage, setHistoryPage] = useState(0);
@@ -20,6 +22,10 @@ export default function CampusActivityResources({ api, activityId }) {
   const requestKey = useRef(null);
   const caps = gallery.data?.resourceCapabilities;
   const canEdit = caps?.canManage === true;
+  const documents = category === 'documents';
+  const fileKind = documents ? 'DOCUMENT' : 'MEDIA';
+  const rows = (gallery.data?.items ?? []).filter((row) => documents ? row.kind === 'DOCUMENT' : row.kind !== 'DOCUMENT');
+  const uploadLabel = documents ? 'Tải tài liệu lên' : 'Tải ảnh hoặc video lên';
   const open = (mode, row) => {
     requestKey.current = null;
     setError('');
@@ -77,20 +83,22 @@ export default function CampusActivityResources({ api, activityId }) {
     catch (issue) { setError(issue.message); }
   };
   return (
-    <Panel title="Tài nguyên hoạt động" description="Quản lý tài liệu, media và liên kết dành cho hoạt động cấp trường.">
+    <Panel title={documents ? 'Tài liệu hoạt động' : 'Media hoạt động'}>
       <WorkflowBody>
         {gallery.loading && <p role="status">Đang tải tài nguyên…</p>}
         {gallery.error && <><p role="alert">{gallery.error.message}</p><Button onClick={gallery.retry}>Thử lại</Button></>}
         {message && <p role="status">{message}</p>}
         {!dialog && error && <p role="alert">{error}</p>}
         {canEdit && <WorkflowActions>
-          {caps.canUpload && <Button onClick={() => open('upload')}>Tải tệp lên</Button>}
-          {caps.supportedKinds?.includes('EMBED') && <Button onClick={() => open('embed')}>Thêm liên kết</Button>}
+          {caps.canUpload && caps.supportedKinds?.includes(fileKind) && (
+            <Button variant="primary" icon={documents ? FileUp : ImagePlus} onClick={() => open('upload')}>{uploadLabel}</Button>
+          )}
+          {!documents && caps.supportedKinds?.includes('EMBED') && <Button icon={Link2} onClick={() => open('embed')}>Thêm liên kết</Button>}
           <Button onClick={() => setHistoryPage(historyPage ? 0 : 1)}>{historyPage ? 'Ẩn lịch sử' : 'Lịch sử thay đổi'}</Button>
         </WorkflowActions>}
-        {gallery.data?.items.length === 0 && <p>Chưa có tài nguyên.</p>}
-        {!!gallery.data?.items.length && <WorkflowTable label="Tài nguyên" columns={['Tên', 'Phạm vi', 'Thao tác']}>
-          {gallery.data.items.map((row) => <tr key={row.id}>
+        {gallery.data && rows.length === 0 && <p>{documents ? 'Chưa có tài liệu.' : 'Chưa có ảnh, video hoặc liên kết.'}</p>}
+        {rows.length > 0 && <WorkflowTable label={documents ? 'Tài liệu' : 'Media'} columns={['Tên', 'Phạm vi', 'Thao tác']}>
+          {rows.map((row) => <tr key={row.id}>
             <td>{row.title}</td><td>{row.visibility === 'PUBLIC' ? 'Công khai tại cơ sở' : 'Nội bộ quản lý'}</td>
             <td><WorkflowActions>
               {row.fileName && <Button onClick={() => download(row)}>Tải tệp</Button>}
@@ -112,7 +120,8 @@ export default function CampusActivityResources({ api, activityId }) {
           </WorkflowActions>}
         </>}
       </WorkflowBody>
-      {dialog && <Modal title={dialog.mode === 'detach' ? `Gỡ ${dialog.row.title}` : 'Lưu tài nguyên hoạt động'} onClose={() => !busy && setDialog(null)}>
+      {dialog && <Modal title={dialog.mode === 'detach' ? `Gỡ ${dialog.row.title}`
+        : dialog.mode === 'upload' ? uploadLabel : 'Lưu tài nguyên hoạt động'} onClose={() => !busy && setDialog(null)}>
         <form onSubmit={save} onChange={() => setError('')}>
           <WorkflowBody>
             {dialog.mode === 'detach' ? <Field label="Lý do gỡ"><textarea name="reason" maxLength={500} required /></Field> : <>
@@ -121,8 +130,10 @@ export default function CampusActivityResources({ api, activityId }) {
               {dialog.mode === 'embed' && <Field label="Địa chỉ HTTPS"><input name="url" type="url" required /></Field>}
               {dialog.mode === 'edit' && <Field label="Thứ tự"><input name="position" type="number" min="0" max="9999" defaultValue={dialog.row.position} required /></Field>}
               {dialog.mode === 'upload' && <>
-                <Field label="Loại tệp"><select name="kind"><option value="DOCUMENT">Tài liệu</option><option value="MEDIA">Ảnh hoặc video</option></select></Field>
-                <Field label="Tệp đính kèm" hint="Tài liệu 20 MB, ảnh 5 MB, video 100 MB"><input type="file" name="file" accept={fileAccept} required /></Field>
+                <input type="hidden" name="kind" value={fileKind} />
+                <Field label="Tệp đính kèm" hint={documents ? 'Tài liệu tối đa 20 MB.' : 'Ảnh tối đa 5 MB, video tối đa 100 MB.'}>
+                  <input type="file" name="file" accept={documents ? documentAccept : mediaAccept} required />
+                </Field>
               </>}
             </>}
             {error && <p role="alert">{error}</p>}

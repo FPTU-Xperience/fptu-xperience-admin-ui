@@ -22,7 +22,7 @@
   }
 
   .quests-content-4 {
-    @apply mb-5;
+    @apply mb-5 grid gap-3;
   }
 
   .quests-content-5 {

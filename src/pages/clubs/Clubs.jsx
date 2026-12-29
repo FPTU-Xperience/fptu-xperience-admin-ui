@@ -70,9 +70,10 @@ export function Clubs({ formationOnly = false, registryOnly = false }) {
   const applications = localApplications;
 
   // UI State
-  const { tab: selectedTab, setTab, query, setQuery, category, setCategory, page, setPage } = useListQuery({
+  const { tab: selectedTab, setTab, query, setQuery, applicationQuery, setApplicationQuery, category, setCategory, page, setPage } = useListQuery({
     tab: 'registry',
     query: '',
+    applicationQuery: '',
     category: 'all',
     page: 1,
   });
@@ -170,15 +171,22 @@ export function Clubs({ formationOnly = false, registryOnly = false }) {
   }, [params, navigate]);
 
   // Filter clubs
+  const clubSearch = normalize(query);
   const filtered = clubs.filter(
     (club) =>
-      normalize(`${club.name} ${club.code}`).includes(normalize(query)) &&
+      normalize(`${club.name} ${club.code}`).includes(clubSearch) &&
       (category === 'all' || club.category === category || categoryName(club.category) === category),
+  );
+  const formationSearch = normalize(applicationQuery);
+  const filteredApplications = applications.filter((application) =>
+    [application.name, application.applicant, application.id].some((field) =>
+      normalize(field).includes(formationSearch),
+    ),
   );
   const pending = applications.filter((a) => a.status === 'pending');
   const safePage = Math.min(
     page,
-    Math.max(1, Math.ceil((tab === 'registry' ? filtered.length : localApplications.length) / 8)),
+    Math.max(1, Math.ceil((tab === 'registry' ? filtered.length : filteredApplications.length) / 8)),
   );
 
   // Review application
@@ -325,7 +333,8 @@ export function Clubs({ formationOnly = false, registryOnly = false }) {
           <div className="clubs-content-4">
             <SearchBox
               value={query}
-              onChange={setQuery}
+              onChange={(value) => setQuery(value, { replace: true })}
+              label="Tìm câu lạc bộ"
               placeholder="Tìm tên hoặc mã câu lạc bộ…"
               className="clubs-search-box"
             />
@@ -411,7 +420,7 @@ export function Clubs({ formationOnly = false, registryOnly = false }) {
               </table>
             </div>
           )}
-          {!loading && !filtered.length && <Empty />}
+          {!loading && !filtered.length && <Empty title={clubSearch ? 'Không tìm thấy câu lạc bộ phù hợp' : undefined} />}
           {!loading && <Pagination page={safePage} total={filtered.length} onChange={setPage} />}
         </>
       ) : (
@@ -419,6 +428,15 @@ export function Clubs({ formationOnly = false, registryOnly = false }) {
           title="Hồ sơ đề xuất thành lập"
           description="Xem xét mục tiêu, kế hoạch và nhóm sáng lập trước khi quyết định."
         >
+          <div className="clubs-content-4">
+            <SearchBox
+              value={applicationQuery}
+              onChange={(value) => setApplicationQuery(value, { replace: true })}
+              label="Tìm hồ sơ thành lập câu lạc bộ"
+              placeholder="Tìm tên CLB, người đề xuất hoặc mã hồ sơ…"
+              className="clubs-search-box"
+            />
+          </div>
           {loading ? (
             <div className="clubs-content-5">
               <div className="clubs-content-6" />
@@ -437,7 +455,7 @@ export function Clubs({ formationOnly = false, registryOnly = false }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {localApplications.slice((safePage - 1) * 8, safePage * 8).map((a) => (
+                  {filteredApplications.slice((safePage - 1) * 8, safePage * 8).map((a) => (
                     <tr key={a.id}>
                       <td className="clubs-cell">
                         <strong className="clubs-value">{a.name}</strong>
@@ -478,8 +496,9 @@ export function Clubs({ formationOnly = false, registryOnly = false }) {
               </table>
             </div>
           )}
-          {!loading && (
-            <Pagination page={safePage} total={localApplications.length} onChange={setPage} />
+          {!loading && (filteredApplications.length
+            ? <Pagination page={safePage} total={filteredApplications.length} onChange={setPage} />
+            : <Empty title={formationSearch ? 'Không tìm thấy hồ sơ phù hợp' : 'Chưa có hồ sơ thành lập'} />
           )}
         </Panel>
       )}

@@ -97,3 +97,30 @@ test('application review sends integer application version and no estimated awar
   });
   assert.equal(captured[1].headers['Idempotency-Key'], 'review-key');
 });
+
+test('manual student actions use the selected campus, semester and retry key', async () => {
+  const calls = [];
+  const client = createImplementedContracts({
+    request: async (...args) => calls.push(args),
+  });
+  const password = crypto.randomUUID();
+  const student = {
+    email: 'student@fpt.edu.vn',
+    fullName: 'Nguyễn Minh Anh',
+    studentCode: 'SE210081',
+    expectedRosterVersion: 'roster-version',
+    initialPassword: password,
+  };
+  await client.roster.addStudent('FALL2026', student, 'HCM', 'create-key');
+  await client.roster.setInitialPassword('FALL2026', 123, password, 'HCM', 'password-key');
+  assert.deepEqual(calls, [
+    ['/api/v1/semesters/FALL2026/student-roster', {
+      method: 'POST', body: student, params: { campusCode: 'HCM' },
+      headers: { 'Idempotency-Key': 'create-key' },
+    }],
+    ['/api/v1/semesters/FALL2026/student-roster/123/initial-password', {
+      method: 'POST', body: { initialPassword: password }, params: { campusCode: 'HCM' },
+      headers: { 'Idempotency-Key': 'password-key' },
+    }],
+  ]);
+});

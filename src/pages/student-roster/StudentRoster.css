@@ -48,6 +48,27 @@
     @apply min-w-[200px] flex-[0_1_240px];
   }
 
+  .student-enrollment-body {
+    @apply grid gap-4 px-[18px] py-5 text-sm sm:px-[26px];
+    overflow-wrap: anywhere;
+  }
+
+  .student-enrollment-actions {
+    @apply flex flex-wrap justify-end gap-2 border-t border-border px-[18px] py-4 sm:px-[26px];
+  }
+
+  .student-enrollment-password {
+    @apply font-mono;
+  }
+
+  .student-roster-table td:last-child .button-root {
+    @apply whitespace-nowrap;
+  }
+
+  .student-roster-table {
+    @apply overflow-x-auto;
+  }
+
   .roster-search-form {
     @apply min-w-0 flex-[1_1_240px] max-w-[440px];
   }

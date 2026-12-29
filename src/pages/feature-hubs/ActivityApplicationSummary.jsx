@@ -2,6 +2,7 @@ import { CalendarDays, MapPin, TriangleAlert, Users, Wallet } from 'lucide-react
 import { Link } from 'react-router-dom';
 import { number, rawPointFormat, seasonLabel, statusLabel } from '../../utils/format.js';
 import { activityDescription } from '../../utils/activity-description.js';
+import { effortTierLabel } from '../../utils/experience-tiers.js';
 import './ActivityApplicationSummary.css';
 
 const localDateTime = new Intl.DateTimeFormat('vi-VN', {
@@ -14,13 +15,6 @@ const localDateTime = new Intl.DateTimeFormat('vi-VN', {
   year: 'numeric',
 });
 
-const effortLabels = {
-  T1: 'T1 · Tối đa 2 giờ (10 điểm nền)',
-  T2: 'T2 · Nửa ngày (25 điểm nền)',
-  T3: 'T3 · 8–30 giờ (60 điểm nền)',
-  T4: 'T4 · 30–100 giờ (150 điểm nền)',
-  T5: 'T5 · Dự án cả kỳ (400 điểm nền)',
-};
 const roleLabels = {
   Participant: 'Người tham gia', Contributor: 'Người đóng góp', Product: 'Tạo sản phẩm', Organizer: 'Ban tổ chức', Leader: 'Chủ trì',
 };
@@ -172,7 +166,7 @@ export default function ActivityApplicationSummary({ detail, clubName, scheduleE
                 <p>Quỹ trên được giữ khi duyệt kế hoạch.</p>
                 {detail.fundingAttributes && (
                   <dl>
-                    <div><dt>Mức công sức</dt><dd>{effortLabels[detail.fundingAttributes.tier] || detail.fundingAttributes.tier}</dd></div>
+                    <div><dt>Mức đóng góp</dt><dd>{effortTierLabel(detail.fundingAttributes.tier, true)}</dd></div>
                     {detail.fundingAttributes.pillarWeights?.length > 0 && (
                       <div><dt>Trụ cột</dt><dd>{detail.fundingAttributes.pillarWeights.map(({ pillar, weight }) => `${pillarLabels[pillar] || pillar} (${rawPointFormat.format(weight * 100)}%)`).join(', ')}</dd></div>
                     )}

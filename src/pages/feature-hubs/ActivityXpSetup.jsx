@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import api from '../../services/api.js';
 import { Button, Field } from '../../components/ui/index.js';
+import { EFFORT_TIERS, effortTierLabel } from '../../utils/experience-tiers.js';
 
 const pillars = { Academic: 'Học thuật', Research: 'Nghiên cứu', Global: 'Quốc tế', CultureSports: 'Văn hóa và thể thao', Community: 'Cộng đồng', Entrepreneurship: 'Khởi nghiệp' };
 
@@ -73,8 +74,8 @@ export default function ActivityXpSetup({ activityId, semester, activity, onSave
             <option value="">Chọn chính sách có hiệu lực</option>{policies.map(policy => <option key={policy.policyVersion} value={policy.policyVersion}>{policy.semesterId} · Phê duyệt {new Date(policy.approvedAt).toLocaleString('vi-VN')}</option>)}
           </select>
         </Field>
-        <Field label="Mức độ nỗ lực"><select name="tier" defaultValue={row.effortTier || 'T1'}>
-          {['T1', 'T2', 'T3', 'T4', 'T5'].map((tier) => <option key={tier}>{tier}</option>)}
+        <Field label="Mức đóng góp"><select name="tier" defaultValue={row.effortTier || 'T1'}>
+          {EFFORT_TIERS.map(([tier]) => <option key={tier} value={tier}>{effortTierLabel(tier, true)}</option>)}
         </select></Field>
         <Field label="Trụ cột XP">{activityType ? (
           <input value={pillars[activityType] || activityType} readOnly />

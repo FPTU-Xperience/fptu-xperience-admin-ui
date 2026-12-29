@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { contestAvailabilityMessage } from './contest-availability.js';
 import './ActivityContest.css';
 
 const labels = {
@@ -9,6 +10,8 @@ const labels = {
 };
 const empty = {
   enabled: false,
+  requiresAttendance: false,
+  submissionUrl: '',
   attendancePoints: 0,
   verifiedActionPoints: 0,
   maxJudgePoints: 1000,
@@ -32,7 +35,7 @@ export function useActivityContest(api, activityId, identity = '') {
           typeof data?.version !== 'string' ||
           (data.enabled && (!Array.isArray(data.standings) || !Array.isArray(data.prizes)))
         )
-          throw new Error('Phản hồi Contest không hợp lệ.');
+          throw new Error('Dữ liệu cuộc thi chưa đầy đủ.');
         if (active) setResult({ data, error: '' });
       })
       .catch((error) => {
@@ -45,7 +48,7 @@ export function useActivityContest(api, activityId, identity = '') {
   return { ...result, retry: () => retry((value) => value + 1) };
 }
 
-export default function ActivityContest({ api, activityId, clubId, contest, settings = false }) {
+export default function ActivityContest({ api, activityId, clubId, campusActivity, contest, settings = false }) {
   const { data, error, retry } = contest;
   const [form, setForm] = useState(empty);
   const [catalog, setCatalog] = useState([]);
@@ -100,12 +103,12 @@ export default function ActivityContest({ api, activityId, clubId, contest, sett
         headers: { 'Idempotency-Key': pending.current.key },
       });
       if (Number(saved?.activityId) !== Number(activityId) || !saved.version)
-        throw new Error('Chưa xác nhận được thay đổi Contest.');
+        throw new Error('Chưa xác nhận được thay đổi của cuộc thi.');
       pending.current = null;
       setNotice(
         suffix
           ? 'Đã lưu kết quả có minh chứng. Cập nhật cùng loại và mã action sẽ thay thế điểm cũ, giữ lịch sử.'
-          : 'Đã lưu cài đặt Contest.',
+          : 'Đã lưu cài đặt cuộc thi.',
       );
       retry();
     } catch (error) {
@@ -119,22 +122,24 @@ export default function ActivityContest({ api, activityId, clubId, contest, sett
   if (error)
     return (
       <section className="activity-contest">
-        <p role="alert">Không tải được Contest: {error}</p>
+        <p role="alert">Không tải được cuộc thi. {error}</p>
         <button type="button" onClick={retry}>
           Thử lại
         </button>
       </section>
     );
-  if (!data) return settings ? <p role="status">Đang tải Contest…</p> : null;
+  if (!data) return settings ? <p role="status">Đang tải cuộc thi…</p> : null;
   if (!data.enabled && !settings) return null;
+  const attendanceRequired = data.canSetContestType ? form.requiresAttendance : data.requiresAttendance !== false;
+  const availabilityMessage = settings ? contestAvailabilityMessage(data, campusActivity) : '';
   return (
     <section
       className="activity-contest"
-      aria-label={settings ? 'Cài đặt Contest' : 'Bảng xếp hạng Contest'}
+      aria-label={settings ? 'Cài đặt cuộc thi' : 'Bảng xếp hạng cuộc thi'}
     >
       <header>
         <div>
-          <h2>{settings ? 'Contest · Giải thi đấu' : 'Bảng xếp hạng'}</h2>
+          <h2>{settings ? 'Cuộc thi' : 'Bảng xếp hạng'}</h2>
           <p>Điểm thi riêng cho hoạt động, không cộng vào XP hoặc trừ số dư ví.</p>
         </div>
         <button type="button" disabled={busy} onClick={retry}>
@@ -143,14 +148,15 @@ export default function ActivityContest({ api, activityId, clubId, contest, sett
       </header>
       {(issue || catalogError) && <p role="alert">{issue || catalogError}</p>}
       {notice && <p role="status">{notice}</p>}
-      {settings && data.canManage && (
+      {availabilityMessage && <p role="status">{availabilityMessage}</p>}
+      {settings && data.canManage && (data.enabled || data.canSetContestType) && (
         <form
           onSubmit={(event) => {
             event.preventDefault();
             save('PUT', '', {
               expectedVersion: data.version,
               enabled: form.enabled,
-              attendancePoints: data.requiresAttendance === false ? 0 : Number(form.attendancePoints),
+              attendancePoints: attendanceRequired ? Number(form.attendancePoints) : 0,
               verifiedActionPoints: Number(form.verifiedActionPoints),
               maxJudgePoints: Number(form.maxJudgePoints),
               prizes: form.prizes.map((p) => ({
@@ -158,26 +164,40 @@ export default function ActivityContest({ api, activityId, clubId, contest, sett
                 toRank: Number(p.toRank),
                 rewardId: p.rewardId,
               })),
+              ...(data.canSetContestType ? {
+                requiresAttendance: Boolean(form.requiresAttendance), submissionUrl: form.submissionUrl || '',
+              } : {}),
             });
           }}
         >
           <fieldset disabled={busy || !data.canConfigure}>
             <legend>Thể lệ và quà tự động</legend>
-            <label className="activity-contest-toggle">
+            {data.canSetContestType && <label className="activity-contest-toggle">
               <input
                 type="checkbox"
                 checked={form.enabled}
                 onChange={(e) => setForm({ ...form, enabled: e.target.checked })}
               />{' '}
-              Bật Contest (giải)
-            </label>
+              Bật cuộc thi
+            </label>}
             {form.enabled && (
               <>
-                <p>Bảng xếp hạng hiển thị sau khi lưu. Cấu hình sẽ khóa khi giải bắt đầu.</p>
+                <p>Bảng xếp hạng hiển thị sau khi lưu. Thể lệ khóa khi đến giờ bắt đầu.</p>
+                {data.canSetContestType && <div className="activity-contest-grid">
+                  <label className="activity-contest-toggle">
+                    <input type="checkbox" checked={Boolean(form.requiresAttendance)}
+                      onChange={(event) => setForm({ ...form, requiresAttendance: event.target.checked })} />
+                    Yêu cầu điểm danh
+                  </label>
+                  <label>Đường dẫn nộp bài (tùy chọn)
+                    <input type="url" value={form.submissionUrl || ''} maxLength={1000}
+                      onChange={(event) => setForm({ ...form, submissionUrl: event.target.value })} />
+                  </label>
+                </div>}
                 <div className="activity-contest-grid">
                   {[
                     ['maxJudgePoints', 'Điểm tối đa mỗi action chấm thi'],
-                    ...(data.requiresAttendance === false ? [] : [['attendancePoints', 'Điểm mỗi phiên điểm danh đã xác minh']]),
+                    ...(attendanceRequired ? [['attendancePoints', 'Điểm thi mỗi phiên điểm danh (có thể để 0)']] : []),
                     ['verifiedActionPoints', 'Điểm mỗi action hoàn thành đã xác minh'],
                   ].map(([key, title]) => (
                     <label key={key}>
@@ -299,17 +319,17 @@ export default function ActivityContest({ api, activityId, clubId, contest, sett
                     <h3>Quà cấp trường theo thứ hạng</h3>
                     <p>
                       Tạo phần thưởng cấp trường với điều kiện đạt thứ hạng tại hoạt động này. Hệ
-                      thống trao vào kho vật phẩm sau khi Contest chốt kết quả.
+                      thống trao vào kho vật phẩm sau khi chốt kết quả cuộc thi.
                     </p>
                     <a href="#/ctsv/activities?view=rewards">Quản lý phần thưởng cấp trường →</a>
                   </section>
                 )}
               </>
             )}
-            <button type="submit">Lưu Contest</button>
+            <button type="submit" disabled={!form.enabled && !data.enabled}>Lưu cuộc thi</button>
           </fieldset>
           {!data.canConfigure && (
-            <p>Thể lệ đã khóa vì giải bắt đầu, kết thúc hoặc đã chốt kết quả.</p>
+            <p>Chỉ chỉnh được thể lệ trước giờ bắt đầu và trước khi chốt kết quả cuộc thi.</p>
           )}
         </form>
       )}

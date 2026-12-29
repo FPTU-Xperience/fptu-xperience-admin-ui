@@ -85,7 +85,7 @@ function getDefaultScoringAttrs(d) {
 
 function validateScoringAttrs(attrs) {
   if (!attrs) return 'Vui lòng nhập thuộc tính chấm điểm.';
-  if (!TIERS.includes(attrs.tier)) return 'Mức công sức không hợp lệ.';
+  if (!TIERS.includes(attrs.tier)) return 'Mức đóng góp không hợp lệ.';
   if (!ROLES.includes(attrs.role)) return 'Vai trò đóng góp không hợp lệ.';
   if (!SCALES.includes(attrs.scale)) return 'Quy mô không hợp lệ.';
   if (!RESULTS.includes(attrs.result)) return 'Kết quả không hợp lệ.';
@@ -866,7 +866,7 @@ export function DeclarationsQueue() {
                     )}
 
                     <div className="declarations-scoring-grid">
-                      <Field label="Mức công sức (Tier)">
+                      <Field label="Mức đóng góp (Tier)">
                         <select
                           id="scoring-tier"
                           name="scoring-tier"
@@ -1082,7 +1082,7 @@ export function DeclarationsQueue() {
                     <legend className="declarations-scoring-legend">Thuộc tính xác minh</legend>
                     <div className="declarations-scoring-grid">
                       {[
-                        ['tier', 'Mức công sức', TIERS, TIER_LABELS],
+                        ['tier', 'Mức đóng góp', TIERS, TIER_LABELS],
                         ['role', 'Vai trò đóng góp', ROLES, ROLE_LABELS],
                         ['scale', 'Quy mô', SCALES, SCALE_LABELS],
                         ['result', 'Kết quả', RESULTS, RESULT_LABELS],

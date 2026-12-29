@@ -1,4 +1,6 @@
-export const TIERS = ['T1', 'T2', 'T3', 'T4', 'T5'];
+import { EFFORT_POINTS, EFFORT_TIERS, effortTierLabel } from './experience-tiers.js';
+
+export const TIERS = EFFORT_TIERS.map(([tier]) => tier);
 export const ROLES = ['Participant', 'Contributor', 'Product', 'Organizer', 'Leader'];
 export const SCALES = ['Club', 'Campus', 'FptEducation', 'National', 'International'];
 export const RESULTS = ['None', 'Finalist', 'Prize', 'RealWorldOutput'];
@@ -12,7 +14,7 @@ export const PILLARS = [
   'RealWorldWork',
 ];
 
-export const TIER_BASE = { T1: 10, T2: 25, T3: 60, T4: 150, T5: 400 };
+export const TIER_BASE = EFFORT_POINTS;
 export const ROLE_MULTIPLIER = {
   Participant: 1.0,
   Contributor: 1.6,
@@ -34,13 +36,7 @@ export const RESULT_BONUS = {
   RealWorldOutput: 1.0,
 };
 
-export const TIER_LABELS = {
-  T1: 'Mức 1 · Cơ bản (10 đ)',
-  T2: 'Mức 2 · Khá (25 đ)',
-  T3: 'Mức 3 · Tiêu chuẩn (60 đ)',
-  T4: 'Mức 4 · Chuyên sâu (150 đ)',
-  T5: 'Mức 5 · Xuất sắc (400 đ)',
-};
+export const TIER_LABELS = Object.fromEntries(TIERS.map((tier) => [tier, effortTierLabel(tier, true)]));
 
 export const ROLE_LABELS = {
   Participant: 'Tham gia (1.0×)',

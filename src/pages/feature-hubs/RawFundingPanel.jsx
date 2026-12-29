@@ -4,6 +4,7 @@ import { ArrowRight, ChevronDown, CircleAlert, ClipboardList, History, Wallet } 
 import { Link, useSearchParams } from 'react-router-dom';
 import { Badge, Button, Modal } from '../../components/ui/index.js';
 import api from '../../services/api.js';
+import { effortTierLabel } from '../../utils/experience-tiers.js';
 import { fundingActivityStatus, fundingSource, readFundingActivity } from './raw-funding-activities.js';
 import './RawFundingPanel.css';
 
@@ -620,7 +621,7 @@ export default function RawFundingPanel({ clubId, campus, semesterId, followFund
                           </p>
                           {x.sourceType !== 'CLOSING_ACTION' && x.sourceAttributes && (
                             <p>
-                              {x.sourceAttributes.tier} ·{' '}
+                              {effortTierLabel(x.sourceAttributes.tier)} ·{' '}
                               {scales[x.sourceAttributes.scale] || x.sourceAttributes.scale}
                             </p>
                           )}

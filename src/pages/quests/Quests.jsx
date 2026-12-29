@@ -2,6 +2,7 @@ import './Quests.css';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useCallback, useEffect, useState } from 'react';
+import { useListQuery } from '../../hooks/useListQuery.js';
 import QuestCriteriaEditor from './QuestCriteriaEditor.jsx';
 import SchoolMissions from './SchoolMissions.jsx';
 import { questPayload, mapQuest } from './quest-contract.js';
@@ -18,9 +19,9 @@ import {
 import api from '../../services/api.js';
 import { loadRewardPages } from '../../services/campus-rewards.js';
 import CampusGiftPreview from '../campus-rewards/CampusGiftPreview.jsx';
-import { date, seasonLabel } from '../../utils/format.js';
+import { date, normalize, seasonLabel } from '../../utils/format.js';
 import { useAction } from '../../hooks/useAction.js';
-import { Badge, Button, Empty, Field, Modal, PageHeader, Tabs } from '../../components/ui/index.js';
+import { Badge, Button, Empty, Field, Modal, PageHeader, SearchBox, Tabs } from '../../components/ui/index.js';
 
 export function Quests() {
   const run = useAction();
@@ -35,6 +36,7 @@ export function Quests() {
 
   // UI state
   const [tab, setTab] = useState('all');
+  const { query, setQuery } = useListQuery({ query: '' }, 'quests_');
   const [edit, setEdit] = useState(null);
 
   // Fetch quests from API (using reports endpoint)
@@ -84,10 +86,12 @@ export function Quests() {
     return () => { active = false; };
   }, [season, user?.campusCode]);
 
-  // Filter by season and tab
-  const filtered = quests.filter(
-    (q) => (!season || q.season === season) && (tab === 'all' || q.status === tab),
+  const search = normalize(query);
+  const searched = quests.filter(
+    (quest) => (!season || quest.season === season)
+      && [quest.name, quest.id].some((field) => normalize(field).includes(search)),
   );
+  const filtered = searched.filter((quest) => tab === 'all' || quest.status === tab);
 
   async function changeStatus(quest) {
     const next = quest.status === 'published' ? 'paused' : 'published';
@@ -129,15 +133,21 @@ export function Quests() {
 
       {/* Tabs */}
       <div className="quests-content-4">
+        <SearchBox
+          value={query}
+          onChange={(value) => setQuery(value, { replace: true })}
+          label="Tìm nhiệm vụ"
+          placeholder="Tìm tên hoặc mã nhiệm vụ…"
+        />
         <Tabs
           active={tab}
           onChange={setTab}
           items={[
-            { id: 'all', label: 'Tất cả', count: quests.length },
+            { id: 'all', label: 'Tất cả', count: searched.length },
             {
               id: 'published',
               label: 'Đã công bố',
-              count: quests.filter((q) => q.status === 'published').length,
+              count: searched.filter((q) => q.status === 'published').length,
             },
             { id: 'draft', label: 'Bản nháp' },
             { id: 'paused', label: 'Tạm dừng' },
@@ -198,8 +208,8 @@ export function Quests() {
         </div>
       ) : (
         <Empty
-          title="Chưa có chiến dịch trong nhóm này"
-          description="Tạo chiến dịch đầu tiên cho học kỳ đang xem."
+          title={search ? 'Không tìm thấy nhiệm vụ phù hợp' : 'Chưa có nhiệm vụ trong nhóm này'}
+          description={search ? 'Thử từ khóa khác hoặc đổi trạng thái.' : 'Tạo nhiệm vụ đầu tiên cho học kỳ đang xem.'}
         />
       )}
 
