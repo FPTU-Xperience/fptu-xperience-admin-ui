@@ -164,20 +164,28 @@ try {
     assert.ok(page.url().includes('members_search=B%C3%ACnh'));
     await open('/student-roster?page=2');
     await page.getByText('Trang 2/2').waitFor();
-    const rosterSearch = page.getByRole('searchbox', { name: 'Tìm sinh viên theo học kỳ' });
-    await rosterSearch.fill('SE001');
-    await page.getByRole('cell', { name: 'SE001', exact: true }).waitFor();
+    const rosterSearch = page.getByPlaceholder('Tìm theo mã SV, họ tên hoặc email…');
+    const submitRosterSearch = async (query) => {
+      await rosterSearch.fill(query);
+      await rosterSearch.press('Enter');
+    };
+    await submitRosterSearch('SE001');
+    await page.getByText('SE001', { exact: true }).waitFor();
     await page.getByText('Trang 1/1').waitFor();
-    assert.equal(await page.getByRole('cell', { name: 'SE021', exact: true }).count(), 0);
+    assert.equal(await page.getByText('SE021', { exact: true }).count(), 0);
     await page.reload();
+    await page.getByText('SE001', { exact: true }).waitFor();
     assert.equal(await rosterSearch.inputValue(), 'SE001');
-    await rosterSearch.fill('Student 25');
-    await page.getByRole('cell', { name: 'SE025', exact: true }).waitFor();
-    await rosterSearch.fill('s30@example.test');
-    await page.getByRole('cell', { name: 'SE031', exact: true }).waitFor();
-    await rosterSearch.fill('missing');
-    await page.getByText('Không tìm thấy sinh viên phù hợp.', { exact: true }).waitFor();
-    await rosterSearch.fill('');
+    await submitRosterSearch('Student 25');
+    await page.getByText('SE025', { exact: true }).waitFor();
+    await submitRosterSearch('s30@example.test');
+    await page.getByText('SE031', { exact: true }).waitFor();
+    await submitRosterSearch('missing');
+    const rosterEmptyState = page.locator('.roster-empty-state');
+    await rosterEmptyState
+      .getByText('Không tìm thấy sinh viên phù hợp với bộ lọc hiện tại.', { exact: true })
+      .waitFor();
+    await rosterEmptyState.getByRole('button', { name: 'Xóa bộ lọc', exact: true }).click();
     await page.getByText('Trang 1/2').waitFor();
     assert.deepEqual(errors, []);
     await page.close();
